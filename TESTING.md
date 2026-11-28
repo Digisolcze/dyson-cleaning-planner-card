@@ -2,7 +2,11 @@
 
 ## Current validation status - 29 November 2026
 
-Current card version is **1.7.2** on `fix/schedules_checkmark`. Latest full card checks: **214 unit tests**, rebuilt bundle and smoke check. The unchanged companion integration's latest full suite passed **449 tests**. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.2** on `fix/schedules_checkmark`. Latest full card checks: **214 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+
+Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
+or newer**. Earlier version numbers and development-branch references below
+describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
@@ -28,6 +32,20 @@ Current card version is **1.7.2** on `fix/schedules_checkmark`. Latest full card
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Spot+Scrub minimum integration version - 29 November 2026
+
+README requirements, the adapter/contract guides, map notes, schedule guide and
+Zone guide now consistently require **Spot+Scrub integration v2.3.0 or newer**.
+Upstream PR #73 is merged and the upstream main manifest identifies v2.3.0.
+Current instructions no longer require the fork's map-switching branch. Older
+changelog entries and dated validation records retain feature-introduction
+versions and source references as historical context. Requirements for
+hass-dyson, generic HA and the unbundled Dreame prototype are unchanged.
+
+This is a documentation-only update. Card version remains **1.7.2**; application
+source and generated bundle are unchanged. Documentation consistency and diff
+checks passed; application tests were not repeated.
 
 ## PR #43 schedule accessibility correction - 29 November 2026
 

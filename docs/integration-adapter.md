@@ -2,6 +2,11 @@
 
 Integration behavior is isolated behind internal adapters. The existing `dyson_spot_scrub` adapter passed the initial offline and maintainer live checks. Card **v1.7.2** supports the [experimental hass-dyson adapter](hass-dyson.md) as a second backend with integration selection, introduced in v1.5.0. Existing Spot+Scrub YAML and action payloads remain the compatibility baseline.
 
+Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
+or newer**, including interactive map selection and map-scoped schedule
+synchronization. The hass-dyson and generic HA adapters retain their separate
+requirements; this minimum applies to the Spot+Scrub adapter.
+
 ## Boundaries
 
 An `activityStatus` result can include an optional `notice` independently of its activity `text`. The card routes this notice to the header and keeps genuine robot/dock activity in the status row. Spot+Scrub uses this for `map_switching`, including when drying continues during selection.

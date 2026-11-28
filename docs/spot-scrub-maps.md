@@ -1,6 +1,6 @@
 # Spot+Scrub maps and map switching
 
-This document collects the map-lifecycle findings from maintainer tests on 25/26 November 2026, the captured commands, and the Home Assistant map-selection implementation. Spot+Scrub is the priority adapter for this work. The implementation targets the maintainer's [integration development branch](https://github.com/FutuRazor/ha-dyson-spot-scrub/tree/feat/map-switching). Map selection, schedule availability and the single-map button rule passed maintainer live checks; later corrections and remaining checks are identified below.
+This document collects the map-lifecycle findings from maintainer tests on 25/26 November 2026, the captured commands, and the Home Assistant map-selection implementation. Spot+Scrub is the priority adapter for this work. The implementation was developed on the maintainer's [integration development branch](https://github.com/FutuRazor/ha-dyson-spot-scrub/tree/feat/map-switching) and merged upstream in [PR #73](https://github.com/UNsync3D/ha-dyson-spot-scrub/pull/73). Current setup requires **UNsync3D Dyson Spot+Scrub v2.3.0 or newer**; the old development branch is no longer required. Map selection, schedule availability and the single-map button rule passed maintainer live checks; later corrections and remaining checks are identified below.
 
 ## Intended feature scope
 
@@ -304,7 +304,7 @@ The current [Spot+Scrub adapter](../src/adapters/spot-scrub.js) discovers rooms 
 
 ## Implemented map-selection interface
 
-The initial implementation adds these interfaces without changing either release version:
+The initial interface below was developed without a release-version change and is now included in **Spot+Scrub integration v2.3.0 or newer**:
 
 1. The RB05 integration exposes a `select` with unique ID `<serial>_active_map`. Its `maps` attribute contains objects with string `map_id`, `name` and `option`; `map_id` identifies the currently reported map. `can_change` and `switching` describe action readiness. Duplicate names receive distinct ID-based options.
 2. The card detects that select on the configured robot and adds a header map icon with a menu when at least two valid map options are available. With fewer options the button is hidden and any open menu closes; a newly reported second map restores the button. It sends one standard `select.select_option` request using the current option for the chosen map ID. A switch is confirmed only when both select state and vacuum `map_id` agree; no cleaning start is sent. Without the select, existing installations keep their previous layout.

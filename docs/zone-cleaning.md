@@ -1,7 +1,7 @@
 # Zone cleaning
 
 Available through the Spot+Scrub adapter with
-[UNsync3D Dyson Spot+Scrub v2.1.0 or newer](https://github.com/UNsync3D/ha-dyson-spot-scrub/releases/tag/v2.1.0),
+[UNsync3D Dyson Spot+Scrub v2.3.0 or newer](https://github.com/UNsync3D/ha-dyson-spot-scrub),
 which provides `dyson_spot_scrub.clean_zone`, the vacuum's `map_id` and
 `ready_to_start`, and the camera's `map_calibration` attributes.
 

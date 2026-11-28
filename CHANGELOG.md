@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Require **UNsync3D Dyson Spot+Scrub integration v2.3.0 or newer** in current setup documentation. Replace development-branch installation guidance with the merged upstream map/schedule interface; retain older feature-introduction and test records as historical context.
 - Expose each schedule's selected rooms, or its missing-room-selection notice, as the menu button's accessible description while retaining the action, time and weekdays in its accessible name.
 - Replace schedule switches with vertically centered room-style checkmark circles and full-height selection targets. Open the existing Edit/Delete menu from the remaining card area, with the three-dot icon at the far right, and show pending confirmation inside the circle.
 - Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
@@ -33,7 +34,7 @@
 
 This release combines the adapter work developed under v1.6.1 with saved-map selection and schedules per map. Maintainer live tests confirmed map switching and schedule availability in the integration and Lovelace card, plus the Zone tab remaining selected and loading the new floor plan after a map change.
 
-Saved-map controls currently require the [map-switching integration development branch](https://github.com/FutuRazor/ha-dyson-spot-scrub/tree/feat/map-switching). Integrations without the matching map select keep these optional controls hidden; upstream v2.2.0 alone does not expose them. Integration-provided fault descriptions, including the new English texts for 2509/2510, retain their current language behavior; localization is a follow-up.
+During development, saved-map controls required the [map-switching integration development branch](https://github.com/FutuRazor/ha-dyson-spot-scrub/tree/feat/map-switching); the implementation is now merged upstream in v2.3.0. Integrations without the matching map select keep these optional controls hidden; upstream v2.2.0 alone does not expose them. Integration-provided fault descriptions, including the new English texts for 2509/2510, retain their current language behavior; localization is a follow-up.
 
 - Revalidate the card lifecycle immediately before generic HA fan-speed and area-cleaning calls, closing the promise gap after asynchronous room validation.
 - Preserve native room checkbox/label activation when dismissing the saved-map menu, including single-click selection and deselection.
@@ -48,11 +49,11 @@ Saved-map controls currently require the [map-switching integration development 
 
 - Show the map-switch start interlock in the header across Rooms, Zone and Schedules. Keep actual dock/robot activity in the status row, including drying time, and avoid repeating the map notice there. Localize the notice in all four languages.
 
-- Keep Spot+Scrub schedule rows, enabled counts and countdowns on the reported active map. Use matching map-scoped integration summaries, show confirmed empty maps without a sync instruction, and cancel obsolete editors/action feedback when the map changes. Integration changes on the map-switching branch retain schedules and checksum baselines per map and make other maps' schedule switches unavailable.
+- Keep Spot+Scrub schedule rows, enabled counts and countdowns on the reported active map. Use matching map-scoped integration summaries, show confirmed empty maps without a sync instruction, and cancel obsolete editors/action feedback when the map changes. Integration changes developed on the map-switching branch retain schedules and checksum baselines per map and make other maps' schedule switches unavailable.
 
 - Clear an earlier saved-map switch error once matching late HA telemetry confirms the requested map. Record the integration corrections for immediate JDM map reports and static-map images when the active map is unknown.
 
-- Add an optional saved-map menu to the Spot+Scrub header, using the matching integration map select on the same robot. Confirm switches through HA readback, retain the existing room updates, and keep map creation, editing and deletion in MyDyson. The feature requires the map-switching integration development branch; upstream v2.2.0 alone does not expose this select.
+- Add an optional saved-map menu to the Spot+Scrub header, using the matching integration map select on the same robot. Confirm switches through HA readback, retain the existing room updates, and keep map creation, editing and deletion in MyDyson. At implementation time, the feature required the map-switching integration development branch; upstream v2.2.0 alone did not expose this select. The interface is now included upstream in v2.3.0.
 
 - Show a local spinner on Station and Robot switches until the requested state is reflected by the same Home Assistant entity. Keep preference writes locked during confirmation, report missing readback after ten seconds without retries, clear warnings on late confirmation, and cancel obsolete feedback after reconfiguration or removal.
 - Exclude Spot+Scrub's known cleaning-mode options from the generic suction slider: its fan-speed API selects vacuum/mop modes rather than suction intensity. Document hass-dyson's missing standard fan capability and retain area-only starts for these devices.
