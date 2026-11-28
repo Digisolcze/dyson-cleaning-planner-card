@@ -1,6 +1,12 @@
-/* Dyson Cleaning Planner Card v1.7.1 | MIT */
+/* Dyson Cleaning Planner Card v1.7.2 | MIT */
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 const en = {
+  "Keep saved setting": "Keep saved setting",
+  "Settings saved. Room selection remains local.": "Settings saved. Room selection remains local.",
+  "Schedule creation is unavailable with multiple maps. Use MyDyson.": "Schedule creation is unavailable with multiple maps. Use MyDyson.",
+  "Reported map": "Reported map",
+  "Maps are display-only. Change the active map in MyDyson.": "Maps are display-only. Change the active map in MyDyson.",
+  "Uses saved room settings": "Uses saved room settings",
   "Rotation per map": "Rotation per map",
   "Per-map values override Map rotation. The preview shows the active map.": "Per-map values override Map rotation. The preview shows the active map.",
   "Map rotation: {name}": "Map rotation: {name}",
@@ -366,6 +372,12 @@ const en = {
 
 // German display text. Entity names and protocol values are never rewritten.
 const de = {
+  "Keep saved setting": "Gespeicherte Einstellung beibehalten",
+  "Settings saved. Room selection remains local.": "Einstellungen gespeichert. Die Raumauswahl bleibt lokal.",
+  "Schedule creation is unavailable with multiple maps. Use MyDyson.": "Bei mehreren Karten können keine Zeitpläne erstellt werden. Verwende MyDyson.",
+  "Reported map": "Gemeldete Karte",
+  "Maps are display-only. Change the active map in MyDyson.": "Karten werden nur angezeigt. Wechsle die aktive Karte in MyDyson.",
+  "Uses saved room settings": "Gespeicherte Raumeinstellungen",
   "Rotation per map": "Drehung pro Karte",
   "Per-map values override Map rotation. The preview shows the active map.": "Die Drehung pro Karte ersetzt die allgemeine Kartendrehung. Die Vorschau zeigt die aktive Karte.",
   "Map rotation: {name}": "Kartendrehung: {name}",
@@ -731,6 +743,12 @@ const de = {
 
 // Dutch UI text. Protocol values and entity names remain unchanged.
 const nl = {
+  "Keep saved setting": "Opgeslagen instelling behouden",
+  "Settings saved. Room selection remains local.": "Instellingen opgeslagen. De kamerselectie blijft lokaal.",
+  "Schedule creation is unavailable with multiple maps. Use MyDyson.": "Bij meerdere kaarten kunnen geen schema’s worden gemaakt. Gebruik MyDyson.",
+  "Reported map": "Gemelde kaart",
+  "Maps are display-only. Change the active map in MyDyson.": "Kaarten worden alleen weergegeven. Wissel de actieve kaart in MyDyson.",
+  "Uses saved room settings": "Gebruikt opgeslagen kamerinstellingen",
   "Rotation per map": "Rotatie per kaart",
   "Per-map values override Map rotation. The preview shows the active map.": "Waarden per kaart vervangen de algemene kaartrotatie. Het voorbeeld toont de actieve kaart.",
   "Map rotation: {name}": "Kaartrotatie: {name}",
@@ -1096,6 +1114,12 @@ const nl = {
 
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 const fr = {
+  "Keep saved setting": "Conserver le réglage enregistré",
+  "Settings saved. Room selection remains local.": "Réglages enregistrés. La sélection des pièces reste locale.",
+  "Schedule creation is unavailable with multiple maps. Use MyDyson.": "La création de programmes est indisponible avec plusieurs cartes. Utilisez MyDyson.",
+  "Reported map": "Carte signalée",
+  "Maps are display-only. Change the active map in MyDyson.": "Les cartes sont uniquement affichées. Changez la carte active dans MyDyson.",
+  "Uses saved room settings": "Utilise les réglages enregistrés des pièces",
   "Rotation per map": "Rotation par carte",
   "Per-map values override Map rotation. The preview shows the active map.": "Les valeurs par carte remplacent la rotation générale. L’aperçu montre la carte active.",
   "Map rotation: {name}": "Rotation de la carte : {name}",
@@ -1619,7 +1643,7 @@ const mapSelectionStyles = `
 .map-visibility-note{margin:0 var(--dp-padding,20px) 12px;font-size:12px;line-height:1.5;color:var(--dp-muted);overflow-wrap:anywhere}
 .map-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 var(--dp-padding,20px) 14px;min-width:0}
 .map-chip{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;min-height:32px;padding:5px 11px;border:1px solid var(--dp-line);border-radius:18px;background:var(--dp-modern-surface,var(--dp-bg));color:var(--primary-text-color);font:inherit;font-size:13px;line-height:1.35;text-align:start;white-space:normal}
-.map-chip[aria-pressed=true]{border-color:var(--dp-accent);background:var(--dp-soft);color:var(--dp-accent)}
+.map-chip[aria-pressed=true],.map-chip[aria-current=true]{border-color:var(--dp-accent);background:var(--dp-soft);color:var(--dp-accent)}
 .map-chip-copy{min-width:0;overflow-wrap:anywhere}.map-chip[aria-busy=true] .map-chip-copy{visibility:hidden}
 .map-chip-spinner{position:absolute;inset:0;margin:auto;width:14px;height:14px;border:2px solid var(--dp-line);border-top-color:var(--dp-accent);border-radius:50%;animation:schedule-spin .7s linear infinite}.map-chip[aria-busy=true]{opacity:1}
 :host([map-switching]) :is(.rooms,.planning-settings,.planning-tabs,footer,dyson-planner-zone){opacity:.55}
@@ -1639,7 +1663,7 @@ const mapSelectionCardMethods = {
   },
   mapPickerHtml() {
     const state = this.getMapSelection(), presentation = this.getMapPresentation();
-    if (this.config.map_selector_style === 'chips' || !presentation.showSelector) return '';
+    if (state.readOnly || this.config.map_selector_style === 'chips' || !presentation.showSelector) return '';
     const {current,displayMaps,hiddenCurrent} = presentation, pending = !!this._mapRequest;
     const locked = this.mapControlsLocked();
     const label = current ? this.t('Switch map: {name}',{name:current.option}) : this.t('Switch map');
@@ -1649,6 +1673,7 @@ const mapSelectionCardMethods = {
   },
   mapSelectorHtml() {
     const state = this.getMapSelection(), {current,displayMaps,hiddenCurrent,showSelector} = this.getMapPresentation();
+    if (state.readOnly && showSelector) return `<div class="map-chips" role="list" aria-label="${this.ht('Reported map')}">${displayMaps.map(map => `<span class="map-chip" role="listitem" ${map.map_id === current?.map_id ? 'aria-current="true"' : ''} data-reported-map="${map.map_id}"><span class="map-chip-copy">${escapeHtml(map.option)}${map.map_id === hiddenCurrent?.map_id ? `<small class="map-hidden-label">${this.ht('Hidden in this card')}</small>` : ''}</span></span>`).join('')}</div>`;
     if (this.config.map_selector_style === 'chips' && showSelector) {
       const locked = this.mapControlsLocked() || !state.canChange;
       return `<div class="map-chips" role="group" aria-label="${this.ht('Saved maps')}">${displayMaps.map(map => {
@@ -1723,7 +1748,7 @@ const mapSelectionCardMethods = {
       if (this.message === late.notice) { this.message = ''; this.error = false; }
       this._unconfirmedMapSwitch = null;
     }
-    if (this.config.map_selector_style === 'chips' || !this.getMapPresentation().showSelector) this.mapMenuOpen = false;
+    if (this.getMapSelection().readOnly || this.config.map_selector_style === 'chips' || !this.getMapPresentation().showSelector) this.mapMenuOpen = false;
   },
   applyMapLock() {
     const locked = !!this._mapRequest;
@@ -2510,6 +2535,33 @@ const fields = {
   mop_repetitions: ['wash_repetitions', 'wash repetitions', { '1x':'One Pass', '2x':'Two Passes' }],
 };
 const pending = new Set();
+// Only successful backend readback can seed these values. Unqualified select
+// states supply capabilities, never a multi-map preference baseline.
+const confirmedPreferences = new WeakMap();
+function confirmedFields(hass, deviceId, context) {
+  const connection = hass.connection && typeof hass.connection === 'object' ? hass.connection : hass;
+  let devices = confirmedPreferences.get(connection);
+  if (!devices) { devices = new Map(); confirmedPreferences.set(connection,devices); }
+  let saved = devices.get(deviceId);
+  if (saved?.context !== context) { saved = {context,fields:new Map()}; devices.set(deviceId,saved); }
+  return saved.fields;
+}
+const settingSignature = state => JSON.stringify([state?.state,state?.last_updated,state?.last_changed,state?.attributes?.room_id]);
+function multiMapSettings(hass, group = {}, id, confirmed) {
+  const settings = {};
+  for (const [key,candidates] of Object.entries(group)) {
+    if (candidates.length !== 1) continue;
+    const entry = candidates[0], state = hass.states[entry.entity_id], values = fields[key][2];
+    const signature = settingSignature(state), savedKey = `${id}:${key}`, saved = confirmed.get(savedKey);
+    if (saved && (saved.entity !== entry.entity_id || (signature !== saved.signature && values[state?.state] !== saved.value))) confirmed.delete(savedKey);
+    const verified = confirmed.get(savedKey);
+    if (verified) verified.signature = signature;
+    settings[key] = {entity:entry.entity_id,value:verified?.value,alwaysWrite:true,
+      options:Array.isArray(state?.attributes?.options) ? state.attributes.options.filter(value => Object.hasOwn(values,value)).map(value => values[value]) : [],
+      available:hass.connected !== false && available(state) && String(state.attributes?.room_id) === id};
+  }
+  return settings;
+}
 function vacuumEntries(registry) { return registry.filter(e => e.platform === DOMAIN && !e.disabled_by && e.entity_id.startsWith('vacuum.')); }
 function deviceEntries(registry, entity) {
   const vacuum = vacuumEntries(registry).find(e => e.entity_id === entity);
@@ -2535,7 +2587,7 @@ function roomEntries(registry, entity) {
   }
   return { entries, serial, deviceId, rooms };
 }
-function roomMap(registry, entity) {
+function legacyRoomMap(registry, entity) {
   const { entries, serial, rooms } = roomEntries(registry, entity), maps = new Map();
   // Registry IDs are map-qualified upstream; never infer a map from display names.
   for (const e of entries) {
@@ -2552,24 +2604,99 @@ function roomMap(registry, entity) {
   // active-map contract, multiple stored maps cannot safely be joined to them.
   return maps.size === 1 && candidates.length === 1 ? candidates[0][0] : null;
 }
+
+// Names are display metadata only. Map/room identity always comes from the
+// button's map-qualified unique_id, on the selected hass-dyson device.
+function buttonNames(entry) {
+  const original = entry.original_name;
+  if (typeof original !== 'string' || !original.startsWith('Clean ')) return {};
+  const label = original.slice(6);
+  if (label.endsWith(')')) {
+    let depth = 0;
+    for (let i = label.length - 1; i >= 0; i--) {
+      if (label[i] === ')') depth++;
+      if (label[i] === '(' && --depth === 0 && label[i - 1] === ' ') {
+        return {roomName:label.slice(0,i - 1),mapName:label.slice(i + 1,-1)};
+      }
+    }
+  }
+  return {roomName:label};
+}
+function mapCatalogue(hass, registry, entity) {
+  const {entries,serial,deviceId} = deviceEntries(registry,entity), byMap = new Map();
+  for (const entry of entries) {
+    const prefix = `${serial}_clean_zone_`;
+    if (entry.disabled_by || !entry.entity_id.startsWith('button.') || !entry.unique_id?.startsWith(prefix)) continue;
+    const value = entry.unique_id.slice(prefix.length), split = value.lastIndexOf('_');
+    const mapId = value.slice(0,split), roomId = value.slice(split + 1);
+    if (split < 1 || !isSavedMapId(mapId) || !/^\d+$/.test(roomId)) continue;
+    if (!byMap.has(mapId)) byMap.set(mapId,{map_id:mapId,names:new Set(),rooms:new Map()});
+    const map = byMap.get(mapId), names = buttonNames(entry), state = hass?.states?.[entry.entity_id];
+    if (names.mapName) map.names.add(names.mapName);
+    if (!map.rooms.has(roomId)) map.rooms.set(roomId,[]);
+    map.rooms.get(roomId).push({entry,roomId,name:names.roomName || `Room ${roomId}`,
+      available:!!state && state.state !== 'unavailable' && !state.attributes?.restored});
+  }
+  const sensors = entries.filter(entry => !entry.disabled_by && entry.entity_id.startsWith('sensor.') && entry.unique_id === `${serial}_current_map`);
+  const sensor = sensors.length === 1 ? sensors[0] : null, state = hass?.states?.[sensor?.entity_id];
+  const rawId = state?.attributes?.map_id, id = rawId == null ? null : String(rawId);
+  const currentId = available(state) && isSavedMapId(id) && byMap.has(id) ? id : null;
+  const maps = [...byMap.values()].map(map => ({...map,
+    name:map.map_id === currentId && typeof state.state === 'string' && state.state.trim() ? state.state
+      : map.names.size === 1 ? [...map.names][0] : map.map_id}));
+  return {maps,sensor,registered:sensors.length > 0,currentId,source:state?.attributes?.source,deviceId,
+    multiMap:maps.length > 1,available:hass?.connected !== false && available(state) && available(hass?.states?.[entity])};
+}
+function reportedMapState(hass, registry, entity) {
+  const catalogue = mapCatalogue(hass,registry,entity);
+  return {supported:catalogue.registered,readOnly:true,canChange:false,
+    entity:catalogue.sensor?.entity_id,uniqueId:catalogue.sensor?.unique_id,deviceId:catalogue.deviceId,
+    currentId:catalogue.currentId,available:catalogue.available,source:catalogue.source,
+    maps:catalogue.maps.filter(map => map.map_id === catalogue.currentId || [...map.rooms.values()].some(rows => rows.some(row => row.available)))
+      .map(map => ({map_id:map.map_id,name:map.name,option:map.name}))};
+}
+function roomMap(hass, registry, entity) {
+  const catalogue = mapCatalogue(hass,registry,entity);
+  return catalogue.registered ? catalogue.currentId : legacyRoomMap(registry,entity);
+}
 function roomContext(hass, entity, registry = []) {
   // Include registry map topology and current-map preference membership. A change
   // during a two-step Start must not inherit the old draft's identity.
   const { entries, serial } = deviceEntries(registry, entity);
   const global = pick(entries, serial, 'select', 'cleaning_mode');
   const ids = Object.keys(hass?.states?.[global]?.attributes?.room_settings ?? {}).sort();
-  return JSON.stringify([DOMAIN, entity, roomMap(registry, entity), ids]);
+  const catalogue = mapCatalogue(hass,registry,entity);
+  return JSON.stringify([DOMAIN, entity, roomMap(hass,registry,entity), ids, catalogue.multiMap,
+    catalogue.sensor?.unique_id, catalogue.sensor?.entity_id]);
 }
 function cameraEntries(registry, entity) {
   return deviceEntries(registry, entity).entries.filter(e => !e.disabled_by && e.entity_id.startsWith('image.'));
 }
 function discover(hass, registry, config, previousRooms = []) {
   const { entries, serial, deviceId, rooms:groups } = roomEntries(registry, config.entity);
-  const context = roomContext(hass, config.entity, registry), map = roomMap(registry, config.entity);
+  const context = roomContext(hass, config.entity, registry), map = roomMap(hass,registry,config.entity);
+  const catalogue = mapCatalogue(hass,registry,config.entity);
+  const confirmed = confirmedFields(hass,deviceId,context);
   const issues = [];
   if (!deviceId) issues.push('The Dyson device was not found in the entity registry.');
-  if (!groups.size) issues.push('The Dyson room list is not currently available.');
-  const rooms = [...groups].map(([id, group]) => {
+  if (!groups.size && !catalogue.registered) issues.push('The Dyson room list is not currently available.');
+  if (catalogue.registered && catalogue.multiMap) {
+    const current = catalogue.maps.find(item => item.map_id === map);
+    const rooms = [...(current?.rooms.values() ?? [])].filter(rows => rows.length === 1).map(([row]) => ({
+      name:row.name,key:row.entry.entity_id,entity:row.entry.entity_id,roomId:row.roomId,mapId:map,context,
+      settings:multiMapSettings(hass,groups.get(row.roomId),row.roomId,confirmed),multiMap:true,available:catalogue.available && row.available,
+      excluded:config.excluded_rooms?.includes(row.entry.entity_id) ?? false}));
+    const rank = room => { const i = config.room_order?.indexOf(room.key) ?? -1; return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+    rooms.sort((a,b) => rank(a) - rank(b));
+    const images = cameraEntries(registry,config.entity);
+    return {rooms,issues,mapId:map,deviceId,multiMap:true,
+      cameraEntity:config.camera_entity ? images.find(e => e.entity_id === config.camera_entity)?.entity_id
+        : ['clean_coverage','floor_plan','dust_map'].map(s => pick(entries,serial,'image',s)).find(Boolean),
+      startBlockReason:!map ? 'The room map is unavailable or ambiguous. Refresh rooms and check the integration.' : null,
+      batteryEntity:pick(entries,serial,'sensor','robot_battery'),chargingEntity:pick(entries,serial,'binary_sensor','robot_battery_charging')};
+  }
+  const activeRooms = catalogue.maps.find(item => item.map_id === map)?.rooms;
+  const rooms = [...groups].filter(([id]) => !catalogue.registered || activeRooms?.get(id)?.length === 1).map(([id, group]) => {
     const settings = {}, ids = new Set(); let name;
     for (const [key, candidates] of Object.entries(group)) {
       if (candidates.length !== 1) continue;
@@ -2587,8 +2714,9 @@ function discover(hass, registry, config, previousRooms = []) {
     const modeEntries = entries.filter(e => e.entity_id.startsWith('select.') && e.unique_id === `${serial}_room_${id}_cleaning_mode`);
     const entity = settings.cleaning_mode?.entity ?? (modeEntries.length === 1 ? modeEntries[0].entity_id : Object.values(settings)[0]?.entity) ?? '';
     const valid = ids.size === 1 && ids.has(id);
-    return { name:name || `Room ${id}`, key:entity, entity, roomId:valid ? id : undefined, context, mapId:map, settings,
-      available:valid && !!entity && Object.values(settings).some(f => f.available), excluded:config.excluded_rooms?.includes(entity) ?? false };
+    const button = activeRooms?.get(id)?.[0];
+    return { name:button?.name || name || `Room ${id}`, key:entity, entity, roomId:valid ? id : undefined, context, mapId:map, settings,
+      available:valid && !!entity && Object.values(settings).some(f => f.available) && (!catalogue.registered || (catalogue.available && button?.available)), excluded:config.excluded_rooms?.includes(entity) ?? false };
   });
   const rank = id => { const i = config.room_order?.indexOf(id) ?? -1; return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
   rooms.sort((a,b) => rank(a.entity) - rank(b.entity));
@@ -2678,7 +2806,7 @@ async function sendRoomDraft({ hass, model, config, selected = [], draft = {}, s
     for (const [key, value] of Object.entries(values)) {
       const field = room.settings[key], mapping = fields[key];
       if (!field?.available || !field.options.includes(value) || !mapping) fail();
-      if (field.value === value) continue;
+      if (field.value === value && !field.alwaysWrite) continue;
       const option = Object.keys(mapping[2]).find(v => mapping[2][v] === value);
       if (option === undefined) fail();
       (settings[id] ??= {})[key] = value;
@@ -2692,6 +2820,7 @@ async function sendRoomDraft({ hass, model, config, selected = [], draft = {}, s
   }) : [];
   if (start && (!rooms.length || new Set(rooms.map(r => r.roomId)).size !== rooms.length)) throw new UiError('Select at least one room without duplicates.');
   if (start && !live.mapId) throw new UiError('The room map is unavailable or ambiguous. Refresh rooms and check the integration.');
+  if (live.multiMap && Object.keys(native).length && startBlockReason(hass, config.entity, registry)) throw new UiError(startBlockReason(hass, config.entity, registry));
   if (start && startBlockReason(hass, config.entity, registry)) throw new UiError(startBlockReason(hass, config.entity, registry));
   const hasSettings = Object.keys(native).length > 0;
   const requireAction = service => { if (!hass.services?.[DOMAIN]?.[service]) throw new UiError('Update the Dyson integration: {action} is unavailable.', { action:`${DOMAIN}.${service}` }); };
@@ -2706,6 +2835,13 @@ async function sendRoomDraft({ hass, model, config, selected = [], draft = {}, s
     if (hasSettings) {
       await hass.callService(DOMAIN, 'set_room_cleaning_modes', { device_id:live.deviceId, room_modes:native });
       saved = true;
+      if (live.multiMap) {
+        const fresh = current(), confirmed = confirmedFields(hass,live.deviceId,context);
+        for (const [id,values] of Object.entries(settings)) for (const [key,value] of Object.entries(values)) {
+          const field = fresh.rooms.find(room => room.roomId === id)?.settings?.[key];
+          if (field?.entity) confirmed.set(`${id}:${key}`,{entity:field.entity,value,signature:settingSignature(hass.states[field.entity])});
+        }
+      }
     }
     if (start) {
       // Backend Save performs robot readback. HA select publication may lag, so
@@ -2721,7 +2857,8 @@ async function sendRoomDraft({ hass, model, config, selected = [], draft = {}, s
     if (start && saved) throw new UiError('Settings were saved, but cleaning did not start. Review the robot status before retrying. {error}', { error });
     throw error;
   } finally { pending.delete(lockKey); }
-  return { rooms:rooms.map(r => ({ entity_id:r.entity, room_id:r.roomId, name:r.name })), settings, sent:true };
+  return { rooms:rooms.map(r => ({ entity_id:r.entity, room_id:r.roomId, name:r.name })), settings, sent:true,
+    settingsConfirmed:!!(live.multiMap && saved) };
 }
 function canControl(hass, entity, action, registry = []) {
   if (!vacuumEntries(registry).some(entry => entry.entity_id === entity)) return false;
@@ -2769,6 +2906,7 @@ function scheduleState(hass, registry, entity) {
     && new Set(raw.map(s => s.schedule_id)).size === raw.length;
   const readable = supported && hass?.connected !== false && available(state) && valid;
   return { supported, available:readable, writable:readable && !!deviceId && available(hass?.states?.[entity]),
+    createSupported:!mapCatalogue(hass,registry,entity).multiMap,
     deleteSupported:supported && !!hass?.services?.[DOMAIN]?.delete_robot_schedule,
     schedules:readable ? raw.map(s => ({ id:s.schedule_id, enabled:s.enabled, days:[...s.days], time:s.time, rooms:[...s.rooms], repeat:s.repeat })) : [],
     inSync:state?.attributes?.in_sync, robotTotal:state?.attributes?.robot_total,
@@ -2796,6 +2934,7 @@ async function setSchedule({ hass, registry, config, id, days, time, enabled, dr
     data.enabled = enabled;
   }
   if (id === undefined) {
+    if (!state.createSupported) throw new UiError('Schedule creation is unavailable with multiple maps. Use MyDyson.');
     if (context !== roomContext(hass, config.entity, registry)) throw new UiError('The room plan changed. Close the dialog and review your room settings.');
     const model = discover(hass, registry, config);
     if (!model.mapId || !model.rooms.length) throw new UiError('The room map is unavailable or ambiguous. Refresh rooms and check the integration.');
@@ -2836,9 +2975,9 @@ function roomPlanningState(hass, registry, config, model, draft = {}) {
     && vacuumEntries(registry).some(entry => entry.entity_id === config.entity);
   const blocked = model.startBlockReason || startBlockReason(hass, config.entity, registry);
   return { supportsSave:true, supportsStart:true, ordered:false,
-    canSave:ready && saveAvailable,
+    canSave:ready && saveAvailable && (!model.multiMap || !blocked),
     canStart:ready && startAvailable && !blocked && (!Object.keys(draft).length || saveAvailable),
-    notice:model.startBlockReason || (!saveAvailable || !startAvailable
+    notice:model.startBlockReason || (((!model.multiMap || Object.keys(draft).length > 0) && !saveAvailable) || !startAvailable
       ? 'The updated Dyson integration actions are not available. Reload the integration and refresh this dashboard.' : null) };
 }
 
@@ -2846,7 +2985,12 @@ return Object.freeze({ id:DOMAIN, infoTabs:['consumables'], mapEntityLabel:'Map 
   label:'hass-dyson (experimental)', shortLabel:'hass-dyson', deviceLabel:'Dyson device',
   editorHint:'Room order is controlled by hass-dyson. Changed settings are saved before cleaning starts.',
   roomStartMessage:'Sending room settings and start request …',
-  roomPlanningState, roomPresentation:dysonRoomPresentation,
+  roomPlanningState, roomPresentation:(room,draft,config) => {
+    const presentation = dysonRoomPresentation(room,draft,config);
+    if (room.multiMap && !(draft?.cleaning_mode ?? room.settings?.cleaning_mode?.value)) presentation.summary = 'Uses saved room settings';
+    return presentation;
+  },
+  resetDraftOnContextChange:true, mapSelectionState:reportedMapState,
   scheduleState, setSchedule, deleteSchedule,
   usesDockTimer:true, supportsDryingCancellation:false,
   planningHint:'Room order is controlled by hass-dyson. Changed settings are saved before cleaning starts.',
@@ -2871,7 +3015,7 @@ return Object.freeze({ id:DOMAIN, infoTabs:['consumables'], mapEntityLabel:'Map 
   supportsZoneDevice:() => false, zoneReady:() => false, startZone:unsupported,
   zoneDeviceOptions:() => spotScrubAdapter.zoneDeviceOptions([]),
   trustedCamera:(registry, entity, image) => cameraEntries(registry, entity).some(e => e.entity_id === image),
-  mapId:() => undefined, mapCalibration:() => undefined,
+  mapId:(hass,entity,registry = []) => roomMap(hass,registry,entity), mapCalibration:() => undefined,
   mapPicture:(hass, entity) => hass?.states?.[entity]?.attributes?.entity_picture,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/image_proxy/'),
 });
@@ -3836,7 +3980,7 @@ const scheduleCardMethods = {
   },
   scheduleCreationReady() {
     const state = this.getScheduleState();
-    return state.writable && (state.creationUsesSelectedRooms ? state.createReady && this.selected.length > 0 : !!this.model?.mapId);
+    return state.createSupported !== false && state.writable && (state.creationUsesSelectedRooms ? state.createReady && this.selected.length > 0 : !!this.model?.mapId);
   },
   scheduleDaysText(days) {
     const format = new Intl.DateTimeFormat(this.language, { weekday:'short', timeZone:'UTC' });
@@ -4490,6 +4634,8 @@ header,.station-rows{--hud-red:var(--error-color,#db4437);--hud-blue:var(--blue-
 .modern-control{min-width:0}
 .field-label{display:block;font-size:13px;margin-bottom:2px;color:var(--primary-text-color)}
 /* Tick centers share the native thumb's travel area (half its width at each end). */
+.stepped-slider.unset input::-webkit-slider-thumb{opacity:0}.stepped-slider.unset input::-moz-range-thumb{opacity:0}
+.modern-control:has(.stepped-slider.unset) .badge{color:var(--dp-muted)}
 .stepped-slider{position:relative;height:24px}
 .slider-ticks{position:absolute;inset:0 10px;pointer-events:none;color:var(--dp-muted)}
 .slider-ticks::before{content:"";position:absolute;left:0;right:0;top:10.5px;height:3px;border-radius:2px;background:currentColor;opacity:.65}
@@ -4862,6 +5008,10 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     if (!this.config || !this._hass) return;
     const previous = this.model;
     this.model = this.getModel();
+    if (this.adapter.resetDraftOnContextChange && this.initialized
+      && this.draftContext !== this.adapter.roomContext(this._hass,this.config.entity,this.registry)) {
+      this.resetDraft(false); this.expanded.clear(); this.requestedPlan = null;
+    }
     if (this.zoneDraft?.calibration && String(this.adapter.mapId(this._hass,this.config.entity)) !== String(this.zoneDraft.calibration.map_id)) {
       this.zoneDraft = null;
     }
@@ -4923,9 +5073,9 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const room = this.model.rooms.find(r => r.roomId === el.dataset.roomId);
       const field = room?.settings?.[el.dataset.setting];
       const value = el.type === 'range' ? field?.options[Number(el.value)] : el.value;
-      if (!field?.options.includes(value)) return;
+      if (!field?.available || (!field.options.includes(value) && !(field.alwaysWrite && value === ''))) return;
       const values = this.settingDraft[room.roomId] ??= {};
-      if (value === field.value) delete values[el.dataset.setting];
+      if ((value === field.value && !field.alwaysWrite) || value === '') delete values[el.dataset.setting];
       else values[el.dataset.setting] = value;
       if (!Object.keys(values).length) delete this.settingDraft[room.roomId];
       // Release the native select before rendering to avoid restoring its picker focus.
@@ -4937,6 +5087,10 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   onClick(event) {
     if (this.mapClick(event) || this._mapRequest) return;
     if (this.scheduleClick(event)) return;
+    if (event.target.matches?.('input[type=range][data-setting]')
+      && this.model.rooms.find(room => room.roomId === event.target.dataset.roomId)?.settings?.[event.target.dataset.setting]?.alwaysWrite) {
+      this.onChange(event); return;
+    }
     if (event.target.classList?.contains("consumables-overlay")) { this.toggleConsumables(false); return; }
     const el = event.target.closest('button, ha-button');
     if (el?.dataset.action === 'dismiss-notice') {
@@ -5051,30 +5205,40 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     if (this._mapRequest) return;
     if (this._previewDialog || this.busy || this.view.active || !this.isConnected) return;
     const config = this.config, context = this.draftContext, draft = structuredClone(this.settingDraft);
+    const detachRevision = this._detachRevision ?? 0;
     this.busy = true; this.saving = true; this.error = false;
-    this.message = 'Saving room settings …'; this.render();
+    const progress = 'Saving room settings …';
+    this.message = progress; this.render();
     try {
       const model = this.getModel(), planning = this.getRoomPlanningState(model);
       if (!planning.supportsSave || !planning.canSave) throw new UiError(planning.notice || 'This action is not available for the current robot state.');
-      await this.adapter.sendRoomDraft({ hass: this._hass, model, config, draft, context, registry:this.registry });
+      const plan = await this.adapter.sendRoomDraft({ hass: this._hass, model, config, draft, context, registry:this.registry,
+        getCurrent:() => ({hass:this._hass,registry:this.registry,config:this.config,
+          active:this.isConnected && !this._previewDialog && (this._detachRevision ?? 0) === detachRevision}) });
       const deadline = Date.now() + 6000;
       while (true) {
-        if (this.config !== config || !this.isConnected) return;
+        if (this.config !== config || !this.isConnected || (this._detachRevision ?? 0) !== detachRevision) return;
         if (context !== this.adapter.roomContext(this._hass, config.entity, this.registry)) {
-          this.message = '';
+          if (this.message === progress) this.message = '';
           return;
         }
         const model = this.getModel();
+        if (plan.settingsConfirmed) break;
         if (Object.entries(draft).every(([id, fields]) => Object.entries(fields).every(([key, value]) => model.rooms.find(r => r.roomId === id)?.settings?.[key]?.value === value))) break;
         if (Date.now() >= deadline) throw new UiError('Save was sent, but Home Assistant has not reflected all values yet. The draft was kept; check the robot before retrying.');
         await new Promise(resolve => setTimeout(resolve, 100));
       }
       this.settingDraft = {}; this.model = this.getModel(); this.updateDirty();
       this.baseline = this.liveSignature();
-      this.message = 'Settings sent. Home Assistant values updated. Room selection remains local.';
+      this.message = plan.settingsConfirmed ? 'Settings saved. Room selection remains local.'
+        : 'Settings sent. Home Assistant values updated. Room selection remains local.';
     } catch (error) {
-      if (this.config === config) { this.error = true; this.message = error; }
-    } finally { this.busy = false; this.saving = false; this.render(); }
+      if (this.config === config && this.isConnected && (this._detachRevision ?? 0) === detachRevision
+        && context === this.adapter.roomContext(this._hass,config.entity,this.registry)) { this.error = true; this.message = error; }
+    } finally {
+      if (this.message === progress) this.message = '';
+      this.busy = false; this.saving = false; this.render();
+    }
   }
   canControl(action) {
     return this.adapter.vacuumEntries(this.registry ?? [], this._hass).some(entry => entry.entity_id === this.config.entity)
@@ -5502,16 +5666,16 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       : scope === 'planning' ? `data-planning-setting="${h(key)}"` : `data-setting="${key}" data-room-id="${h(room.roomId)}"`;
     const focus = scope === 'schedule' ? `schedule-room-${room.roomId}-${key}` : `${key}-${n}`;
     const slider = scope === 'schedule' ? `schedule-slider-${key}-${room.roomId}` : `slider-${key}-${n}`;
-    const unknown = scope === 'schedule' ? value || 'Stored settings not reported' : 'Unavailable';
+    const unknown = scope === 'schedule' ? value || 'Stored settings not reported' : field.alwaysWrite ? 'Keep saved setting' : 'Unavailable';
     const name = scope === 'planning' ? label : `${label} ${room.name}`;
     const valid = options.includes(value);
-    const blocked = disabled || !valid;
+    const blocked = disabled || (!valid && !field.alwaysWrite);
     const presentation = scope === 'planning' ? null : this.adapter.roomPresentation(room, {}, this.config).fields.find(field => field.key === key);
     if (presentation?.control === 'segments') {
       return `<div class="modern-control"><span class="field-label">${label}</span><div class="segments" role="group" aria-label="${h(name)}">${options.map((option, i) => `<button ${attrs} data-option="${h(option)}" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}" data-focus="${focus}-${i}" aria-pressed="${value === option}" ${disabled ? 'disabled' : ''}>${h(presentation.optionLabels?.[option] ?? this.t(option))}</button>`).join('')}</div></div>`;
     }
     const index = options.indexOf(value);
-    return `<div class="modern-control">${scope === 'planning' ? '' : `<label class="field-label" for="${slider}">${label}</label>`}<div class="stepped-slider ${blocked ? 'disabled' : ''}"><div class="slider-ticks" aria-hidden="true">${options.map((_, i) => `<span class="slider-tick" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}"></span>`).join('')}</div><input id="${slider}" type="range" min="0" max="${options.length - 1}" step="1" value="${Math.max(0, index)}" aria-label="${h(name)}" aria-valuetext="${this.ht(valid ? value : unknown)}" ${attrs} data-focus="${focus}" ${blocked || options.length < 2 ? 'disabled' : ''}></div><div class="slider-options" style="--options:${options.length}">${options.map((option, i) => `<button ${attrs} data-option="${h(option)}" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}" data-focus="${focus}-${i}" aria-pressed="${value === option}" ${disabled ? 'disabled' : ''}>${this.ht(option)}</button>`).join('')}</div>${!valid ? `<span class="badge">${this.ht(unknown)}</span>` : ''}</div>`;
+    return `<div class="modern-control">${scope === 'planning' ? '' : `<label class="field-label" for="${slider}">${label}</label>`}<div class="stepped-slider ${blocked ? 'disabled' : ''} ${field.alwaysWrite && !valid ? 'unset' : ''}"><div class="slider-ticks" aria-hidden="true">${options.map((_, i) => `<span class="slider-tick" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}"></span>`).join('')}</div><input id="${slider}" type="range" min="0" max="${options.length - 1}" step="1" value="${Math.max(0, index)}" aria-label="${h(name)}" aria-valuetext="${this.ht(valid ? value : unknown)}" ${attrs} data-focus="${focus}" ${blocked || options.length < 2 ? 'disabled' : ''}></div><div class="slider-options" style="--options:${options.length}">${options.map((option, i) => `<button ${attrs} data-option="${h(option)}" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}" data-focus="${focus}-${i}" aria-pressed="${value === option}" ${disabled ? 'disabled' : ''}>${this.ht(option)}</button>`).join('')}</div>${!valid ? `<span class="badge">${this.ht(unknown)}</span>` : ''}</div>`;
   }
   zoneStarted(dimensions) {
     const valid = dimensions && ['widthCm','heightCm'].every(key => Number.isFinite(dimensions[key]) && dimensions[key] > 0);
@@ -5531,7 +5695,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.update();
   }
   get supportsZone() { return this.adapter.supportsZoneDevice(this.registry, this.devices, this.config.entity); }
-  get mapRotation() { return mapRotation(this.config, this.adapter.mapId(this._hass, this.config.entity)); }
+  get mapRotation() { return mapRotation(this.config, this.adapter.mapId(this._hass, this.config.entity,this.registry)); }
   planningTabsHtml() {
     const schedules = this.getScheduleState();
     const tabs = [['rooms','Rooms'], ...(this.supportsZone ? [['zones','Zone']] : []), ...(schedules.supported ? [['schedules','Schedules']] : [])];
@@ -5589,7 +5753,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
         const fieldDisabled = disabled || !field.available;
         const value = valueOf(key), options = field?.options ?? [];
         if (modern && control !== 'select' && options.length) return reserve(this.modernControl(key, label, room, field, value, fieldDisabled, n));
-        return reserve(`<label class="field ${wide ? 'mode' : ''}">${label}<select data-setting="${h(key)}" data-room-id="${h(room.roomId)}" data-focus="${h(key)}-${n}" aria-label="${label} ${h(room.name)}" ${fieldDisabled ? 'disabled' : ''}>${!options.includes(value) ? `<option value="">${this.ht("Unavailable")}</option>` : ''}${options.map(option => `<option value="${h(option)}" ${value === option ? 'selected' : ''}>${this.ht(option)}</option>`).join('')}</select></label>`);
+        return reserve(`<label class="field ${wide ? 'mode' : ''}">${label}<select data-setting="${h(key)}" data-room-id="${h(room.roomId)}" data-focus="${h(key)}-${n}" aria-label="${label} ${h(room.name)}" ${fieldDisabled ? 'disabled' : ''}>${field.alwaysWrite || !options.includes(value) ? `<option value="" ${!options.includes(value) ? 'selected' : ''}>${this.ht(field.alwaysWrite ? 'Keep saved setting' : 'Unavailable')}</option>` : ''}${options.map(option => `<option value="${h(option)}" ${value === option ? 'selected' : ''}>${this.ht(option)}</option>`).join('')}</select></label>`);
       }).join('');
       const summary = !room.available ? this.ht(room.error || 'Unavailable') : presentation.summary ? this.ht(presentation.summary) : '';
       const issue = presentation.issue ? `<p class="badge mode">${this.ht(presentation.issue)}</p>` : '';
@@ -5601,7 +5765,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       }
       return `<section class="room ${selected ? 'selected' : ''}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span><span class="name">${h(room.name)} ${selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span><span class="summary">${summary}</span></span></label><button class="expand" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span>${this.ht("Settings")}</span> ${open ? '⌃' : '⌄'}</button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;
     }).join('');
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.supportsZone ? '<div id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones" hidden></div>' : ''}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div ${this.supportsZone || this.getScheduleState().supported ? 'id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms"' : ''} class="rooms ${modern ? 'modern-rooms' : ''}" style="--room-count:${rooms.length}">${roomHtml}</div><div class="planning-settings">${this.planningSettingsHtml()}</div>${!rooms.length ? `<p class="empty">${this.ht("No enabled rooms found. Check the card configuration and room discovery.")}</p>` : ''}<footer>${this.adapter.planningHint ? `<p class="integration-hint notice">${this.ht(this.adapter.planningHint)}</p>` : ''}<div class="summary-line"><span>${this.ht('{selected} of {total} rooms selected', { selected: this.selected.length, total: rooms.length })}</span><span class="status ${this.dirty ? 'draft-status' : ''}">${this.dirty ? `<button class="discard-draft" data-focus="reset" data-action="reset" ${this.busy ? 'disabled' : ''} title="${this.ht("Discard draft")}" aria-label="${this.ht("Discard draft")}"><ha-icon icon="mdi:trash-can-outline" aria-hidden="true"></ha-icon></button>${this.ht('Local draft')}` : this.ht('From Home Assistant')}</span></div><div class="actions ${this.canOfferScheduleCreation() ? 'with-schedules' : ''}">${this.canOfferScheduleCreation() ? `<div class="room-secondary-actions"><button class="schedule-create" data-action="schedule-create" data-focus="schedule-create" aria-label="${this.ht('Create schedule')}" title="${this.ht('Create schedule')}" ${this._previewDialog || this.busy || !this.scheduleCreationReady() ? 'disabled' : ''}><ha-icon icon="mdi:calendar-plus" aria-hidden="true"></ha-icon></button>` : ''}${planning.supportsSave ? `<button data-action="save" data-focus="save" ${this._previewDialog || !hasChanges || this.busy || !planning.canSave ? 'disabled' : ''}>${this.ht(this.saving ? 'Saving …' : 'Save settings')}</button>` : ''}${this.canOfferScheduleCreation() ? '</div>' : ''}${planning.supportsStart ? `<button class="start" data-focus="start" data-action="start" ${this._previewDialog || this.selected.length === 0 || this.busy || !planning.canStart ? 'disabled' : ''}>${this.ht("Start clean")}</button>` : ''}</div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'planner');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.supportsZone ? '<div id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones" hidden></div>' : ''}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div ${this.supportsZone || this.getScheduleState().supported ? 'id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms"' : ''} class="rooms ${modern ? 'modern-rooms' : ''}" style="--room-count:${rooms.length}">${roomHtml}</div><div class="planning-settings">${this.planningSettingsHtml()}</div>${!rooms.length ? `<p class="empty">${this.ht("No enabled rooms found. Check the card configuration and room discovery.")}</p>` : ''}<footer>${(planning.hint ?? this.adapter.planningHint) ? `<p class="integration-hint notice">${this.ht(planning.hint ?? this.adapter.planningHint)}</p>` : ''}<div class="summary-line"><span>${this.ht('{selected} of {total} rooms selected', { selected: this.selected.length, total: rooms.length })}</span><span class="status ${this.dirty ? 'draft-status' : ''}">${this.dirty ? `<button class="discard-draft" data-focus="reset" data-action="reset" ${this.busy ? 'disabled' : ''} title="${this.ht("Discard draft")}" aria-label="${this.ht("Discard draft")}"><ha-icon icon="mdi:trash-can-outline" aria-hidden="true"></ha-icon></button>${this.ht('Local draft')}` : this.ht('From Home Assistant')}</span></div><div class="actions ${this.canOfferScheduleCreation() ? 'with-schedules' : ''}">${this.canOfferScheduleCreation() ? `<div class="room-secondary-actions"><button class="schedule-create" data-action="schedule-create" data-focus="schedule-create" aria-label="${this.ht('Create schedule')}" title="${this.ht('Create schedule')}" ${this._previewDialog || this.busy || !this.scheduleCreationReady() ? 'disabled' : ''}><ha-icon icon="mdi:calendar-plus" aria-hidden="true"></ha-icon></button>` : ''}${planning.supportsSave ? `<button data-action="save" data-focus="save" ${this._previewDialog || !hasChanges || this.busy || !planning.canSave ? 'disabled' : ''}>${this.ht(this.saving ? 'Saving …' : 'Save settings')}</button>` : ''}${this.canOfferScheduleCreation() ? '</div>' : ''}${planning.supportsStart ? `<button class="start" data-focus="start" data-action="start" ${this._previewDialog || this.selected.length === 0 || this.busy || !planning.canStart ? 'disabled' : ''}>${this.ht("Start clean")}</button>` : ''}</div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'planner');
     this.updateBattery();
     this.updateConsumables();
     const plannerNotice = planning.notice ? this.t(planning.notice)
@@ -5728,7 +5892,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       ${this.maps.map(map => `<label><span>${h(map.option)}<small class="map-editor-id">${map.map_id}</small></span><select data-map-rotation="${map.map_id}" data-focus="map-rotation-${map.map_id}" aria-label="${this.ht('Map rotation: {name}',{name:map.option})}"><option value="default" ${!Object.hasOwn(config.map_rotations ?? {}, map.map_id) ? 'selected' : ''}>${this.ht('Default ({rotation}°)',{rotation:config.camera_rotation ?? 0})}</option>${[0,90,180,270].map(rotation => `<option value="${rotation}" ${config.map_rotations?.[map.map_id] === rotation ? 'selected' : ''}>${rotation}°</option>`).join('')}</select></label>`).join('')}</section>` : '';
     // Use the complete catalogue so every hidden map can be enabled again.
     const mapsEditor = mapState?.supported && mapState.maps.length >= 2 ? `<section class="map-options"><h3>${this.ht('Maps in this card')}</h3>
-      <label>${this.ht('Map selector style')}<select data-key="map_selector_style" data-focus="map-selector-style"><option value="menu" ${(config.map_selector_style ?? 'menu') === 'menu' ? 'selected' : ''}>${this.ht('Header button')}</option><option value="chips" ${config.map_selector_style === 'chips' ? 'selected' : ''}>${this.ht('Map chips')}</option></select></label>
+      ${mapState.readOnly ? `<p>${this.ht('Maps are display-only. Change the active map in MyDyson.')}</p>` : `<label>${this.ht('Map selector style')}<select data-key="map_selector_style" data-focus="map-selector-style"><option value="menu" ${(config.map_selector_style ?? 'menu') === 'menu' ? 'selected' : ''}>${this.ht('Header button')}</option><option value="chips" ${config.map_selector_style === 'chips' ? 'selected' : ''}>${this.ht('Map chips')}</option></select></label>`}
       <p>${this.ht('Choose which saved maps to show. Hidden maps remain available in MyDyson.')} ${this.ht('Use the arrows to change the display order.')}</p>
       ${this.maps.map((map, i) => `<div class="entry"><label><input type="checkbox" data-include-map="${map.map_id}" data-focus="include-map-${map.map_id}" ${!config.excluded_maps?.includes(map.map_id) ? 'checked' : ''}><span>${h(map.option)}<small class="map-editor-id">${map.map_id}</small></span></label><button data-order-map="${map.map_id}" data-direction="-1" data-focus="map-up-${map.map_id}" ${i === 0 ? 'disabled' : ''} aria-label="${this.ht('Move {name} up', {name:map.option})}">↑</button><button data-order-map="${map.map_id}" data-direction="1" data-focus="map-down-${map.map_id}" ${i === this.maps.length - 1 ? 'disabled' : ''} aria-label="${this.ht('Move {name} down', {name:map.option})}">↓</button></div>`).join('')}
       <button data-action="refresh-maps" data-focus="refresh-maps">${this.ht('Refresh maps')}</button><p class="notice">${this.ht('New maps appear automatically. Visibility and order are stored by map ID.')}</p></section>` : '';
