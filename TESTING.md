@@ -1,12 +1,13 @@
 # Testing v1.7.2
 
-## Current validation status - 28 November 2026
+## Current validation status - 29 November 2026
 
 Current card version is **1.7.2** on `fix/schedules_checkmark`. Latest full card checks: **214 unit tests**, rebuilt bundle and smoke check. The unchanged companion integration's latest full suite passed **449 tests**. Browser coverage and maintainer observations are recorded separately below.
 
 | Area | Current evidence/status |
 | --- | --- |
 | Schedule checkmark circles and card menu targets | Unit/browser checks passed; appearance and operation confirmed live on a laptop and iPhone 15 Pro Max |
+| Schedule menu accessible room descriptions | Chromium accessibility-tree checks passed; physical screen-reader testing not performed |
 | Map selection in HA/Lovelace and MyDyson | Maintainer live confirmation in both directions |
 | Single-map button visibility | Deleting B hides the button; creating another map restores it, confirmed live |
 | Schedules and availability per map | Confirmed live in both integration and card |
@@ -27,6 +28,23 @@ Current card version is **1.7.2** on `fix/schedules_checkmark`. Latest full card
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## PR #43 schedule accessibility correction - 29 November 2026
+
+The CodeRabbit finding was confirmed: the schedule menu button's `aria-label`
+overrides its visible child content, omitting selected room names or hass-dyson's
+missing-room-selection notice from its accessible name. The button now references
+the existing visible room summary through `aria-describedby`, retaining its
+action/time/weekdays name without changing the layout or duplicating translated
+text.
+
+Validation passed: `npm run check` with **214 unit tests**, rebuilt v1.7.2 bundle
+and smoke check. `schedules-menu-browser` passed in Modern/Classic for mouse and
+touch. Chromium's actual accessibility tree confirms per-schedule room names,
+room names containing HTML-sensitive characters, and the hass-dyson notice as
+accessible descriptions, while preserving the existing menu interactions and
+action/time/weekdays names. Physical screen-reader acceptance remains separate.
+Version remains **1.7.2**.
 
 ## Schedule checkmark live acceptance - 28 November 2026
 
