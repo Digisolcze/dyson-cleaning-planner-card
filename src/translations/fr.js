@@ -1,5 +1,24 @@
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 export const fr = {
+  "Rotation per map": "Rotation par carte",
+  "Per-map values override Map rotation. The preview shows the active map.": "Les valeurs par carte remplacent la rotation générale. L’aperçu montre la carte active.",
+  "Map rotation: {name}": "Rotation de la carte : {name}",
+  "Default ({rotation}°)": "Par défaut ({rotation}°)",
+  "map_rotations must map saved map IDs to 0, 90, 180 or 270.": "map_rotations doit associer les identifiants de cartes enregistrées à 0, 90, 180 ou 270.",
+  "Map selector style": "Présentation du sélecteur de carte",
+  "Header button": "Bouton dans l’en-tête",
+  "Map chips": "Boutons de carte",
+  "Maps in this card": "Cartes dans cette vue",
+  "Choose which saved maps to show. Hidden maps remain available in MyDyson.": "Choisissez les cartes enregistrées à afficher. Les cartes masquées restent disponibles dans MyDyson.",
+  "Refresh maps": "Actualiser les cartes",
+  "Use the arrows to change the display order.": "Utilisez les flèches pour modifier l’ordre d’affichage.",
+  "New maps appear automatically. Visibility and order are stored by map ID.": "Les nouvelles cartes apparaissent automatiquement. La visibilité et l’ordre sont enregistrés par identifiant de carte.",
+  "Hidden in this card": "Masquée dans cette vue",
+  "Active map: {name} (hidden in this card).": "Carte active : {name} (masquée dans cette vue).",
+  "Switching map: {name}": "Changement de carte : {name}",
+  "map_selector_style must be menu or chips.": "map_selector_style doit être menu ou chips.",
+  "excluded_maps must be a list of saved map IDs (strings).": "excluded_maps doit être une liste d’identifiants de cartes enregistrées sous forme de chaînes.",
+  "map_order must be a list of saved map IDs (strings).": "map_order doit être une liste d’identifiants de cartes enregistrées sous forme de chaînes.",
   "Updating setting …": "Modification du réglage …",
   "The setting change has not been confirmed by Home Assistant. Check the robot before trying again.": "Home Assistant n'a pas confirmé la modification du réglage. Vérifiez le robot avant de réessayer.",
   "Suction power · all selected rooms": "Aspiration · toutes les pièces sélectionnées",
@@ -340,7 +359,6 @@ export const fr = {
   "Switch map": "Changer de carte",
   "Switch map: {name}": "Changer de carte : {name}",
   "Saved maps": "Cartes enregistrées",
-  "Discard local room changes before switching maps.": "Abandonnez les modifications locales des pièces avant de changer de carte.",
   "Map switching is unavailable. Refresh the map list and check the robot.": "Le changement de carte est indisponible. Actualisez la liste des cartes et vérifiez le robot.",
   "The map switch has not been confirmed. Check the selected map before trying again.": "Le changement de carte n’a pas été confirmé. Vérifiez la carte sélectionnée avant de réessayer."
 };

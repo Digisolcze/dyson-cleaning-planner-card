@@ -1,5 +1,24 @@
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 export const en = {
+  "Rotation per map": "Rotation per map",
+  "Per-map values override Map rotation. The preview shows the active map.": "Per-map values override Map rotation. The preview shows the active map.",
+  "Map rotation: {name}": "Map rotation: {name}",
+  "Default ({rotation}°)": "Default ({rotation}°)",
+  "map_rotations must map saved map IDs to 0, 90, 180 or 270.": "map_rotations must map saved map IDs to 0, 90, 180 or 270.",
+  "Map selector style": "Map selector style",
+  "Header button": "Header button",
+  "Map chips": "Map chips",
+  "Maps in this card": "Maps in this card",
+  "Choose which saved maps to show. Hidden maps remain available in MyDyson.": "Choose which saved maps to show. Hidden maps remain available in MyDyson.",
+  "Refresh maps": "Refresh maps",
+  "Use the arrows to change the display order.": "Use the arrows to change the display order.",
+  "New maps appear automatically. Visibility and order are stored by map ID.": "New maps appear automatically. Visibility and order are stored by map ID.",
+  "Hidden in this card": "Hidden in this card",
+  "Active map: {name} (hidden in this card).": "Active map: {name} (hidden in this card).",
+  "Switching map: {name}": "Switching map: {name}",
+  "map_selector_style must be menu or chips.": "map_selector_style must be menu or chips.",
+  "excluded_maps must be a list of saved map IDs (strings).": "excluded_maps must be a list of saved map IDs (strings).",
+  "map_order must be a list of saved map IDs (strings).": "map_order must be a list of saved map IDs (strings).",
   "Updating setting …": "Updating setting …",
   "The setting change has not been confirmed by Home Assistant. Check the robot before trying again.": "The setting change has not been confirmed by Home Assistant. Check the robot before trying again.",
   "Suction power · all selected rooms": "Suction power · all selected rooms",
@@ -340,7 +359,6 @@ export const en = {
   "Switch map": "Switch map",
   "Switch map: {name}": "Switch map: {name}",
   "Saved maps": "Saved maps",
-  "Discard local room changes before switching maps.": "Discard local room changes before switching maps.",
   "Map switching is unavailable. Refresh the map list and check the robot.": "Map switching is unavailable. Refresh the map list and check the robot.",
   "The map switch has not been confirmed. Check the selected map before trying again.": "The map switch has not been confirmed. Check the selected map before trying again."
 };

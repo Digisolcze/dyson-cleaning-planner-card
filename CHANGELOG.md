@@ -5,6 +5,18 @@
 - Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
 - Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
 
+## v1.7.1
+
+- Add optional wrapping map chips above Rooms, Zone and Schedules through `map_selector_style: chips`; keep the header menu as the default.
+- Make map chips slightly flatter without changing label size. Remove checkmarks and their reserved space; center the pending spinner without changing chip dimensions.
+- Remove draft-discard reminders from map chips and the header menu while retaining the automatic reset after confirmed switching.
+- Add `excluded_maps` using stable string IDs. Ignore deleted IDs, preserve exclusions after renames and show new maps by default. Hide unnecessary selectors while retaining a return path from an app-selected hidden map, or a notice when all maps are hidden.
+- Add `map_order` using stable string IDs and editor up/down arrows. Apply the same order to chips and the header menu, append unlisted maps in integration order, and reset the preference when selecting another robot.
+- Add `map_rotations` and per-map editor controls, including explicit 0° and a Default option. Follow the active map's angle in session images and Zone selection, retaining the global rotation as fallback and the existing inverse transform for zone commands.
+- Add visual-editor style and visibility controls using the complete map list, refresh support and map IDs. Reset exclusions when selecting another robot and translate controls, hints and validation in English, German, Dutch and French.
+- Allow map switching directly with a local room draft. Retain it until matching select/vacuum readback confirms the target, then automatically reset the old map's selection and unsaved settings. Rejection/timeouts on the original map preserve the draft; late confirmation preserves newer target-map edits and newer feedback. No room settings are saved automatically.
+- Reuse existing map confirmation, lifecycle/request locks and error handling for both presentations. Preserve Zone/Schedules selection and verified floor-plan loading. No companion integration changes are required for these display options.
+
 ## v1.7.0
 
 **Saved-map switching for Spot+Scrub**

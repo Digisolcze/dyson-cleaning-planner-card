@@ -313,9 +313,32 @@ The initial implementation adds these interfaces without changing either release
 5. Normal switches retain existing room entities and use the tested active-room update path. Deleted IDs disappear from the selector; deleting their old room entities/registry entries remains a separate follow-up requiring verified ownership across reused room IDs and shared names.
 6. Expose map display/selection only. Mapping, deletion, renaming and editing remain in MyDyson, with their results reflected back into HA and the card.
 
-The implementation uses the captured JDM list for the selector and leaves the existing REST room-inventory path intact. Selecting a map waits for an acknowledgement/result and matching robot telemetry, each with a 15-second deadline. Both valid JDM map-property reports and legacy map reports complete the same confirmation path. No optimistic map state or automatic retry is used. Existing readiness and start locks prevent a new clean from racing the switch. The card also locks its planner during a pending switch and requires local room drafts to be discarded first.
+The implementation uses the captured JDM list for the selector and leaves the existing REST room-inventory path intact. Selecting a map waits for an acknowledgement/result and matching robot telemetry, each with a 15-second deadline. Both valid JDM map-property reports and legacy map reports complete the same confirmation path. No optimistic map state or automatic retry is used. Existing readiness and start locks prevent a new clean from racing the switch. The card also locks its planner during a pending switch. Starting with card v1.7.1, a card-originated switch retains the local room draft until matching select/vacuum readback confirms the target, then automatically resets the old map's draft; manual discard is no longer required.
 
 Deleting selected B changes the active ID in the capture. Deleting an inactive map while keeping A selected is not an available test through the observed MyDyson UI. Periodic reconciliation covers changes missed while HA was disconnected and inventory changes that do not otherwise trigger an active-map update.
+
+## Per-card map visibility, order and chips (v1.7.1)
+
+The card's `map_selector_style` accepts `menu` (the existing header button, default) or `chips` (wrapping buttons directly above the planning tabs). Both share `switchSavedMap`, the same registry identity/readback confirmation, lifecycle checks, automatic draft reset, error handling and command lock. Chips show the target's pending spinner without optimistically activating it; Zone and Schedules retain their selected planning view. Chips are shown in planning views, not the live cleaning-session view.
+
+A local room draft does not disable map selection. The old selection/settings remain in memory while the request is pending and are discarded only after the target map is confirmed by both HA entities. Rejection or an unchanged-map timeout preserves them. Matching late telemetry can still discard an old-map draft, independently of notice ownership; newer feedback and drafts already created on the target map remain intact. The reset is applied once per request, including readback arriving before transport completion, and never writes room preferences or starts cleaning.
+
+`excluded_maps` contains canonical positive decimal map IDs as strings. Filtering is local to each card and never changes the integration's catalogue, selected map, room membership, schedules or entity availability. The complete catalogue remains authoritative for confirmation. Renames keep their exclusion, unknown/deleted IDs are ignored without rewriting configuration, and new IDs are visible by default.
+
+`map_order` uses the same ID format and defaults to `[]`. Configured IDs appear first, followed by unlisted maps in the integration's existing order. Unknown/deleted IDs are ignored and duplicates are deduplicated during normalization. Both selector styles and the editor use this order without mutating the authoritative catalogue. If the active map is hidden, its temporary identifying entry precedes the sorted visible return targets. Reordering sends no robot action.
+
+`map_rotations` maps the same stable IDs to numeric quarter turns (`0`, `90`, `180`, `270`). The active vacuum map ID selects an override for both session images and the frozen Zone editor; missing/unknown IDs fall back to `camera_rotation`. Overrides replace the default, including explicit `0`, and do not alter the camera image, calibration or stored map data. Zone commands reverse the effective display rotation before using the existing pixel-to-robot transform. A changed angle invalidates a draft created under the previous transform. The current companion renderer draws native coordinates without applying the map's `orientation`; MyDyson display rotation is not synchronized by this card.
+
+The editor's **Rotation per map** section is shown under **Cleaning map** with at least one known saved map, includes hidden maps and offers **Default** to remove an override. Its preview continues to follow the active map; setting another map's angle does not select it. Deleted IDs are ignored, renames preserve rotation, new maps use the default, and another robot resets these overrides. Adapters without active map identity retain the global rotation.
+
+| Visible maps and current selection | Card presentation |
+| --- | --- |
+| Two or more visible maps | The chosen selector style |
+| One visible map that is active | No selector |
+| A hidden active map and at least one visible alternative | Temporarily identify the active map and offer visible return targets |
+| No visible maps | No selector; a notice identifies the hidden active map when known |
+
+The visual editor exposes style/visibility/order controls only when the adapter supplies at least two known maps, counting the complete catalogue. Hidden maps remain in that editor list and up/down arrows reorder the list. Normal HA updates refresh names/options; the refresh button rereads available HA data and registry metadata, without a direct Dyson request. Selecting another robot resets map exclusions, order and rotation overrides; presentation style remains a per-card preference. Unsupported adapters ignore these options. Existing YAML without them retains the menu, integration order and unfiltered list.
 
 ## Direct versus paused Home, placement faults and fresh rooms (L4)
 
@@ -360,4 +383,4 @@ The remaining checks are:
 - Establish verified map ownership for cleanup of entities exclusive to deleted maps while preserving reused room IDs/shared names. Cleanup remains a separate follow-up.
 - Extend schedule coverage with app edits, reconnect and actual scheduled execution.
 
-Automated checks use simulated HA/MQTT; maintainer live observations above are recorded separately. The maintainer also confirmed the card's Zone tab remains selected and automatically loads the new floor plan after switching maps; browser coverage and live acceptance are recorded in [TESTING.md](../TESTING.md#zone-view-across-saved-map-changes---26-november-2026). Historical evidence sections retain their original context and test counts. Card source and generated bundle stay together, and the current card version remains v1.7.0. The chronological validation index is [TESTING.md](../TESTING.md).
+Automated checks use simulated HA/MQTT; maintainer live observations above are recorded separately. The maintainer also confirmed the card's Zone tab remains selected and automatically loads the new floor plan after switching maps; browser coverage and live acceptance are recorded in [TESTING.md](../TESTING.md#zone-view-across-saved-map-changes---26-november-2026). Historical evidence sections retain their original context and test counts. Card source and generated bundle stay together, and the current card version is v1.7.1. The chronological validation index is [TESTING.md](../TESTING.md).

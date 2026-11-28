@@ -1,5 +1,24 @@
 // Dutch UI text. Protocol values and entity names remain unchanged.
 export const nl = {
+  "Rotation per map": "Rotatie per kaart",
+  "Per-map values override Map rotation. The preview shows the active map.": "Waarden per kaart vervangen de algemene kaartrotatie. Het voorbeeld toont de actieve kaart.",
+  "Map rotation: {name}": "Kaartrotatie: {name}",
+  "Default ({rotation}°)": "Standaard ({rotation}°)",
+  "map_rotations must map saved map IDs to 0, 90, 180 or 270.": "map_rotations moet opgeslagen kaart-ID's koppelen aan 0, 90, 180 of 270.",
+  "Map selector style": "Weergave van kaartkeuze",
+  "Header button": "Knop in de kop",
+  "Map chips": "Kaartknoppen",
+  "Maps in this card": "Kaarten in deze weergave",
+  "Choose which saved maps to show. Hidden maps remain available in MyDyson.": "Kies welke opgeslagen kaarten je wilt tonen. Verborgen kaarten blijven beschikbaar in MyDyson.",
+  "Refresh maps": "Kaarten vernieuwen",
+  "Use the arrows to change the display order.": "Gebruik de pijlen om de weergavevolgorde te wijzigen.",
+  "New maps appear automatically. Visibility and order are stored by map ID.": "Nieuwe kaarten verschijnen automatisch. Zichtbaarheid en volgorde worden per kaart-ID opgeslagen.",
+  "Hidden in this card": "Verborgen in deze weergave",
+  "Active map: {name} (hidden in this card).": "Actieve kaart: {name} (verborgen in deze weergave).",
+  "Switching map: {name}": "Kaart wisselen: {name}",
+  "map_selector_style must be menu or chips.": "map_selector_style moet menu of chips zijn.",
+  "excluded_maps must be a list of saved map IDs (strings).": "excluded_maps moet een lijst met opgeslagen kaart-ID's als tekst zijn.",
+  "map_order must be a list of saved map IDs (strings).": "map_order moet een lijst met opgeslagen kaart-ID's als tekst zijn.",
   "Updating setting …": "Instelling wijzigen …",
   "The setting change has not been confirmed by Home Assistant. Check the robot before trying again.": "Home Assistant heeft de gewijzigde instelling nog niet bevestigd. Controleer de robot voordat je het opnieuw probeert.",
   "Suction power · all selected rooms": "Zuigkracht · alle geselecteerde kamers",
@@ -340,7 +359,6 @@ export const nl = {
   "Switch map": "Kaart wisselen",
   "Switch map: {name}": "Kaart wisselen: {name}",
   "Saved maps": "Opgeslagen kaarten",
-  "Discard local room changes before switching maps.": "Verwerp lokale kamerwijzigingen voordat je van kaart wisselt.",
   "Map switching is unavailable. Refresh the map list and check the robot.": "Kaart wisselen is niet beschikbaar. Vernieuw de kaartenlijst en controleer de robot.",
   "The map switch has not been confirmed. Check the selected map before trying again.": "De kaartwissel is niet bevestigd. Controleer de geselecteerde kaart voordat je het opnieuw probeert."
 };

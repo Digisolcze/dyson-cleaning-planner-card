@@ -1,4 +1,5 @@
 import { roomKey } from './shared.js';
+import { orderedSavedMaps } from './map-selection.js';
 import { integrationAdapters } from './integration.js';
 // Bundled after card.js; uses the same registry connection and identity matching.
 class DysonCleaningPlannerEditor extends DysonRegistryElement {
@@ -13,9 +14,10 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       const el = event.target.closest('input, select, button');
       if (!el) return;
       if (el.dataset.key === 'zone_dimension_unit') { this.setSessionPreview(false, true); return; }
-      if (['show_camera', 'camera_entity', 'camera_rotation'].includes(el.dataset.key)) this.setSessionPreview(true);
+      if (['show_camera', 'camera_entity', 'camera_rotation'].includes(el.dataset.key) || el.dataset.mapRotation) this.setSessionPreview(true);
       else if (['unsupported_settings', 'always_show_all_settings'].includes(el.dataset.key)
-        || el.dataset.include || el.dataset.order || el.dataset.action === 'refresh') this.setSessionPreview(false);
+        || el.dataset.key === 'map_selector_style' || el.dataset.includeMap || el.dataset.orderMap || el.dataset.include || el.dataset.order
+        || ['refresh','refresh-maps'].includes(el.dataset.action)) this.setSessionPreview(false);
     };
     for (const type of ['pointerdown', 'click', 'change', 'keydown']) {
       this.shadowRoot.addEventListener(type, event => {
@@ -38,12 +40,22 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
         if (el.dataset.key === 'entity' || el.dataset.key === 'integration') {
           delete next.mode_entity; delete next.start_entity; delete next.room_entities; delete next.camera_entity;
           next.excluded_rooms = []; next.room_order = [];
+          if (next.entity !== this.config.entity) { next.excluded_maps = []; next.map_order = []; next.map_rotations = {}; }
         }
+      } else if (el.dataset.mapRotation) {
+        next.map_rotations = {...next.map_rotations};
+        if (el.value === 'default') delete next.map_rotations[el.dataset.mapRotation];
+        else next.map_rotations[el.dataset.mapRotation] = Number(el.value);
       } else if (el.dataset.statusItem) {
         const hidden = new Set(next.hidden_status_items ?? []);
         if (el.checked) hidden.delete(el.dataset.statusItem);
         else hidden.add(el.dataset.statusItem);
         next.hidden_status_items = [...hidden];
+      } else if (el.dataset.includeMap) {
+        const excluded = new Set(next.excluded_maps ?? []);
+        if (el.checked) excluded.delete(el.dataset.includeMap);
+        else excluded.add(el.dataset.includeMap);
+        next.excluded_maps = [...excluded];
       } else if (el.dataset.include) {
         next.excluded_rooms = (next.excluded_rooms ?? []).filter(id => id !== el.dataset.include);
         if (!el.checked) next.excluded_rooms.push(el.dataset.include);
@@ -52,13 +64,14 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
     });
     this.shadowRoot.addEventListener('click', event => {
       const el = event.target.closest('button');
-      if (el?.dataset.action === 'refresh') { this.loadRegistry(true); return; }
-      if (!el?.dataset.order) return;
-      const ids = this.model.rooms.map(roomKey).filter(Boolean);
-      const i = ids.indexOf(el.dataset.order), j = i + Number(el.dataset.direction);
+      if (['refresh','refresh-maps'].includes(el?.dataset.action)) { this.loadRegistry(true); return; }
+      if (!el?.dataset.order && !el?.dataset.orderMap) return;
+      const maps = !!el.dataset.orderMap;
+      const ids = maps ? this.maps.map(map => map.map_id) : this.model.rooms.map(roomKey).filter(Boolean);
+      const i = ids.indexOf(el.dataset.orderMap ?? el.dataset.order), j = i + Number(el.dataset.direction);
       if (i >= 0 && j >= 0 && j < ids.length) {
         [ids[i], ids[j]] = [ids[j], ids[i]];
-        this.commit({ ...this.config, room_order: ids });
+        this.commit({ ...this.config, [maps ? 'map_order' : 'room_order']: ids });
       }
     });
   }
@@ -93,6 +106,16 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
     const adapterLabel = entity => getIntegrationAdapter({ ...this.config, entity }, this.selectableRegistry, this._hass).shortLabel;
     const config = { ...this.config, excluded_rooms: this.config.excluded_rooms ?? [], room_order: this.config.room_order ?? [] };
     this.model = config.entity ? this.adapter.discover(this._hass, this.registry, config) : { rooms: [], issues: [] };
+    const mapState = this.adapter.mapSelectionState?.(this._hass,this.registry,config.entity);
+    this.maps = orderedSavedMaps(mapState?.maps ?? [], config.map_order);
+    const mapRotations = mapState?.supported && this.maps.length ? `<section class="map-rotation-options"><h3>${this.ht('Rotation per map')}</h3><p class="notice">${this.ht('Per-map values override Map rotation. The preview shows the active map.')}</p>
+      ${this.maps.map(map => `<label><span>${h(map.option)}<small class="map-editor-id">${map.map_id}</small></span><select data-map-rotation="${map.map_id}" data-focus="map-rotation-${map.map_id}" aria-label="${this.ht('Map rotation: {name}',{name:map.option})}"><option value="default" ${!Object.hasOwn(config.map_rotations ?? {}, map.map_id) ? 'selected' : ''}>${this.ht('Default ({rotation}°)',{rotation:config.camera_rotation ?? 0})}</option>${[0,90,180,270].map(rotation => `<option value="${rotation}" ${config.map_rotations?.[map.map_id] === rotation ? 'selected' : ''}>${rotation}°</option>`).join('')}</select></label>`).join('')}</section>` : '';
+    // Use the complete catalogue so every hidden map can be enabled again.
+    const mapsEditor = mapState?.supported && mapState.maps.length >= 2 ? `<section class="map-options"><h3>${this.ht('Maps in this card')}</h3>
+      <label>${this.ht('Map selector style')}<select data-key="map_selector_style" data-focus="map-selector-style"><option value="menu" ${(config.map_selector_style ?? 'menu') === 'menu' ? 'selected' : ''}>${this.ht('Header button')}</option><option value="chips" ${config.map_selector_style === 'chips' ? 'selected' : ''}>${this.ht('Map chips')}</option></select></label>
+      <p>${this.ht('Choose which saved maps to show. Hidden maps remain available in MyDyson.')} ${this.ht('Use the arrows to change the display order.')}</p>
+      ${this.maps.map((map, i) => `<div class="entry"><label><input type="checkbox" data-include-map="${map.map_id}" data-focus="include-map-${map.map_id}" ${!config.excluded_maps?.includes(map.map_id) ? 'checked' : ''}><span>${h(map.option)}<small class="map-editor-id">${map.map_id}</small></span></label><button data-order-map="${map.map_id}" data-direction="-1" data-focus="map-up-${map.map_id}" ${i === 0 ? 'disabled' : ''} aria-label="${this.ht('Move {name} up', {name:map.option})}">↑</button><button data-order-map="${map.map_id}" data-direction="1" data-focus="map-down-${map.map_id}" ${i === this.maps.length - 1 ? 'disabled' : ''} aria-label="${this.ht('Move {name} down', {name:map.option})}">↓</button></div>`).join('')}
+      <button data-action="refresh-maps" data-focus="refresh-maps">${this.ht('Refresh maps')}</button><p class="notice">${this.ht('New maps appear automatically. Visibility and order are stored by map ID.')}</p></section>` : '';
     const field = (key, label) => {
       const entries = this.adapter.cameraEntries(this.registry, config.entity);
       return `<label>${label}<select data-focus="${key}" data-key="${key}"><option value="">${this.ht("Auto-detect")}</option>${entries.map(e => `<option value="${h(e.entity_id)}" ${config[key] === e.entity_id ? 'selected' : ''}>${h(e.name || e.original_name || e.entity_id)}</option>`).join('')}</select></label>`;
@@ -115,9 +138,10 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       ${this.adapter.supportsSessionMap !== false ? `<h3>${this.ht("Cleaning map")}</h3><div class="entry"><label><input type="checkbox" data-key="show_camera" data-focus="show-camera" ${config.show_camera !== false ? 'checked' : ''}>${this.ht("Show camera during a cleaning session")}</label></div>
       <p class="notice">${this.ht("Turning this off removes the map and stops image requests from this card.")}</p>
       ${field('camera_entity', this.ht(this.adapter.mapEntityLabel ?? 'Map camera'), 'camera')}
-      <label>${this.ht("Map rotation")}<select data-key="camera_rotation" data-focus="camera-rotation">${[0, 90, 180, 270].map(deg => `<option value="${deg}" ${(config.camera_rotation ?? 0) === deg ? 'selected' : ''}>${deg}°</option>`).join('')}</select></label>` : ''}
+      <label>${this.ht("Map rotation")}<select data-key="camera_rotation" data-focus="camera-rotation">${[0, 90, 180, 270].map(deg => `<option value="${deg}" ${(config.camera_rotation ?? 0) === deg ? 'selected' : ''}>${deg}°</option>`).join('')}</select></label>${mapRotations}` : ''}
       ${this.adapter.supportsZoneEditor !== false ? `<h3>${this.ht("Zone cleaning")}</h3>
       <label>${this.ht("Dimension display")}<select data-key="zone_dimension_unit" data-focus="zone-dimension-unit">${[['auto','Automatic'],['cm','Centimeters'],['inch','Inches'],['off','Off']].map(([value,label]) => `<option value="${value}" ${(config.zone_dimension_unit ?? 'auto') === value ? 'selected' : ''}>${this.ht(label)}</option>`).join('')}</select></label>` : ''}
+      ${mapsEditor}
       <h3>${this.ht("Rooms in this card")}</h3><p>${this.ht("Choose which rooms to show. Arrows change the display order, not the robot cleaning order.")}</p>
       ${this.model.rooms.map((r, i) => `<div class="entry"><label><input type="checkbox" data-focus="include-${i}" data-include="${h(roomKey(r))}" ${!r.excluded ? 'checked' : ''} ${!roomKey(r) ? 'disabled' : ''}>${h(r.name)}</label><button data-order="${h(roomKey(r))}" data-direction="-1" ${i === 0 ? 'disabled' : ''} aria-label="${this.ht('Move {name} up', { name: r.name })}">↑</button><button data-order="${h(roomKey(r))}" data-direction="1" ${i === this.model.rooms.length - 1 ? 'disabled' : ''} aria-label="${this.ht('Move {name} down', { name: r.name })}">↓</button></div>`).join('')}
       <button data-action="refresh" data-focus="refresh-rooms">${this.ht("Refresh rooms")}</button>
