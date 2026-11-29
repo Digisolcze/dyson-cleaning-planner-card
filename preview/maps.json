@@ -1,0 +1,30 @@
+{
+  "ground": {
+    "image": "map-ground.png",
+    "calibration": {
+      "version": 1,
+      "units": "m",
+      "image_width": 900,
+      "image_height": 600,
+      "pixels_per_metre": 80,
+      "padding": 40,
+      "min_x": 0,
+      "max_y": 6.5,
+      "image_sha256": "7dcc0822086073b27089bd3f1b932a0436c9db7f16a2cbce148c1c07d3b5054f"
+    }
+  },
+  "upper": {
+    "image": "map-upper.png",
+    "calibration": {
+      "version": 1,
+      "units": "m",
+      "image_width": 480,
+      "image_height": 720,
+      "pixels_per_metre": 80,
+      "padding": 40,
+      "min_x": 0,
+      "max_y": 8,
+      "image_sha256": "87de27b770bb375aa034b595ea3661000a8d59fec2ad8571d7511372a8541d7a"
+    }
+  }
+}

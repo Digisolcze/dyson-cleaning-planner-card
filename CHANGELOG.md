@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expand the interactive preview with adapter/situation selectors, map-scoped Spot+Scrub schedules and preferences, two calibrated sample maps, hass-dyson's passive map display and generic HA area/fan controls. Group appearance/layout options, retain the real card editor, add Reset demo and collapse the action log. All actions remain browser-local; the production card and version are unchanged.
 - Require **UNsync3D Dyson Spot+Scrub integration v2.3.0 or newer** in current setup documentation. Replace development-branch installation guidance with the merged upstream map/schedule interface; retain older feature-introduction and test records as historical context.
 - Expose each schedule's selected rooms, or its missing-room-selection notice, as the menu button's accessible description while retaining the action, time and weekdays in its accessible name.
 - Replace schedule switches with vertically centered room-style checkmark circles and full-height selection targets. Open the existing Edit/Delete menu from the remaining card area, with the three-dot icon at the far right, and show pending confirmation inside the circle.

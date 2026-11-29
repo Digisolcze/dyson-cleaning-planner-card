@@ -63,7 +63,7 @@ try {
   assert.equal(await card.locator('.consumables-info').evaluate(el => el === el.getRootNode().activeElement), true);
   assert.equal(await card.locator('input[data-room]').first().isChecked(), true);
   assert.equal(await page.evaluate(() => demo.calls.length), 0);
-  await page.locator('#external').click();
+  await page.locator('#scenario').selectOption('vacuuming');
   assert.equal(await card.locator('.planner-content').evaluate(el => getComputedStyle(el).paddingLeft), '0px');
   await page.evaluate(() => { demo.savedMap = demo.card.shadowRoot.querySelector('dyson-planner-map'); });
   await card.locator('.consumables-info').click();

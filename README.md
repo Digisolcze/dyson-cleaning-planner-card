@@ -78,7 +78,7 @@ The [Home Assistant area-cleaning adapter](docs/home-assistant-rooms.md) adds ba
 </table>
 
 
-[Try the interactive preview](https://futurazor.github.io/dyson-cleaning-planner-card/preview/index.html). It uses simulated data; no robot is connected.
+[Try the interactive preview](https://futurazor.github.io/dyson-cleaning-planner-card/preview/index.html). It starts with the recommended Spot+Scrub adapter, two maps, editable schedules and calibrated sample floor plans. Choose another integration or robot situation above the card, try Modern/Classic and light/dark appearance, or open the card editor. All actions update simulated data in your browser; **Reset demo** restores the starting data. No Home Assistant account or robot is connected. See [preview features and local setup](docs/preview.md).
 
 ## Installation
 

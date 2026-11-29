@@ -88,7 +88,7 @@ try {
     demo.card.dirty = true;
   });
   for (const [phase, label] of [['WASHING_MOP', 'Cleaning mop roller'], ['DRYING_MOP', 'Drying mop roller'], ['COLLECTING_DUST', 'Emptying dust bin']]) {
-    await page.locator(`[data-phase="${phase}"]`).click();
+    await page.locator('#scenario').selectOption({WASHING_MOP:'washing',DRYING_MOP:'drying',COLLECTING_DUST:'emptying'}[phase]);
     assert.equal(await card.locator('.activity-text').innerText(), label);
     assert.equal(await card.locator('.room').count() > 0, true);
     assert.equal(await card.locator('[data-action="start"]').isDisabled(), phase !== 'DRYING_MOP');
@@ -96,20 +96,20 @@ try {
     assert.deepEqual(await page.evaluate(() => demo.card.settingDraft), { 10: { cleaning_mode: 'Mop' } });
   }
   assert.equal(await card.locator('.cancel-drying').isDisabled(), true);
-  await page.locator('#docked').click();
+  await page.locator('#scenario').selectOption('ready');
   assert.equal(await card.locator('.activity-status').isVisible(), false);
   assert.equal(await card.locator('[data-action="start"]').isEnabled(), true);
-  await page.locator('[data-mode="VACUUMING"]').click();
+  await page.locator('#scenario').selectOption('vacuuming');
   assert.equal(await card.locator('h2').textContent(), 'Cleaning session');
   assert.equal(await card.locator('.activity-text').innerText(), 'Vacuuming');
   await page.evaluate(() => { demo.savedMap = demo.card.shadowRoot.querySelector('dyson-planner-map'); });
-  await page.locator('[data-mode="MOPPING"]').click();
+  await page.locator('#scenario').selectOption('mopping');
   assert.equal(await card.locator('.activity-text').innerText(), 'Mopping');
   assert.equal(await page.evaluate(() => demo.savedMap === demo.card.shadowRoot.querySelector('dyson-planner-map')), true);
   assert.equal(await card.locator('.activity-status').evaluate(el => el.previousElementSibling.tagName === 'HEADER' && el.nextElementSibling.classList.contains('session')), true);
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/session-status-preview.png', fullPage: true });
-  await page.locator('[data-phase="DRYING_MOP"]').click();
+  await page.locator('#scenario').selectOption('drying');
   await page.screenshot({ path: 'artifacts/drying-status-preview.png', fullPage: true });
   assert.equal(await card.locator('.activity-remaining').innerText(), 'Remaining time: 01:40 (hh:mm)');
   assert.equal(await card.locator('.cancel-drying').isEnabled(), true);
@@ -135,7 +135,7 @@ try {
   });
   assert.equal(await card.locator('.activity-remaining').innerText(), 'Remaining time: unavailable');
   assert.equal(await card.locator('.cancel-drying').isDisabled(), true);
-  await page.locator('#docked').click();
+  await page.locator('#scenario').selectOption('ready');
   assert.equal(await card.locator('.activity-status').isVisible(), false);
   assert.deepEqual(errors, []);
   console.log('v1.6.0 UI checks passed: live title/caret, mode visibility, override, retained drafts, session colors/actions, caption placement and persistent map.');
