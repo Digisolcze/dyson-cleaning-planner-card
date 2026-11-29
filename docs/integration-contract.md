@@ -6,9 +6,9 @@ Card v1.7.2 adds a [reported-map start fallback for hass-dyson](hass-dyson.md#mu
 
 This document describes what the **current card actually reads and sends**, based on the Spot+Scrub adapter and its card/editor/map/zone consumers. The adapters preserve their own contracts; see [adapter architecture](integration-adapter.md). It is a frontend contract, not a specification of Dyson's MQTT protocol or a guarantee about the integration's internal implementation.
 
-Both Modern and Classic use this same contract. The documented minimum integration version is **UNsync3D Dyson Spot+Scrub v2.1.0**; schedule management requires **v2.2.0 or newer** and the corresponding optional entities/actions.
+Both Modern and Classic use this same contract. The documented minimum integration version is **UNsync3D Dyson Spot+Scrub v2.3.0 or newer**, including saved-map switching and map-scoped schedule synchronization. Optional controls still depend on the corresponding entities, actions and model capabilities.
 
-Optional saved-map selection and synchronization per map require the companion [map-switching development branch](https://github.com/FutuRazor/ha-dyson-spot-scrub/tree/feat/map-switching). The card discovers the same robot's `<serial>_active_map` select and uses `select.select_option`, with matching select/vacuum readback. The header menu and optional map chips share this contract. `excluded_maps` filters presentation by stable string ID while preserving the complete catalogue for readiness and confirmation, including a hidden current map. See the [map-selection interface](spot-scrub-maps.md#implemented-map-selection-interface) and [saved-map schedule contract](spot-scrub-schedules.md#saved-map-schedule-behavior).
+Optional saved-map selection and synchronization per map are included in [Spot+Scrub integration v2.3.0 or newer](https://github.com/UNsync3D/ha-dyson-spot-scrub). The card discovers the same robot's `<serial>_active_map` select and uses `select.select_option`, with matching select/vacuum readback. The header menu and optional map chips share this contract. `excluded_maps` filters presentation by stable string ID while preserving the complete catalogue for readiness and confirmation, including a hidden current map. See the [map-selection interface](spot-scrub-maps.md#implemented-map-selection-interface) and [saved-map schedule contract](spot-scrub-schedules.md#saved-map-schedule-behavior).
 
 The core interface was reviewed on **21 November 2026**; the schedule contract was updated for integration v2.2.0 and card v1.6.0 on **24 November 2026**. This describes every integration-facing feature in the current source; it does not certify another integration or replace hardware verification. For a migration assessment, see [hass-dyson compatibility](hass-dyson-compatibility.md).
 
@@ -255,7 +255,7 @@ Recognized `start_block_reason` values:
 
 Other reasons with `ready_to_start: false` show a generic not-ready message. String `"false"` is **not** a boolean veto. A reason alone does not veto Start. Literal `true` allows a new room job from `error` (a retained fault), but does not override washing/dust-collection restrictions or permit starts from other non-ready states.
 
-The updated integration branch uses this existing contract for retained placement faults 2509/2510 while confirmed idle off-dock. It supplies the descriptions and readiness decision; the card keeps the warning visible and does not decode fault codes or bypass the integration's checks. Fresh room names can be reported from map metadata before per-room settings are available. Missing settings are not synthesized.
+Spot+Scrub integration v2.3.0 uses this existing contract for retained placement faults 2509/2510 while confirmed idle off-dock. It supplies the descriptions and readiness decision; the card keeps the warning visible and does not decode fault codes or bypass the integration's checks. Fresh room names can be reported from map metadata before per-room settings are available. Missing settings are not synthesized.
 
 New room Start requires connected HA, an available vacuum in `docked`/`idle` (or `error` with literal `ready_to_start: true`), valid selected rooms and the custom Start action. Roller washing and dust collection block Start even without the optional readiness attributes. Drying alone does not block Start, but `ready_to_start: false` still does.
 
@@ -428,7 +428,7 @@ Cleaning solution displays Ready to use / Refill required; its Enabled/Disabled 
 
 ## Zone cleaning (v1.4.0)
 
-Zone cleaning requires **UNsync3D Dyson Spot+Scrub integration v2.1.0 or newer**,
+The current Zone setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0 or newer**,
 including the `dyson_spot_scrub.clean_zone` action and camera calibration described below.
 
 - The configured vacuum must expose `map_id` and `ready_to_start: true`.
