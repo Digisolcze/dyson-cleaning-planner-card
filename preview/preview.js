@@ -1,0 +1,108 @@
+import './ha-switch-preview.js';
+import './ha-button-preview.js';
+import '../dist/dyson-cleaning-planner-card.js';
+import {createDemoProfile,situations} from './simulation.js';
+
+// Stand-in for HA's icon component; the production card supplies its own robot.
+if(!customElements.get('ha-icon')) customElements.define('ha-icon',class extends HTMLElement {
+  connectedCallback() {
+    if(this.shadowRoot) return;
+    this.attachShadow({mode:'open'}).innerHTML='<style>:host{display:inline-flex;width:24px;height:24px}svg{width:24px;height:24px}</style><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M4 9h16M7 18h10"/><circle cx="12" cy="6" r="1"/><path d="M10 13h4"/></svg>';
+  }
+});
+
+const $=id=>document.getElementById(id),card=$('card');
+let profile,editor,revision=0;
+const presentation={theme:'modern',language:'auto'};
+const descriptions={
+  dyson_spot_scrub:'Recommended adapter · Switch maps, plan rooms or zones, and create or edit schedules. All actions are simulated.',
+  hass_dyson:'Experimental adapter · Maps follow the app simulation above. Room settings and existing schedules are available; map chips are read-only and multi-map schedule creation is unavailable.',
+  ha_rooms:'Basic adapter · Select Home Assistant areas and a shared suction level. Maps, per-room settings and native schedules are not available for this adapter.',
+};
+const showError=error=>{ $('demo-error').hidden=false;$('demo-error').textContent=`Demo: ${error.message}`; };
+const run=action=>()=>Promise.resolve().then(action).catch(showError);
+const options=(select,items)=>{select.replaceChildren(...items.map(([value,label])=>new Option(label,value)));};
+
+function updateLog() {
+  $('command-count').textContent=`${profile.calls.length} ${profile.calls.length===1?'action':'actions'}`;
+  $('log').textContent=profile.calls.length?JSON.stringify(profile.calls,null,2):'No actions yet.';
+}
+function updateControls() {
+  $('adapter').value=profile.adapter;$('scenario').value=profile.scenario;
+  $('demo-map').value=profile.currentMap??'';
+  $('demo-map').disabled=profile.scenario!=='ready'||!!card._mapRequest;
+  $('capabilities').textContent=descriptions[profile.adapter];updateLog();
+}
+function updateEditor() {
+  if(!editor) return;
+  editor.setConfig(card.config);editor.hass={...profile.hass};
+}
+async function activate(adapter,overrides={}) {
+  const generation=++revision;
+  if(profile) profile.onChange=()=>{};
+  $('demo-error').hidden=true;
+  const f=createDemoProfile(adapter);profile=f;
+  const images=await mapsReady;
+  if(generation!==revision) return;
+  const picture=()=>images[f.currentMap===f.maps[1]?.map_id?'upper':'ground'];
+  f.updateMapImage=()=>{
+    const source=picture();
+    if(f.camera) Object.assign(f.hass.states[f.camera].attributes,{
+      entity_picture:`/api/camera_proxy/${f.camera}`,map_calibration:{...source.calibration,map_id:f.currentMap},
+    });
+    if(f.image) f.hass.states[f.image].attributes.entity_picture=`/api/image_proxy/${f.image}`;
+  };
+  f.updateMapImage();
+  f.hass.hassUrl=path=>path.startsWith('/api/camera_proxy/')||path.startsWith('/api/image_proxy/')
+    ?new URL(picture().image,import.meta.url).href:path;
+  const call=f.hass.callService;
+  f.hass.callService=async(...args)=>{try{return await call(...args);}finally{if(profile===f) updateLog();}};
+  f.onChange=()=>{
+    if(profile!==f||generation!==revision) return;
+    card.hass={...f.hass};if(editor) editor.hass={...f.hass};updateControls();
+  };
+  card.setConfig({...f.config,...presentation,...overrides,entity:f.entity,integration:adapter});
+  card.hass={...f.hass};f.card=card;window.demo=f;
+  options($('scenario'),f.situations.map(key=>[key,situations[key]]));
+  options($('demo-map'),f.maps.map(map=>[map.map_id,map.option]));
+  $('map-control').hidden=!f.maps.length;
+  await card.loadRegistry();
+  if(generation!==revision) return;
+  updateEditor();updateControls();
+}
+const mapsReady=fetch(new URL('./maps.json',import.meta.url)).then(response=>{
+  if(!response.ok) throw new Error('Could not load the sample maps');return response.json();
+});
+
+$('adapter').addEventListener('change',run(()=>activate($('adapter').value)));
+$('scenario').addEventListener('change',run(()=>profile.setScenario($('scenario').value)));
+$('demo-map').addEventListener('change',run(()=>profile.setMap($('demo-map').value)));
+$('reset-demo').addEventListener('click',run(()=>activate(profile.adapter)));
+$('design').addEventListener('change',()=>{
+  presentation.theme=$('design').value;card.setConfig({...card.config,theme:presentation.theme});updateEditor();
+});
+$('language').addEventListener('change',()=>{
+  presentation.language=$('language').value;card.setConfig({...card.config,language:presentation.language});updateEditor();
+});
+$('appearance').addEventListener('change',()=>document.body.classList.toggle('dark',$('appearance').value==='dark'));
+$('width').addEventListener('change',()=>document.documentElement.style.setProperty('--preview-width',`${$('width').value}px`));
+$('settings').addEventListener('click',()=>{
+  const host=$('editor');host.hidden=!host.hidden;
+  $('settings').setAttribute('aria-expanded',String(!host.hidden));
+  $('settings').textContent=host.hidden?'Configure card':'Close configuration';
+  if(!editor) {
+    editor=document.createElement('dyson-cleaning-planner-card-editor');
+    editor.addEventListener('config-changed',event=>{
+      const config=event.detail.config;
+      Object.assign(presentation,{theme:config.theme??'modern',language:config.language??'auto'});
+      $('design').value=presentation.theme;$('language').value=presentation.language;
+      if(config.integration&&config.integration!=='auto'&&config.integration!==profile.adapter) {
+        activate(config.integration,config).catch(showError);
+      } else card.setConfig(config);
+    });
+    host.append(editor);
+  }
+  updateEditor();
+});
+
+activate('dyson_spot_scrub').catch(showError);

@@ -2,7 +2,7 @@
 
 ## Current validation status - 29 November 2026
 
-Current card version is **1.7.2** on `fix/schedules_checkmark`. Latest full card checks: **214 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.2** on `fix/preview-v1.7.2`. Latest full card checks: **221 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Interactive preview with three adapter profiles | Seven backend/asset tests and mobile/desktop browser flows passed; sample PNGs and responsive light/dark layouts visually checked |
 | Schedule checkmark circles and card menu targets | Unit/browser checks passed; appearance and operation confirmed live on a laptop and iPhone 15 Pro Max |
 | Schedule menu accessible room descriptions | Chromium accessibility-tree checks passed; physical screen-reader testing not performed |
 | Map selection in HA/Lovelace and MyDyson | Maintainer live confirmation in both directions |
@@ -32,6 +33,35 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Interactive preview update - 29 November 2026
+
+The standalone preview now loads the current bundle with complete simulated
+profiles: Spot+Scrub starts with two maps, map-specific room preferences and
+schedules, station/robot controls and two calibrated sample PNGs. hass-dyson
+retains passive map chips and its native schedule limitations; generic HA
+provides areas and shared suction. Integration and robot-situation selectors
+replace the old row of unrelated buttons. Appearance/layout options and the
+action log are collapsible; the actual card editor stays available and Reset
+demo clears simulated state. Demo code remains separate from production adapters.
+
+Validation: `npm run check` passed **221 unit tests**, rebuilt v1.7.2 and passed
+the bundle smoke check. Seven new regressions cover per-map ID/settings
+isolation, schedule round-trips, readiness/offline recovery, pending actions,
+native hass-dyson/HA interfaces and matching PNG/calibration hashes.
+`preview-browser` exercises mobile/desktop, schedule create/toggle/delete, room
+Save, both map paths, calibrated Zone start, scene changes, editor/adapter
+selection, generic area Start, reset and late responses from discarded profiles.
+Responsive light/dark screenshots were visually checked. This is simulated
+browser acceptance, not a new hardware or public-deployment confirmation.
+
+Existing schedule, hass-dyson multi-map, generic HA area, editor-session, zone
+map-switch, UI and language browser regressions passed. Tests using the old
+toolbar now select the corresponding situations, while legacy schedule checks
+load their original minimal fixture explicitly. The local server redirects `/`
+to the preview directory and serves CSS/JSON with their correct media types.
+Production `src/` and the generated bundle remain unchanged; version stays
+**1.7.2**. See [preview setup and behavior](docs/preview.md).
 
 ## Spot+Scrub minimum integration version - 29 November 2026
 

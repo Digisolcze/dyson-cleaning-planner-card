@@ -65,7 +65,7 @@ try {
   await page.waitForFunction(() => demo.hass.states[demo.entity].state === 'paused');
   assert.equal(await card.locator('.session-toggle span').textContent(), 'Fortsetzen');
   assert.equal(await card.locator('dyson-planner-map').evaluate(el => el.img.alt), 'Live-Reinigungskarte');
-  await page.locator('#docked').click();
+  await page.locator('#scenario').selectOption('ready');
   await page.locator('#settings').click();
   const editor = page.locator('dyson-cleaning-planner-card-editor');
   await editor.locator('[data-key=language]').selectOption('en');

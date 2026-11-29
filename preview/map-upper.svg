@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="720" viewBox="0 0 480 720">
+  <rect width="480" height="720" fill="#e9f0f3"/>
+  <path d="M80 70H400V650H80Z" fill="#d9d1eb" stroke="#526f82" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M110 110H360V150H110V190H360V230H110V270H360V310H110V350H360V390H110V430H360V470H110V510H360V550H110V590H360" fill="none" stroke="#a495ca" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="150" y="320" width="180" height="60" rx="10" fill="#d9d1eb"/>
+  <text x="240" y="360" font-family="Arial,sans-serif" font-size="26" text-anchor="middle" fill="#294250">Office</text>
+  <circle cx="355" cy="590" r="18" fill="white" stroke="#007da5" stroke-width="5"/>
+  <path d="M347 592L355 582L363 592" fill="none" stroke="#007da5" stroke-width="4"/>
+  <text x="240" y="695" font-family="Arial,sans-serif" font-size="14" text-anchor="middle" fill="#526f82">SIMULATED MAP · PREVIEW ONLY</text>
+</svg>

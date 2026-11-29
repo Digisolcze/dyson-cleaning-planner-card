@@ -13,10 +13,15 @@ try {
   const errors = [];
   let imageRequests = 0;
   page.on('pageerror', error => errors.push(error.message));
-  page.on('request', request => { if (request.url().includes('/preview/map.svg')) imageRequests++; });
+  page.on('request', request => { if (request.url().includes('/preview/map-ground.png')) imageRequests++; });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   const card = page.locator('#card');
-  const state = value => page.evaluate(value => { demo.hass.states[demo.entity].state = value; demo.card.hass = { ...demo.hass }; }, value);
+  const state = value => page.evaluate(value => {
+    const vacuum=demo.hass.states[demo.entity];vacuum.state=value;
+    vacuum.attributes.ready_to_start=['docked','idle'].includes(value);
+    if(vacuum.attributes.ready_to_start) delete vacuum.attributes.start_block_reason;
+    demo.card.hass = { ...demo.hass };
+  }, value);
   const shot = name => page.screenshot({ path: fileURLToPath(new URL(`../artifacts/${name}.png`, import.meta.url)), fullPage: true });
   await card.locator('.room').first().waitFor();
   // This regression covers Classic's select controls and numbered room labels.
@@ -125,7 +130,8 @@ try {
   await page.locator('#settings').click();
   const editor = page.locator('dyson-cleaning-planner-card-editor');
   await editor.locator('[data-key="camera_rotation"]').waitFor();
-  await page.locator('#theme').click();
+  await page.locator('.display-controls summary').click();
+  await page.locator('#appearance').selectOption('dark');
   for (const width of [900, 390, 320]) {
     await page.setViewportSize({ width, height: 1100 });
     for (const rotation of [0, 90, 180, 270]) {
@@ -161,10 +167,10 @@ try {
   await page.locator('#settings').click();
   await shot('cleaning-mobile-rotated-v1.6.0');
   await map.scrollIntoViewIfNeeded();
-  await page.route('**/preview/map.svg*', route => route.fulfill({ status: 503, body: 'Unavailable' }));
+  await page.route('**/preview/map-ground.png*', route => route.fulfill({ status: 503, body: 'Unavailable' }));
   await page.waitForFunction(() => demo.map.caption.textContent.includes('Showing the last received image.'), null, { timeout: 10000 });
   assert.equal(await card.locator('[data-control="return_to_base"]').isEnabled(), true);
-  await page.unroute('**/preview/map.svg*');
+  await page.unroute('**/preview/map-ground.png*');
   await page.locator('#settings').click();
   await editor.locator('[data-key="show_camera"]').uncheck();
   assert.equal(await map.count(), 0);

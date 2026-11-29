@@ -14,7 +14,7 @@ try {
   await page.evaluate(()=>{
     window.rotationPreviewLoading=import('/tests/map-selection-fixture.mjs').then(module=>{
       const f=module.mapSelectionFixture();
-      demo.registry.push(f.registry.find(row=>row.entity_id===f.mapSelect));
+      if(!demo.registry.some(row=>row.entity_id===f.mapSelect)) demo.registry.push(f.registry.find(row=>row.entity_id===f.mapSelect));
       demo.hass.states[f.mapSelect]=f.hass.states[f.mapSelect];
       demo.hass.states[demo.entity].attributes.map_id=f.maps[0].map_id;
       demo.card.hass={...demo.hass};window.rotationPreviewReady=true;

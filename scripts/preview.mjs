@@ -7,11 +7,12 @@ export function previewServer() {
   return createServer(async (req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      const route = pathname === '/' ? '/preview/index.html' : pathname === '/api/camera_proxy/camera.kuche_dyson_spot_scrub_floor_map' ? '/preview/map.svg' : pathname;
+      if (pathname === '/') { res.writeHead(302, { Location: '/preview/index.html' }).end(); return; }
+      const route = pathname === '/api/camera_proxy/camera.kuche_dyson_spot_scrub_floor_map' ? '/preview/map.svg' : pathname;
       const target = path.resolve(root, '.' + route);
       if (!target.startsWith(root)) { res.writeHead(403).end(); return; }
       const data = await readFile(target);
-      res.setHeader('Content-Type', ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' })[path.extname(target)] ?? 'text/plain; charset=utf-8');
+      res.setHeader('Content-Type', ({ '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' })[path.extname(target)] ?? 'text/plain; charset=utf-8');
       res.end(data);
     } catch { res.writeHead(404).end(); }
   });

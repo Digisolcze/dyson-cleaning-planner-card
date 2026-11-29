@@ -12,6 +12,10 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   const card=page.locator('#card');await card.locator('.room').first().waitFor();
+  await page.evaluate(()=>{window.legacyPreviewLoading=import('/tests/fixture.mjs').then(m=>{window.legacyPreview=m.batchFixture();});});
+  await page.waitForFunction(()=>!!window.legacyPreview);
+  await page.evaluate(()=>{demo.card.setConfig(legacyPreview.config);demo.card.hass=legacyPreview.hass;window.legacyRegistryLoading=demo.card.loadRegistry();});
+  await page.evaluate(()=>window.legacyRegistryLoading);
   const scheduleAction=async(id,action)=>{
     await card.locator(`[data-schedule-menu="${id}"]`).click();
     await card.locator(`[data-schedule-${action}="${id}"]`).click();
