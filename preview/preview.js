@@ -9,6 +9,8 @@ if(!customElements.get('ha-icon')) customElements.define('ha-icon',class extends
     if(this.shadowRoot) return;
     const glyph=this.getAttribute('icon')==='mdi:skip-next'
       ? '<path d="M6 6v12l8.5-6zM16 6h2v12h-2z" fill="currentColor" stroke="none"/>'
+      : this.getAttribute('icon')==='mdi:restore'
+      ? '<path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" stroke-linecap="round" stroke-linejoin="round"/>'
       : '<circle cx="12" cy="12" r="9"/><path d="M4 9h16M7 18h10"/><circle cx="12" cy="6" r="1"/><path d="M10 13h4"/>';
     this.attachShadow({mode:'open'}).innerHTML='<style>:host{display:inline-flex;width:24px;height:24px}svg{width:24px;height:24px}</style><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'+glyph+'</svg>';
   }

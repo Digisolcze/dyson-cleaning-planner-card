@@ -1,5 +1,13 @@
 // Dutch UI text. Protocol values and entity names remain unchanged.
 export const nl = {
+  "Room colours": "Kamerkleuren",
+  "Standard": "Standaard",
+  "Custom room colours": "Eigen kamerkleuren",
+  "Colour for {name}": "Kleur voor {name}",
+  "Reset colour for {name}": "Kleur voor {name} herstellen",
+  "Custom colours are saved per room and map.": "Eigen kleuren worden per kamer en kaart opgeslagen.",
+  "room_color_mode must be default or custom.": "room_color_mode moet default of custom zijn.",
+  "room_colors must map room colour keys to six-digit hex colours.": "room_colors moet kamersleutels aan hexkleuren met zes cijfers koppelen.",
   "Keep saved setting": "Opgeslagen instelling behouden",
   "Settings saved. Room selection remains local.": "Instellingen opgeslagen. De kamerselectie blijft lokaal.",
   "Schedule creation is unavailable with multiple maps. Use MyDyson.": "Bij meerdere kaarten kunnen geen schema’s worden gemaakt. Gebruik MyDyson.",

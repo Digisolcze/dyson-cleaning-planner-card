@@ -17,7 +17,7 @@ export function roomColorKey(config, room, mapId = room?.mapId) {
 }
 
 // Callers supply their existing palette index, including a schedule's fallback
-// for unmatched rooms. Rendering will opt into this policy in a later step.
+// for unmatched rooms. The same policy is used by the editor and both planners.
 export function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId } = {}) {
   const rank = Number.isSafeInteger(index) && index >= 0 ? index : 0;
   const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];

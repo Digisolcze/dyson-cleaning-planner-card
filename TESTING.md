@@ -2,7 +2,7 @@
 
 ## Current validation status - 30 November 2026
 
-Current card version is **1.7.3** on `feat/room-colors`. Latest full card checks: **241 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.3** on `feat/room-colors`. Latest full card checks: **244 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,7 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| Room colour configuration foundation | Nine unit cases passed for validation, snapshot independence, standard/custom resolution, reset and robot/map identity, including room discovery with all three adapters. Editor controls and visual application are deferred |
+| Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance; live editor/picker acceptance pending |
 | Skip current room in the session footer | Six unit tests and the dedicated browser flow passed, including non-room job rejection and paused Skip/Resume modes in the simulation; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
 | Outside-settings notice after a submitted clean | Five readback unit cases and browser regression passed, including submitted values arriving after the start timeout and a newer local edit; unrelated changes and unsubmitted drafts across external sessions retain conflict warnings |
 | Interactive preview with three adapter profiles | Seven backend/asset tests and mobile/desktop browser flows passed; sample PNGs and responsive light/dark layouts visually checked |
@@ -36,6 +36,32 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Standard/custom room colours in the editor and card - 30 November 2026
+
+The visual editor now offers Standard and Custom room colours beneath **Rooms in
+this card**. Custom mode adds pickers and reset buttons beside the existing
+visibility/order controls, with a second control row on narrow editors. The
+planner, schedule room dots and schedule room editor share the resolver. Selected
+circles retain neutral centres and normal theme text; only their rings use the
+room colour. Classic planner checkboxes use the room colour as their native accent.
+
+Validation: `npm run check` passed **244 unit tests**, rebuilt the v1.7.3 bundle
+and passed its smoke check. Three additional cases check the card's adapter map
+scope, hidden schedule-room overrides without saved settings, and ambiguous-name
+or foreign-map fallback. `room-colors-browser` passed for all three adapters in
+Modern/Classic, light/dark appearance and 320/900px widths. It exercises mode
+persistence, picker change/reset and keyboard focus, JSON config round trips,
+reorder/exclusion, map isolation, schedule dots/editor colours and neutral circle
+centres with black/white overrides. Colour editing sends no robot actions.
+
+The existing `editor-session-preview-browser`, `schedule-editor-browser` and
+`schedules-layout-browser` checks also passed. Screenshots of the narrow editor,
+neutral room circles and schedule dots were visually reviewed. These checks use
+local simulated HA; they dispatch colour-input change events and do not verify a
+real native OS colour-picker dialog. Live HA and native picker acceptance remain
+pending. The maintainer's installed step-1 build retained its normal appearance;
+that observation precedes these new visual controls.
 
 ## Room colour configuration foundation - 30 November 2026
 

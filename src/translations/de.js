@@ -1,5 +1,13 @@
 // German display text. Entity names and protocol values are never rewritten.
 export const de = {
+  "Room colours": "Raumfarben",
+  "Standard": "Standard",
+  "Custom room colours": "Eigene Raumfarben",
+  "Colour for {name}": "Farbe für {name}",
+  "Reset colour for {name}": "Farbe für {name} zurücksetzen",
+  "Custom colours are saved per room and map.": "Eigene Farben werden pro Raum und Karte gespeichert.",
+  "room_color_mode must be default or custom.": "room_color_mode muss default oder custom sein.",
+  "room_colors must map room colour keys to six-digit hex colours.": "room_colors muss Raumschlüsseln sechsstellige Hexfarben zuordnen.",
   "Keep saved setting": "Gespeicherte Einstellung beibehalten",
   "Settings saved. Room selection remains local.": "Einstellungen gespeichert. Die Raumauswahl bleibt lokal.",
   "Schedule creation is unavailable with multiple maps. Use MyDyson.": "Bei mehreren Karten können keine Zeitpläne erstellt werden. Verwende MyDyson.",

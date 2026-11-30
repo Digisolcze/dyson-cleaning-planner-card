@@ -1,5 +1,13 @@
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 export const fr = {
+  "Room colours": "Couleurs des pièces",
+  "Standard": "Standard",
+  "Custom room colours": "Couleurs personnalisées",
+  "Colour for {name}": "Couleur de {name}",
+  "Reset colour for {name}": "Réinitialiser la couleur de {name}",
+  "Custom colours are saved per room and map.": "Les couleurs personnalisées sont enregistrées par pièce et par carte.",
+  "room_color_mode must be default or custom.": "room_color_mode doit être default ou custom.",
+  "room_colors must map room colour keys to six-digit hex colours.": "room_colors doit associer les clés de couleur des pièces à des couleurs hexadécimales à six chiffres.",
   "Keep saved setting": "Conserver le réglage enregistré",
   "Settings saved. Room selection remains local.": "Réglages enregistrés. La sélection des pièces reste locale.",
   "Schedule creation is unavailable with multiple maps. Use MyDyson.": "La création de programmes est indisponible avec plusieurs cartes. Utilisez MyDyson.",

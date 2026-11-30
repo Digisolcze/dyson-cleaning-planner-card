@@ -259,6 +259,18 @@ Choose **Modern** (default) or **Classic** in the card editor's **Theme** settin
 
 Open **Edit dashboard**, then edit the card to change its title, room visibility and display order, optional map and map rotation. You can also choose whether supported settings irrelevant to the selected cleaning mode remain visible. Unsupported settings are always hidden.
 
+Under **Rooms in this card**, **Room colours** offers **Standard** (the existing
+palette) or **Custom room colours**. Custom mode adds a colour picker and reset
+button to each room in the existing visibility/order list. Colours apply to the
+planner, schedule room dots and schedule room editor, where supported, with all
+three adapters. Reset removes only that room's override; rooms without an override
+use the standard palette. Switching to Standard keeps your custom colours for
+later. Preferences are saved separately for each robot, map and room.
+
+Selected circles use a coloured outer ring with a neutral centre and normal
+theme text for their number or checkmark. Classic's native room checkboxes use
+the room colour as their accent.
+
 The header subtitle identifies the selected vacuum. **Header icon style** offers the default **Integration** robot illustration or the original **Home Assistant** icon. The illustration shows a dock when docked and a green beam during cleaning. Its bumper matches the live map's robot colour while cleaning, pulses in the Pause button colour when paused, and pulses red for an error. Otherwise, it uses neutral grey. Reduced-motion preferences disable pulsing.
 
 The **status bar** shows station preferences and battery status. Disable the entire bar or hide individual indicators in the editor. Battery percentage is optional and off by default.
@@ -279,6 +291,8 @@ These options belong in the individual card's code editor, not in `configuration
 | `title` | Custom planner title; empty or omitted uses the translated default |
 | `language` | `auto` (default), `en`, `de`, `nl`, or `fr`; applies to this card and its editor |
 | `theme` | `modern` (default) or `classic` |
+| `room_color_mode` | `default` (Standard, also used when omitted) or `custom` (Custom room colours) |
+| `room_colors` | Room colour overrides as six-digit hex values; default: `{}`. The visual editor creates the robot/map/room keys. Reset deletes the corresponding entry. |
 | `always_show_all_settings` | Keep supported room settings visible regardless of cleaning mode; default: `false` |
 | `unsupported_settings` | Legacy option; unsupported settings are now always hidden |
 | `excluded_rooms` | Room entity IDs to hide: switches for Spot+Scrub, room selects for hass-dyson |

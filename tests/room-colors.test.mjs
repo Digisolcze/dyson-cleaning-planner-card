@@ -125,3 +125,59 @@ test('discovered rooms from all adapters retain custom colours through reorder, 
     assert.deepEqual(f.calls, [], 'colour preferences never send robot commands');
   }
 });
+
+globalThis.HTMLElement = class {};
+globalThis.window = {};
+const colourElements = new Map();
+globalThis.customElements = {get:name => colourElements.get(name),define:(name,value) => colourElements.set(name,value)};
+await import('../src/card.js');
+const ColourCard = colourElements.get('dyson-cleaning-planner-card');
+function colourCard(f) {
+  const card = Object.create(ColourCard.prototype);
+  Object.assign(card,{config:normalizeConfig({...f.config,room_color_mode:'custom'}),registry:f.registry,_hass:f.hass});
+  card.model = card.getModel();
+  return card;
+}
+const chipColours = html => [...html.matchAll(/style="--room-color:([^"]+)"/g)].map(match => match[1]);
+
+test('card/editor colour policy uses each adapter map identity and keeps overrides isolated', () => {
+  for (const fixture of [batchFixture,hassDysonFixture,haRoomsFixture]) {
+    const f = fixture();
+    f.hass.states[f.entity].attributes.map_id = '123';
+    const card = colourCard(f), target = card.model.rooms[0];
+    const identity = card.colorKeyForRoom(target);
+    card.config.room_colors[identity] = '#abcdef';
+    assert.equal(card.colorForRoom(target,4),'#abcdef');
+    assert.equal(card.colorForRoom(target,4,'456'),ROOM_COLORS[4]);
+    assert.equal(card.colorForRoom(undefined,3),ROOM_COLORS[3]);
+  }
+});
+
+test('schedule dots resolve hidden room overrides without requiring saved cleaning settings', () => {
+  const f = batchFixture();
+  f.hass.states[f.entity].attributes.map_id = '123';
+  const card = colourCard(f), target = card.model.rooms[0];
+  card.config.room_colors[card.colorKeyForRoom(target)] = '#112233';
+  target.excluded = true;
+  const schedule = {id:1,mapId:'123',rooms:[target.name],roomIds:[target.roomId]};
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:true})),['#112233']);
+  assert.equal(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:false}).includes('schedule-room-chip'),false);
+  assert.deepEqual(f.calls,[]);
+});
+
+test('schedule dots cannot match duplicate names or another map through the current room catalogue', () => {
+  const f = batchFixture();
+  f.hass.states[f.entity].attributes.map_id = '123';
+  const card = colourCard(f), target = card.model.rooms[0];
+  card.config.room_colors[card.colorKeyForRoom(target)] = '#112233';
+  card.config.room_colors[card.colorKeyForRoom(target,'456')] = '#445566';
+  const rank = [...target.name].reduce((sum,char) => sum + char.codePointAt(0),0);
+  const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];
+  const schedule = {id:1,mapId:'456',rooms:[target.name],roomIds:[target.roomId]};
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:true})),[fallback]);
+  schedule.mapId = '123'; delete schedule.roomIds;
+  card.model.rooms.push({...target,key:'switch.other',roomId:'99'});
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:true})),[fallback]);
+  schedule.roomIds = [target.roomId];
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:true})),['#112233']);
+});

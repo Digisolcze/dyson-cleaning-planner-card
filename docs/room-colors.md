@@ -1,12 +1,14 @@
-# Room colour configuration foundation
+# Room colours
 
-This is the first implementation step towards configurable room colours. It adds
-configuration validation and a shared colour resolver only. The planner, schedule
-chips, schedule room editor and visual card editor still use their existing
-rendering. Setting the new fields does not change their appearance yet.
+The first two implementation steps provide Standard and Custom room colours.
+The visual editor offers the mode selector under **Rooms in this card**. Custom
+mode adds colour pickers and reset buttons to that same visibility/order list.
+The planner, schedule room dots and schedule room editor share the colour resolver.
+This works with Spot+Scrub, hass-dyson and generic HA rooms, wherever each adapter
+provides the corresponding room or schedule interface.
 
-The release version remains 1.7.3 during this step. The planned feature release
-is v1.8.0; editor controls and rendering will follow in separate commits.
+The release version remains 1.7.3 during these incremental commits. The planned
+feature release is v1.8.0; integration colours follow in separate steps.
 
 ## Configuration
 
@@ -47,20 +49,39 @@ room entity ID changes its selection key and therefore its colour key.
 2. In `custom` mode, use the matching valid override, otherwise the same fallback.
 
 Each caller supplies its existing palette index. This preserves planner colours
-and the schedule name-based fallback for unmatched rooms when rendering adopts
-the resolver. Missing room identity also uses the supplied fallback. Looking up
-colours does not write config, read integration entities or send robot commands.
+and the schedule name-based fallback for unmatched rooms. Missing room identity
+also uses the supplied fallback. Hidden rooms keep their custom schedule-dot
+colour when their identity is known. Duplicate names or a foreign map cannot
+borrow another room's override. Colour lookup sends no robot commands.
+
+## Appearance and editing
+
+Selected circles have a coloured outer ring, a neutral card-background centre
+and normal theme text for the number/checkmark. Changing a room colour therefore
+does not change the text colour or its background contrast. Classic planner room
+checkboxes use the room colour as their native accent. Selection still determines
+the outline/checkmark/number; colour alone does not encode the selected state.
+
+Reset removes one override and returns keyboard focus to that room's colour input.
+Switching to Standard hides the pickers while retaining their saved values.
+Hidden rooms can still be edited in the list. On narrow editors colour controls
+occupy a second row; wider editors keep them beside the room label and arrows.
+Editor changes are card configuration only, without integration service calls.
 
 ## Next steps and verification
 
-The next commit will connect this resolver to the planner, schedule chips and
-schedule room editor, then add a mode selector, per-room colour pickers and reset
-buttons to the existing visual editor room list. Selected room markers will use a
-coloured outer ring with a neutral centre and normal theme text for the number or
-checkmark. Cleaning-mode colours and a diagonally split ring follow separately.
+Cleaning-mode colours, the integration palette and a diagonally split ring follow
+separately. They are not offered by the editor in this step.
 
 `tests/room-colors.test.mjs` covers configuration validation and snapshots, default
 fallbacks, mode switching/reset, robot/map isolation and rooms discovered by all
-three supported adapters. Run `npm run check` to include these regressions, rebuild
-the bundle and run its registration/discovery smoke check. Visual changes are not
-part of this step and require later browser verification.
+three supported adapters. It also checks adapter map scope and schedule matching
+for hidden, ambiguous and foreign-map rooms. Run `npm run check` to include these
+regressions, rebuild the bundle and run its registration/discovery smoke check.
+
+`tests/room-colors-browser.mjs` checks picker/reset, saved-config round trips,
+mode switching, reorder/exclusion, robot-map isolation, planner/schedule use and
+neutral circle centres with black/white custom colours. All three adapters are
+covered in Modern/Classic at 320/900px in light/dark appearance. The test dispatches
+colour-input change events; a real OS/browser colour-picker dialog and live HA
+acceptance still need maintainer verification.
