@@ -1518,6 +1518,29 @@ const ROOM_COLORS = ['#18c5d9', '#e9b85b', '#b99ae4', '#79b9a5', '#e49baf'];
 // Preserve existing entity-based Dyson configuration while allowing opaque
 // selection keys for rooms which have no HA entity of their own.
 const roomKey = room => room.key ?? room.entity ?? '';
+const isRoomColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
+// Colour preferences have their own map scope; existing selection/order keys
+// remain unchanged. JSON encoding keeps opaque keys and delimiters distinct.
+function roomColorKey(config, room, mapId = room?.mapId) {
+  const key = room && roomKey(room);
+  if (typeof config?.entity !== 'string' || !config.entity.startsWith('vacuum.')
+      || typeof key !== 'string' || !key
+      || (mapId != null && typeof mapId !== 'string' && !Number.isSafeInteger(mapId))) return '';
+  return JSON.stringify([config.entity, mapId == null || mapId === '' ? null : String(mapId), key]);
+}
+
+// Callers supply their existing palette index, including a schedule's fallback
+// for unmatched rooms. Rendering will opt into this policy in a later step.
+function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId } = {}) {
+  const rank = Number.isSafeInteger(index) && index >= 0 ? index : 0;
+  const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];
+  if (config?.room_color_mode !== 'custom') return fallback;
+  const key = roomColorKey(config, room, mapId), colors = config.room_colors ?? {};
+  const color = key && Object.hasOwn(colors, key) ? colors[key] : undefined;
+  return isRoomColor(color) ? color.toLowerCase() : fallback;
+}
+
 const isSavedMapId = value => typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 function mapRotation(config = {}, mapId) {
   const id = mapId == null ? null : String(mapId);
@@ -1550,6 +1573,9 @@ function normalizeConfig(config) {
   if (config.integration !== undefined && !['auto', 'dyson_spot_scrub', 'hass_dyson', 'ha_rooms'].includes(config.integration)) throw new UiError('Invalid integration selection.');
   if (config.language !== undefined && !['auto', 'en', 'de', 'nl', 'fr'].includes(config.language)) throw new UiError('language must be auto, en, de, nl or fr.');
   if (config.theme !== undefined && !['classic', 'modern'].includes(config.theme)) throw new UiError('theme must be classic or modern.');
+  if (config.room_color_mode !== undefined && !['default', 'custom'].includes(config.room_color_mode)) throw new UiError('room_color_mode must be default or custom.');
+  if (config.room_colors !== undefined && (Object.prototype.toString.call(config.room_colors) !== '[object Object]'
+    || Object.entries(config.room_colors).some(([key, color]) => !key.trim() || !isRoomColor(color)))) throw new UiError('room_colors must map room colour keys to six-digit hex colours.');
   if (config.unsupported_settings && !['disabled', 'hidden'].includes(config.unsupported_settings)) throw new UiError('unsupported_settings must be disabled or hidden.');
   for (const key of ['excluded_rooms', 'room_order']) {
     if (config[key] !== undefined && (!Array.isArray(config[key]) || config[key].some(x => typeof x !== 'string'))) throw new UiError('{key} must be a list of entity IDs.', { key });
@@ -1572,7 +1598,7 @@ function normalizeConfig(config) {
   if (config.camera_entity && mapDomain && !config.camera_entity.startsWith(`${mapDomain}.`)) throw new UiError('Map entity must use the {domain} domain for this integration.', { domain:mapDomain });
   if (config.zone_dimension_unit !== undefined && !['off','auto','cm','inch'].includes(config.zone_dimension_unit)) throw new UiError('Invalid zone dimension unit.');
   if (config.header_icon_style !== undefined && !['home_assistant','integration'].includes(config.header_icon_style)) throw new UiError('Invalid header icon style.');
-  return { ...config, header_icon_style: config.header_icon_style ?? 'integration', zone_dimension_unit: config.zone_dimension_unit ?? 'auto', language: config.language ?? 'auto', theme: config.theme ?? 'modern', show_battery_percentage: config.show_battery_percentage ?? false, show_status_bar: config.show_status_bar ?? true, hidden_status_items: config.hidden_status_items ?? [], title: config.title ?? '', always_show_all_settings: config.always_show_all_settings ?? false, unsupported_settings: 'hidden', excluded_rooms: config.excluded_rooms ?? [], room_order: config.room_order ?? [], map_selector_style: config.map_selector_style ?? 'menu', excluded_maps: [...new Set(config.excluded_maps ?? [])], map_order: [...new Set(config.map_order ?? [])], map_rotations: {...config.map_rotations}, show_camera: config.show_camera ?? true, camera_rotation: config.camera_rotation ?? 0 };
+  return { ...config, room_color_mode: config.room_color_mode ?? 'default', room_colors: Object.fromEntries(Object.entries(config.room_colors ?? {}).map(([key, color]) => [key, color.toLowerCase()])), header_icon_style: config.header_icon_style ?? 'integration', zone_dimension_unit: config.zone_dimension_unit ?? 'auto', language: config.language ?? 'auto', theme: config.theme ?? 'modern', show_battery_percentage: config.show_battery_percentage ?? false, show_status_bar: config.show_status_bar ?? true, hidden_status_items: config.hidden_status_items ?? [], title: config.title ?? '', always_show_all_settings: config.always_show_all_settings ?? false, unsupported_settings: 'hidden', excluded_rooms: config.excluded_rooms ?? [], room_order: config.room_order ?? [], map_selector_style: config.map_selector_style ?? 'menu', excluded_maps: [...new Set(config.excluded_maps ?? [])], map_order: [...new Set(config.map_order ?? [])], map_rotations: {...config.map_rotations}, show_camera: config.show_camera ?? true, camera_rotation: config.camera_rotation ?? 0 };
 }
 
 function fitMap(width, height, boxWidth, rotation) {

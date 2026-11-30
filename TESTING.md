@@ -2,7 +2,7 @@
 
 ## Current validation status - 30 November 2026
 
-Current card version is **1.7.3** on `feat/skip-area`. Latest full card checks: **232 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.3** on `feat/room-colors`. Latest full card checks: **241 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Room colour configuration foundation | Nine unit cases passed for validation, snapshot independence, standard/custom resolution, reset and robot/map identity, including room discovery with all three adapters. Editor controls and visual application are deferred |
 | Skip current room in the session footer | Six unit tests and the dedicated browser flow passed, including non-room job rejection and paused Skip/Resume modes in the simulation; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
 | Outside-settings notice after a submitted clean | Five readback unit cases and browser regression passed, including submitted values arriving after the start timeout and a newer local edit; unrelated changes and unsubmitted drafts across external sessions retain conflict warnings |
 | Interactive preview with three adapter profiles | Seven backend/asset tests and mobile/desktop browser flows passed; sample PNGs and responsive light/dark layouts visually checked |
@@ -35,6 +36,25 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Room colour configuration foundation - 30 November 2026
+
+The first room-colour step adds `room_color_mode` (`default` or `custom`), a
+validated/copied `room_colors` dictionary and shared identity/resolution helpers.
+Robot entity, map ID and existing room selection key scope each override.
+Standard colours preserve the caller's palette index. Missing overrides and
+unknown rooms use that same fallback. Saved preferences survive mode changes;
+removing one entry resets only that room. Neither discovery nor colour resolution
+sends robot commands.
+
+Validation: `npm run check` passed **241 unit tests**, including nine new colour
+cases, rebuilt the v1.7.3 bundle and passed its standalone smoke check. Coverage
+includes invalid CSS/hex, independent config snapshots, mode switching/reset,
+cross-map/robot isolation, opaque keys, unmatched schedule rooms and discovery
+through Spot+Scrub, hass-dyson and HA room cleaning after reorder/exclusion.
+Rendering and the visual editor have not adopted the helpers yet; this step has
+no visual changes and no new browser or hardware acceptance claim. See
+[the implementation notes](docs/room-colors.md) for the remaining steps.
 
 ## Interactive preview update - 29 November 2026
 
