@@ -10,8 +10,8 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance; maintainer acceptance pending |
-| Optional cleaning-mode room colours | Eight new unit cases and the dedicated browser suite passed for trusted palette discovery, gated editor options, planner/schedule draft isolation, missing settings, partial palettes, loss/recovery and unsupported adapters. Modern/Classic at 320/900px in light/dark appearance; maintainer acceptance pending |
+| Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance. Maintainer confirmed the expected appearance with planner/schedule screenshots |
+| Optional cleaning-mode room colours | Eight new unit cases and the dedicated browser suite passed for trusted palette discovery, gated editor options, planner/schedule draft isolation, missing settings, partial palettes, loss/recovery and unsupported adapters. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed live propagation of integration colour changes, with Modern planner screenshots |
 | Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed multiple workflows with all three adapters, restoration of Standard colours, retention of custom colours and corresponding schedule behaviour |
 | Skip current room in the session footer | Six unit tests and the dedicated browser flow passed, including non-room job rejection and paused Skip/Resume modes in the simulation; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
 | Outside-settings notice after a submitted clean | Five readback unit cases and browser regression passed, including submitted values arriving after the start timeout and a newer local edit; unrelated changes and unsubmitted drafts across external sessions retain conflict warnings |
@@ -67,8 +67,17 @@ paired-dot order/spacing without a third dot, schedule-draft isolation, fallback
 to the original yellow/green room colours and recovery. The existing
 `cleaning-colors-browser`, `room-colors-browser` and `schedules-layout-browser`
 checks also passed. Dark mobile planner/schedule/editor screenshots were visually
-reviewed. All checks use local simulated HA and send no robot actions; maintainer
-acceptance of the two-colour presentation remains pending.
+reviewed. These automated checks use local simulated HA and send no robot actions.
+
+Subsequent maintainer acceptance: the installed card shows the expected behaviour.
+Supplied Modern planner screenshots show the neutral numbered centres, split
+vacuum/mop ring and mixed room accent. The schedule screenshot shows matching
+vacuum-then-mop dot pairs for the bedroom at 04:00 and kitchen at 11:00, alongside
+single dots for the single-action requests. The maintainer explicitly confirmed
+that changing colours in the integration updates the card live. Further planner
+screenshots show the vacuum colour changing from magenta to light green and the
+combined colour from red to yellow, with the sequential ring and mixed accent
+updating accordingly while the mop colour stays blue.
 
 ## Optional cleaning-mode room colours - 30 November 2026
 

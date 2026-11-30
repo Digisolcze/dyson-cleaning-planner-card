@@ -151,5 +151,13 @@ kitchen 11:00 schedules with the same sequential mode but different default room
 colours. It verifies identical ordered phase dots, sharp diagonal rings, neutral
 centres, Classic phase indicators, schedule-draft isolation, whole-marker
 fallback/recovery and equal-colour phases. It covers both themes, 320/900px and
-light/dark appearance. Maintainer acceptance of the two-colour presentation is
-recorded separately from the earlier Standard/Custom checks.
+light/dark appearance.
+
+The maintainer confirmed that the installed card shows the expected two-colour
+behaviour. Supplied Modern planner/schedule screenshots show the neutral ring
+centres and matching ordered phase dots for the bedroom at 04:00 and kitchen at
+11:00. The maintainer also confirmed live propagation of integration colour
+changes; further planner screenshots show updated single-mode colours, the split
+ring and mixed room accent. This acceptance is separate from the earlier
+Standard/Custom checks with all three adapters. See
+[the sequential marker test record](../TESTING.md#vacuum-then-mop-two-colour-markers---30-november-2026).
