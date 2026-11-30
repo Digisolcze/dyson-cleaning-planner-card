@@ -310,8 +310,9 @@ until recovery. No camera image fetch or running clean is required.
 Planner colours use the room draft before its reported preference. Schedule dots
 use the schedule's own saved room settings, never the planner/live room values;
 the schedule editor uses its own draft before those saved settings. Missing
-settings use Standard. Vacuum then Mop still uses Standard in this incremental
-step; its two-colour presentation follows separately. See [room colours](room-colors.md).
+settings use Standard. Vacuum then Mop uses the palette's vacuum and mop colours
+for a split ring and two ordered schedule dots. Both must be valid or the whole
+marker uses Standard. No fourth integration colour is required. See [room colours](room-colors.md).
 
 `camera_entity` may explicitly select another camera on the same Dyson device/platform. The image path must start with `/api/camera_proxy/`; the card uses the HA-provided URL and token. Responses must have an `image/*` content type and decode as an image. The session map reads no raw map JSON, furniture, geometry or room-area attributes; rectangle selection separately reads `map_calibration` as specified below.
 

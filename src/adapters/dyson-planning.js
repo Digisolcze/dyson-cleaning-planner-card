@@ -1,8 +1,9 @@
 import { ROOM_FIELDS } from '../shared.js';
 
-export function dysonCleaningModeAction(mode) {
-  return mode === 'Vacuum' ? 'VACUUMING' : mode === 'Mop' ? 'MOPPING'
-    : mode === 'Vacuum and Mop' ? 'VACUUMING_AND_MOPPING' : null;
+export function dysonCleaningModeActions(mode) {
+  return mode === 'Vacuum' ? ['VACUUMING'] : mode === 'Mop' ? ['MOPPING']
+    : mode === 'Vacuum and Mop' ? ['VACUUMING_AND_MOPPING']
+    : mode === 'Vacuum then Mop' ? ['VACUUMING', 'MOPPING'] : [];
 }
 
 // Shared Dyson presentation policy. Native modes and field identities belong

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOM_COLORS, normalizeConfig, normalizeCleaningPathColors, resolveRoomColor } from '../src/shared.js';
+import { ROOM_COLORS, normalizeConfig, normalizeCleaningPathColors, resolveRoomColor, resolveRoomColors } from '../src/shared.js';
 import { spotScrubAdapter } from '../src/adapters/spot-scrub.js';
-import { dysonCleaningModeAction } from '../src/adapters/dyson-planning.js';
+import { dysonCleaningModeActions } from '../src/adapters/dyson-planning.js';
 import { batchFixture } from './fixture.mjs';
 import { hassDysonFixture } from './hass-dyson-fixture.mjs';
 import { haRoomsFixture } from './ha-rooms-fixture.mjs';
@@ -65,12 +65,13 @@ test('palette discovery rejects unavailable, restored, disabled, foreign and inc
   }
 });
 
-test('only the three reported single-phase modes map to actions in this implementation step', () => {
+test('canonical cleaning modes map to one action or an ordered vacuum-then-mop pair', () => {
   for (const [mode,action] of [['Vacuum','VACUUMING'],['Mop','MOPPING'],['Vacuum and Mop','VACUUMING_AND_MOPPING']]) {
-    assert.equal(dysonCleaningModeAction(mode),action);
+    assert.deepEqual(dysonCleaningModeActions(mode),[action]);
   }
-  for (const mode of ['Vacuum then Mop','Room settings','Saugen','unknown','toString',null,undefined]) {
-    assert.equal(dysonCleaningModeAction(mode),null);
+  assert.deepEqual(dysonCleaningModeActions('Vacuum then Mop'),['VACUUMING','MOPPING']);
+  for (const mode of ['Room settings','Saugen','unknown','toString',null,undefined]) {
+    assert.deepEqual(dysonCleaningModeActions(mode),[]);
   }
 });
 
@@ -94,7 +95,7 @@ test('mode colours depend on the requested room mode while availability changes 
   assert.equal(card.colorForRoom(room,0),palette.VACUUMING);
   assert.equal(card.colorForRoom(room,0,undefined,'Mop'),palette.MOPPING);
   assert.equal(card.colorForRoom(room,0,undefined,'Vacuum and Mop'),palette.VACUUMING_AND_MOPPING);
-  for (const mode of ['Vacuum then Mop','Keep stored setting',null]) assert.equal(card.colorForRoom(room,2,undefined,mode),ROOM_COLORS[2]);
+  for (const mode of ['Keep stored setting',null]) assert.equal(card.colorForRoom(room,2,undefined,mode),ROOM_COLORS[2]);
   delete f.hass.states[f.camera].attributes.cleaning_path_colors;
   assert.equal(card.cleaningPathColors,null);
   assert.equal(card.colorForRoom(room,2),ROOM_COLORS[2]);
@@ -127,4 +128,46 @@ test('schedule colours use their saved room plans rather than planner/live prefe
   schedule.mapId = '456';
   assert.equal(chipColours(card.scheduleRoomChipsHtml(schedule,state)).includes(palette.MOPPING),false);
   assert.deepEqual(f.calls,[]);
+});
+
+test('sequential colours retain their order and use a flat average independently of the room index', () => {
+  const config = {room_color_mode:'cleaning_mode'}, actions = dysonCleaningModeActions('Vacuum then Mop');
+  const value = {VACUUMING:'#FF00FF',MOPPING:'#0000FF',VACUUMING_AND_MOPPING:'#ff0000'};
+  for (const index of [1,3]) {
+    assert.deepEqual(resolveRoomColors(config,null,{index,palette:value,actions}),
+      {color:'#8000ff',colors:['#ff00ff','#0000ff']});
+    assert.equal(resolveRoomColor(config,null,{index,palette:value,actions}),'#8000ff');
+  }
+  assert.deepEqual(resolveRoomColors(config,null,{palette:{VACUUMING:'#abcdef',MOPPING:'#abcdef'},actions}),
+    {color:'#abcdef',colors:['#abcdef','#abcdef']},'equal colours still represent two phases');
+  assert.deepEqual(resolveRoomColors(config,null,{palette:{VACUUMING:'#000000',MOPPING:'#ffffff'},actions}),
+    {color:'#808080',colors:['#000000','#ffffff']});
+});
+
+test('a sequential marker falls back as a whole when either phase is missing or invalid', () => {
+  const config = {room_color_mode:'cleaning_mode'}, actions = dysonCleaningModeActions('Vacuum then Mop');
+  for (const value of [null,{}, {VACUUMING:'#123456'}, {MOPPING:'#abcdef'}, {VACUUMING:'#123456',MOPPING:'red'}]) {
+    assert.deepEqual(resolveRoomColors(config,null,{index:3,palette:value,actions}),{color:ROOM_COLORS[3],colors:[ROOM_COLORS[3]]});
+  }
+  for (const invalid of [[],['MOPPING','VACUUMING'],['VACUUMING','VACUUMING'],['VACUUMING','MOPPING','VACUUMING']]) {
+    assert.deepEqual(resolveRoomColors(config,null,{index:3,palette,actions:invalid}),{color:ROOM_COLORS[3],colors:[ROOM_COLORS[3]]});
+  }
+  assert.deepEqual(resolveRoomColors({room_color_mode:'default'},null,{index:1,palette,actions}),{color:ROOM_COLORS[1],colors:[ROOM_COLORS[1]]});
+});
+
+test('sequential schedule chips show exactly two phase dots and remove them on fallback', () => {
+  const f = withPalette(spotSchedulesFixture()), card = makeCard(f), state = card.getScheduleState();
+  const schedule = state.schedules.find(order=>order.id===101);
+  schedule.roomSettings['10'].cleaning_mode = 'Vacuum then Mop';
+  schedule.roomSettings['11'].cleaning_mode = 'Vacuum then Mop';
+  const html = card.scheduleRoomChipsHtml(schedule,state);
+  assert.equal((html.match(/has-phase-dots/g) ?? []).length,2);
+  assert.equal((html.match(/class="cleaning-phase-dots" aria-hidden="true"/g) ?? []).length,2);
+  assert.deepEqual([...html.matchAll(/<i style="background:([^"]+)"><\/i>/g)].map(match=>match[1]),
+    [palette.VACUUMING,palette.MOPPING,palette.VACUUMING,palette.MOPPING]);
+  assert.equal(new Set(chipColours(html)).size,1,'sequential rooms no longer inherit different standard colours');
+  delete f.hass.states[f.camera].attributes.cleaning_path_colors.MOPPING;
+  const fallback = card.scheduleRoomChipsHtml(schedule,state);
+  assert.equal(fallback.includes('has-phase-dots'),false);
+  assert.deepEqual(chipColours(fallback),[ROOM_COLORS[0],ROOM_COLORS[1]]);
 });

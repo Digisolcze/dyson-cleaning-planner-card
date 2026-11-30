@@ -24,17 +24,30 @@ export function roomColorKey(config, room, mapId = room?.mapId) {
 
 // Callers supply their existing palette index, including a schedule's fallback
 // for unmatched rooms. The same policy is used by the editor and both planners.
-export function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId, palette, action } = {}) {
+export function resolveRoomColors(config, room, { index = 0, mapId = room?.mapId, palette, actions, action } = {}) {
   const rank = Number.isSafeInteger(index) && index >= 0 ? index : 0;
   const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];
+  const single = color => ({color, colors:[color]});
   if (config?.room_color_mode === 'cleaning_mode') {
     const colors = normalizeCleaningPathColors(palette);
-    return colors && Object.hasOwn(colors, action) ? colors[action] : fallback;
+    const requested = actions ?? (action ? [action] : []);
+    const known = Array.isArray(requested) && (requested.length === 1
+      || requested.length === 2 && requested[0] === 'VACUUMING' && requested[1] === 'MOPPING');
+    if (!known || !colors || !requested.every(key => Object.hasOwn(colors, key))) return single(fallback);
+    const phases = requested.map(key => colors[key]);
+    if (phases.length === 1) return single(phases[0]);
+    // A flat average remains usable by borders, colour-mix and native accents.
+    const mixed = '#' + [1,3,5].map(offset => Math.round(phases.reduce((sum, color) =>
+      sum + parseInt(color.slice(offset, offset + 2), 16), 0) / 2).toString(16).padStart(2, '0')).join('');
+    return {color:mixed, colors:phases};
   }
-  if (config?.room_color_mode !== 'custom') return fallback;
+  if (config?.room_color_mode !== 'custom') return single(fallback);
   const key = roomColorKey(config, room, mapId), colors = config.room_colors ?? {};
   const color = key && Object.hasOwn(colors, key) ? colors[key] : undefined;
-  return isRoomColor(color) ? color.toLowerCase() : fallback;
+  return single(isRoomColor(color) ? color.toLowerCase() : fallback);
+}
+export function resolveRoomColor(config, room, options) {
+  return resolveRoomColors(config, room, options).color;
 }
 
 export const isSavedMapId = value => typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));

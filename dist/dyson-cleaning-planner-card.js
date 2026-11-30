@@ -1582,17 +1582,30 @@ function roomColorKey(config, room, mapId = room?.mapId) {
 
 // Callers supply their existing palette index, including a schedule's fallback
 // for unmatched rooms. The same policy is used by the editor and both planners.
-function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId, palette, action } = {}) {
+function resolveRoomColors(config, room, { index = 0, mapId = room?.mapId, palette, actions, action } = {}) {
   const rank = Number.isSafeInteger(index) && index >= 0 ? index : 0;
   const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];
+  const single = color => ({color, colors:[color]});
   if (config?.room_color_mode === 'cleaning_mode') {
     const colors = normalizeCleaningPathColors(palette);
-    return colors && Object.hasOwn(colors, action) ? colors[action] : fallback;
+    const requested = actions ?? (action ? [action] : []);
+    const known = Array.isArray(requested) && (requested.length === 1
+      || requested.length === 2 && requested[0] === 'VACUUMING' && requested[1] === 'MOPPING');
+    if (!known || !colors || !requested.every(key => Object.hasOwn(colors, key))) return single(fallback);
+    const phases = requested.map(key => colors[key]);
+    if (phases.length === 1) return single(phases[0]);
+    // A flat average remains usable by borders, colour-mix and native accents.
+    const mixed = '#' + [1,3,5].map(offset => Math.round(phases.reduce((sum, color) =>
+      sum + parseInt(color.slice(offset, offset + 2), 16), 0) / 2).toString(16).padStart(2, '0')).join('');
+    return {color:mixed, colors:phases};
   }
-  if (config?.room_color_mode !== 'custom') return fallback;
+  if (config?.room_color_mode !== 'custom') return single(fallback);
   const key = roomColorKey(config, room, mapId), colors = config.room_colors ?? {};
   const color = key && Object.hasOwn(colors, key) ? colors[key] : undefined;
-  return isRoomColor(color) ? color.toLowerCase() : fallback;
+  return single(isRoomColor(color) ? color.toLowerCase() : fallback);
+}
+function resolveRoomColor(config, room, options) {
+  return resolveRoomColors(config, room, options).color;
 }
 
 const isSavedMapId = value => typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
@@ -1974,9 +1987,10 @@ function zoneDimensionText(widthCm, heightCm, lengthUnit) {
 }
 
 
-function dysonCleaningModeAction(mode) {
-  return mode === 'Vacuum' ? 'VACUUMING' : mode === 'Mop' ? 'MOPPING'
-    : mode === 'Vacuum and Mop' ? 'VACUUMING_AND_MOPPING' : null;
+function dysonCleaningModeActions(mode) {
+  return mode === 'Vacuum' ? ['VACUUMING'] : mode === 'Mop' ? ['MOPPING']
+    : mode === 'Vacuum and Mop' ? ['VACUUMING_AND_MOPPING']
+    : mode === 'Vacuum then Mop' ? ['VACUUMING', 'MOPPING'] : [];
 }
 
 // Shared Dyson presentation policy. Native modes and field identities belong
@@ -2623,7 +2637,7 @@ return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Sc
   roomStartMessage:'Sending room settings and start request …',
   roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
   scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
-  cleaningPathColors, cleaningModeAction:dysonCleaningModeAction,
+  cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
 });
 })();
@@ -4002,6 +4016,7 @@ const scheduleStyles = `
 .schedule-room-selection{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:12px 0 0;padding:0;font-size:13px;color:var(--dp-muted);overflow-wrap:anywhere}
 .schedule-room-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:4px 9px;border:1px solid var(--dp-line);border-radius:9px;background:color-mix(in srgb,var(--dp-muted) 8%,transparent);color:var(--dp-text);box-sizing:border-box}
 .schedule-room-chip::before{content:'';width:9px;height:9px;flex:none;border-radius:50%;background:var(--room-color)}
+.schedule-room-chip.has-phase-dots::before{display:none}
 .schedule-room-chip span{min-width:0;overflow-wrap:anywhere}
 .schedule-toggle-target{position:relative;display:flex;align-items:center;justify-content:center;align-self:stretch;min-width:44px;min-height:44px;cursor:pointer}
 .schedule-toggle-target input[type=checkbox]{position:absolute;width:1px;height:1px;margin:0;opacity:0}
@@ -4107,8 +4122,8 @@ const scheduleCardMethods = {
       const match = rooms.indexOf(room);
       const rank = match >= 0 ? match : [...name].reduce((sum,char) => sum + char.codePointAt(0),0);
       const mode = schedule.roomSettings?.[schedule.roomIds?.[index]]?.cleaning_mode ?? null;
-      const color = this.colorForRoom(room, rank, schedule.mapId ?? this.roomColorMapId, sameMap ? mode : null);
-      return `<span class="schedule-room-chip" role="listitem" style="--room-color:${color}"><span>${escapeHtml(name)}</span></span>`;
+      const appearance = this.colorsForRoom(room, rank, schedule.mapId ?? this.roomColorMapId, sameMap ? mode : null);
+      return `<span class="schedule-room-chip${appearance.colors.length === 2 ? ' has-phase-dots' : ''}" role="listitem" style="--room-color:${appearance.color}">${this.phaseDotsHtml(appearance.colors)}<span>${escapeHtml(name)}</span></span>`;
     }).join('')}</span>`;
   },
   scheduleMenuHtml(state) {
@@ -4239,8 +4254,8 @@ const scheduleCardMethods = {
         }
         return `<label class="field ${key === 'cleaning_mode' ? 'mode' : ''}"><span>${this.ht(label)}</span><select data-schedule-room-setting="${key}" data-schedule-room="${id}" data-focus="schedule-room-${id}-${key}" ${disabled || !field.available ? 'disabled' : ''}><option value="" ${!current ? 'selected' : ''}>${this.ht('Keep stored setting')}</option>${current && !field.options.includes(current) ? `<option value="${escapeHtml(current)}" selected disabled>${this.ht(current)}</option>` : ''}${field.options.map(value => `<option value="${escapeHtml(value)}" ${current === value ? 'selected' : ''}>${this.ht(value)}</option>`).join('')}</select></label>`;
       }).join('');
-      const color = this.colorForRoom(room, index, dialog.schedule.mapId ?? this.roomColorMapId, values.cleaning_mode ?? null);
-      return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" role="listitem" data-schedule-plan-room="${id}" style="--room-color:${color};--room-row:${index+1}"><div class="room-head">
+      const appearance = this.colorsForRoom(room, index, dialog.schedule.mapId ?? this.roomColorMapId, values.cleaning_mode ?? null);
+      return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" role="listitem" ${appearance.colors.length === 2 ? 'data-room-split' : ''} data-schedule-plan-room="${id}" style="${this.roomColorStyle(appearance)};--room-row:${index+1}"><div class="room-head">
         <label class="pick"><input type="checkbox" data-schedule-room-toggle="${id}" data-focus="schedule-room-select-${id}" aria-label="${this.ht('Select {name}',{name:room.name})}" ${selected ? 'checked' : ''} ${disabled || (!room.editable && !selected) ? 'disabled' : ''}><span class="selection-circle" aria-hidden="true">${selected ? dialog.roomPlan.roomIds.indexOf(id)+1 : ''}</span></label>
         <button class="room-settings-toggle schedule-room-summary" data-schedule-room="${id}" data-schedule-room-action="expand" data-focus="schedule-room-${id}" aria-expanded="${open}" aria-controls="schedule-room-fields-${id}" ${disabled || !room.editable ? 'disabled' : ''}><span class="room-settings-copy"><strong class="name">${escapeHtml(room.name)}</strong><small class="summary">${this.ht(values.cleaning_mode || 'Stored settings not reported')}</small></span><span aria-hidden="true">${open ? '&#8963;' : '&#8250;'}</span></button>
         </div><div class="fields schedule-room-fields" id="schedule-room-fields-${id}" ${open ? '' : 'hidden'}>${fields}</div></section>`;
@@ -4745,6 +4760,9 @@ header,.station-rows{--hud-red:var(--error-color,#db4437);--hud-blue:var(--blue-
 .selection-circle{display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border:2px solid var(--dp-muted);border-radius:50%;font-weight:650;color:var(--primary-text-color)}
 .selection-circle{background:var(--dp-bg)}
 .selected .selection-circle{border:3px solid var(--room-color);color:var(--primary-text-color)}
+.selected[data-room-split] .selection-circle{border-color:transparent;background:linear-gradient(var(--dp-bg),var(--dp-bg)) padding-box,var(--room-ring) border-box}
+.cleaning-phase-dots{display:inline-flex;align-items:center;gap:3px;flex:none}
+.cleaning-phase-dots i{display:block;width:9px;height:9px;border-radius:50%;flex:none}
 .room .pick input[type=checkbox]{accent-color:var(--room-color,var(--dp-accent))}
 .pick input:focus-visible+.selection-circle{outline:2px solid var(--dp-accent);outline-offset:4px}
 .pick input:disabled~span{opacity:.5}
@@ -4867,9 +4885,16 @@ class DysonRegistryElement extends HTMLElement {
   colorKeyForRoom(room, mapId = room?.mapId ?? this.roomColorMapId) {
     return roomColorKey(this.config, room, mapId);
   }
-  colorForRoom(room, index, mapId = room?.mapId ?? this.roomColorMapId, mode = room?.settings?.cleaning_mode?.value) {
+  colorsForRoom(room, index, mapId = room?.mapId ?? this.roomColorMapId, mode = room?.settings?.cleaning_mode?.value) {
     const palette = this.config.room_color_mode === 'cleaning_mode' ? this.cleaningPathColors : null;
-    return resolveRoomColor(this.config, room, {index, mapId, palette, action:this.adapter.cleaningModeAction?.(mode)});
+    return resolveRoomColors(this.config, room, {index, mapId, palette, actions:this.adapter.cleaningModeActions?.(mode)});
+  }
+  colorForRoom(...args) { return this.colorsForRoom(...args).color; }
+  roomColorStyle({color, colors}) {
+    return `--room-color:${color}${colors.length === 2 ? `;--room-ring:linear-gradient(135deg,${colors[0]} 50%,${colors[1]} 50%)` : ''}`;
+  }
+  phaseDotsHtml(colors) {
+    return colors.length === 2 ? `<span class="cleaning-phase-dots" aria-hidden="true">${colors.map(color => `<i style="background:${color}"></i>`).join('')}</span>` : '';
   }
   get language() { return resolveLanguage(this.config, this._hass); }
   t(key, params) { return translate(this.language, key, params); }
@@ -5959,12 +5984,13 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const summary = !room.available ? this.ht(room.error || 'Unavailable') : presentation.summary ? this.ht(presentation.summary) : '';
       const issue = presentation.issue ? `<p class="badge mode">${this.ht(presentation.issue)}</p>` : '';
       const marker = selected ? planning.ordered ? order : '✓' : '';
-      const color = this.colorForRoom(room, n, this.roomColorMapId, valueOf('cleaning_mode') ?? null);
-      if (!fields && !issue) return `<section class="room room-plain ${selected ? 'selected' : ''}" style="--room-color:${color}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', {name:room.name})}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}>${modern ? `<span class="selection-circle" aria-hidden="true">${marker}</span>` : ''}<span class="room-settings-copy"><span class="name">${h(room.name)} ${!modern && selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span>${summary ? `<span class="summary">${summary}</span>` : ''}</span></label></div></section>`;
+      const appearance = this.colorsForRoom(room, n, this.roomColorMapId, valueOf('cleaning_mode') ?? null);
+      const colorStyle = this.roomColorStyle(appearance), split = appearance.colors.length === 2 ? 'data-room-split' : '';
+      if (!fields && !issue) return `<section class="room room-plain ${selected ? 'selected' : ''}" ${split} style="${colorStyle}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', {name:room.name})}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}>${modern ? `<span class="selection-circle" aria-hidden="true">${marker}</span>` : this.phaseDotsHtml(appearance.colors)}<span class="room-settings-copy"><span class="name">${h(room.name)} ${!modern && selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span>${summary ? `<span class="summary">${summary}</span>` : ''}</span></label></div></section>`;
       if (modern) {
-        return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" style="--room-color:${color};--room-row:${n + 1}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', { name: room.name })}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="selection-circle" aria-hidden="true">${marker}</span></label><button class="expand room-settings-toggle" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span class="room-settings-copy"><span class="name">${h(room.name)}</span><span class="summary">${summary}</span></span><span aria-hidden="true">${open ? '⌃' : '›'}</span></button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;
+        return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" ${split} style="${colorStyle};--room-row:${n + 1}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', { name: room.name })}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="selection-circle" aria-hidden="true">${marker}</span></label><button class="expand room-settings-toggle" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span class="room-settings-copy"><span class="name">${h(room.name)}</span><span class="summary">${summary}</span></span><span aria-hidden="true">${open ? '⌃' : '›'}</span></button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;
       }
-      return `<section class="room ${selected ? 'selected' : ''}" style="--room-color:${color}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span><span class="name">${h(room.name)} ${selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span><span class="summary">${summary}</span></span></label><button class="expand" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span>${this.ht("Settings")}</span> ${open ? '⌃' : '⌄'}</button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;
+      return `<section class="room ${selected ? 'selected' : ''}" ${split} style="${colorStyle}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}>${this.phaseDotsHtml(appearance.colors)}<span><span class="name">${h(room.name)} ${selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span><span class="summary">${summary}</span></span></label><button class="expand" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span>${this.ht("Settings")}</span> ${open ? '⌃' : '⌄'}</button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;
     }).join('');
     this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.supportsZone ? '<div id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones" hidden></div>' : ''}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div ${this.supportsZone || this.getScheduleState().supported ? 'id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms"' : ''} class="rooms ${modern ? 'modern-rooms' : ''}" style="--room-count:${rooms.length}">${roomHtml}</div><div class="planning-settings">${this.planningSettingsHtml()}</div>${!rooms.length ? `<p class="empty">${this.ht("No enabled rooms found. Check the card configuration and room discovery.")}</p>` : ''}<footer>${(planning.hint ?? this.adapter.planningHint) ? `<p class="integration-hint notice">${this.ht(planning.hint ?? this.adapter.planningHint)}</p>` : ''}<div class="summary-line"><span>${this.ht('{selected} of {total} rooms selected', { selected: this.selected.length, total: rooms.length })}</span><span class="status ${this.dirty ? 'draft-status' : ''}">${this.dirty ? `<button class="discard-draft" data-focus="reset" data-action="reset" ${this.busy ? 'disabled' : ''} title="${this.ht("Discard draft")}" aria-label="${this.ht("Discard draft")}"><ha-icon icon="mdi:trash-can-outline" aria-hidden="true"></ha-icon></button>${this.ht('Local draft')}` : this.ht('From Home Assistant')}</span></div><div class="actions ${this.canOfferScheduleCreation() ? 'with-schedules' : ''}">${this.canOfferScheduleCreation() ? `<div class="room-secondary-actions"><button class="schedule-create" data-action="schedule-create" data-focus="schedule-create" aria-label="${this.ht('Create schedule')}" title="${this.ht('Create schedule')}" ${this._previewDialog || this.busy || !this.scheduleCreationReady() ? 'disabled' : ''}><ha-icon icon="mdi:calendar-plus" aria-hidden="true"></ha-icon></button>` : ''}${planning.supportsSave ? `<button data-action="save" data-focus="save" ${this._previewDialog || !hasChanges || this.busy || !planning.canSave ? 'disabled' : ''}>${this.ht(this.saving ? 'Saving …' : 'Save settings')}</button>` : ''}${this.canOfferScheduleCreation() ? '</div>' : ''}${planning.supportsStart ? `<button class="start" data-focus="start" data-action="start" ${this._previewDialog || this.selected.length === 0 || this.busy || !planning.canStart ? 'disabled' : ''}>${this.ht("Start clean")}</button>` : ''}</div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'planner');
     this.updateBattery();

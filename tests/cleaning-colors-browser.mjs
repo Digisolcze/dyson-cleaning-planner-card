@@ -70,7 +70,7 @@ try {
     assert.equal((await plannerColours())[0],palette.VACUUMING,'colour is available while docked with the camera image hidden');
     await card.locator('[data-expand]').first().click();
     const setting = card.locator('select[data-setting="cleaning_mode"]').first();
-    for (const [value,color] of [['Mop',palette.MOPPING],['Vacuum and Mop',palette.VACUUMING_AND_MOPPING],['Vacuum then Mop',standard[0]]]) {
+    for (const [value,color] of [['Mop',palette.MOPPING],['Vacuum and Mop',palette.VACUUMING_AND_MOPPING],['Vacuum then Mop','#6570cf']]) {
       await setting.selectOption(value);
       assert.equal((await plannerColours())[0],color,'the room follows its local mode draft');
     }

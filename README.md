@@ -276,8 +276,11 @@ schedule editor follow that schedule's own saved settings or draft. Missing
 colours/settings use the standard palette for the affected room. If a saved
 Cleaning mode selection loses its palette, the editor keeps a disabled selected
 entry with an explanation; standard colours appear until the palette returns.
-The camera image can remain hidden. In this incremental build, Vacuum then Mop
-still uses the standard colour; its two-colour presentation is a separate step.
+The camera image can remain hidden. **Vacuum then Mop** uses a diagonally split
+ring and two schedule dots, in vacuum-then-mop order. Both phase colours must be
+available; otherwise that marker uses the standard room colour. A flat average of
+the two colours supplies borders and subtle room backgrounds. Classic's native
+planner checkboxes retain their accent and show two small phase dots beside them.
 
 Selected circles use a coloured outer ring with a neutral centre and normal
 theme text for their number or checkmark. Classic's native room checkboxes use

@@ -28,12 +28,15 @@ The adapter does not own DOM rendering, translations, editor previews, image dec
 
 The optional `cleaningPathColors(hass, entity, camera, registry)` read supplies a
 validated palette or `null`. Only Spot+Scrub currently implements it, reading the
-enabled same-device camera's `cleaning_path_colors`. Its `cleaningModeAction(mode)`
-maps canonical room values to the palette's action keys. The shared resolver
-receives the view's mode/action explicitly: planner draft/live preference,
+enabled same-device camera's `cleaning_path_colors`. Its `cleaningModeActions(mode)`
+maps canonical room values to one action key or an ordered vacuum/mop pair. The
+shared resolver receives the view's actions explicitly: planner draft/live preference,
 schedule readback, or schedule-editor draft/readback. An unknown schedule mode
 must never fall back to the live room mode. This optional capability gates the
 editor choice without raising the requirements for Standard/Custom colours.
+For sequential cleaning both action colours must be valid. The resolver returns
+an ordered colour pair and a flat average accent; DOM code draws the split ring
+or two phase dots without interpreting native cleaning modes.
 
 All reads receive current HA/registry/model arguments rather than capturing a card or robot. `sendRoomDraft` resolves to a plan `{rooms, settings, sent}`, not the original HA action result. `rooms` records the requested room identities, `settings` contains the changed canonical card values, and `sent: false` denotes an empty Save that made no action call. Other write helpers forward or await their action call. Failures propagate without automatic command retries.
 

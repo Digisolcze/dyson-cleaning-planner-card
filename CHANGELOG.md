@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Offer Cleaning mode colours only when the adapter supplies a valid camera palette. Read Spot+Scrub's `cleaning_path_colors` without extra polling, follow planner drafts and each schedule's own room settings, and use standard colours for missing values. Preserve a saved mode selection across palette loss/recovery and custom preferences across mode changes. This step handles Vacuum, Mop and Vacuum and Mop; the two-colour Vacuum then Mop marker follows separately.
+- Show Vacuum then Mop with a sharp diagonal two-colour ring and two schedule dots in vacuum-then-mop order. Keep the centre and number/checkmark neutral, use a flat average for borders/backgrounds, and add phase dots beside Classic planner checkboxes. Require both phase colours or fall back for the entire marker; keep two dots even when the phase colours are equal.
+
+- Offer Cleaning mode colours only when the adapter supplies a valid camera palette. Read Spot+Scrub's `cleaning_path_colors` without extra polling, follow planner drafts and each schedule's own room settings, and use standard colours for missing values. Preserve a saved mode selection across palette loss/recovery and custom preferences across mode changes.
 
 - Add Standard and Custom room colours to the visual editor, with compact pickers and per-room reset buttons in the existing visibility/order list. Apply preferences to the planner, schedule room dots and schedule room editor across supported adapters. Keep custom values when switching modes and scope them to the robot, map and room. Selected circles use a coloured ring around a neutral centre with readable theme text. See [the implementation notes](docs/room-colors.md).
 
