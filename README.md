@@ -1,5 +1,7 @@
+# Dyson Cleaning Planner
+
 <p align="center">
-  <img src="docs/images/planner-banner.svg?v=1.8.0" alt="Dyson Cleaning Planner — a dashboard card for Home Assistant" width="1100">
+  <a href="docs/images/overview.png"><img src="docs/images/overview.png" alt="Dyson Cleaning Planner with numbered room selection and settings beside an active cleaning session with a live map and Skip, Pause and Home controls" width="900"></a>
 </p>
 
 <p align="center">
@@ -55,28 +57,7 @@ In the generic HA mode, fan-capable vacuums additionally show one shared suction
 
 The [Home Assistant area-cleaning adapter](docs/home-assistant-rooms.md) adds basic room selection for other integrations whose vacuum entity reports `CLEAN_AREA`. First map the robot segments to HA areas in the vacuum entity settings, then choose **Integration → Home Assistant · Area cleaning** and the robot, or use Automatic. It starts selected areas through `vacuum.clean_area`, uses checkmarks instead of execution-order numbers, and offers standard session controls when supported. Per-room settings, maps/zones and native schedules require a specialized adapter. This generic path has passed simulated checks and a maintainer live test with a Dyson (multiple starts, Pause/Resume/Home, local room chips and battery display); live acceptance with a foreign robot is pending.
 
-## Screenshots
-
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/planner-wide.gif" alt="Modern planner with room selection beside the cleaning settings" width="400"><br>Modern planner — wide layout</td>
-    <td align="center"><img src="docs/images/cleaning-session.gif" alt="Active mopping session with live map and Pause/Home controls" width="400"><br>Cleaning session</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/zone-cleaning.gif" alt="Zone planner with a movable rectangle and resize handle; Start is disabled while the mop roller is being washed" width="360"><br>Zone Cleaning</td>
-    <td align="center"><img src="docs/images/zone-cleaning-gif.gif" alt="Zone Cleaning with positioning, start and cleaning" width="360"><br>Zone Cleaning Video</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/schedules.gif" alt="Schedules with countdown, switches, editing" width="400"><br>Schedules</td>
-    <td align="center"><img src="docs/images/consumables.gif" alt="Consumable remaining-life bars and cleaning-solution availability" width="360"><br>Consumables</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/station-settings.gif" alt="Station switches, preferences and dock action buttons" width="360"><br>Station settings</td>
-    <td align="center"><img src="docs/images/robot-settings.gif" alt="Voice Prompts, Child Lock and DND" width="360"><br>Robot settings</td>
-  </tr>
-</table>
-
+## Interactive preview
 
 [Try the interactive preview](https://futurazor.github.io/dyson-cleaning-planner-card/preview/index.html). It starts with the recommended Spot+Scrub adapter, two maps, editable schedules and calibrated sample floor plans. Choose another integration or robot situation above the card, try Modern/Classic and light/dark appearance, or open the card editor. All actions update simulated data in your browser; **Reset demo** restores the starting data. No Home Assistant account or robot is connected. See [preview features and local setup](docs/preview.md).
 
@@ -149,6 +130,10 @@ Update through Marketplace (or HACS on older Home Assistant versions), or replac
 
 With a supported integration and at least two known maps, the visual editor shows **Maps in this card**. Choose **Header button** (the default) or **Map chips**, then check the maps to display. Use the up/down arrows to change their display order in both styles. Chips wrap above Rooms, Zone and Schedules and highlight the reported active map. A pending switch shows a spinner in the target chip and locks the other controls until confirmation.
 
+<p align="center">
+  <a href="docs/images/saved-maps.png"><img src="docs/images/saved-maps.png" alt="Main Floor and Upper Floor map chips above the Rooms, Zone and Schedules tabs" width="600"></a>
+</p>
+
 You can switch directly with a local room draft. The card retains that draft while the request is pending, then resets the old map's local selection and unsaved settings after Home Assistant confirms the target map. Rejection or a timeout on the original map keeps the draft. A matching late confirmation resets an old-map draft while preserving newer edits already made on the target map. This sends no room-setting writes and does not change saved robot preferences.
 
 Visibility and order are saved by map ID, so renaming a map does not change either preference. `map_order` lists the IDs to show first; unlisted maps follow in the integration's existing order. Deleted/unknown IDs are ignored, duplicate IDs are removed, and new maps appear visible at the end by default. The editor retains the complete ordered list so hidden maps can be enabled again. **Refresh maps** rereads the data available in Home Assistant; catalogue discovery remains the integration's responsibility. Selecting a different robot in the editor resets its map exclusions, order and rotation overrides.
@@ -180,6 +165,10 @@ For **hass-dyson**, known maps appear as read-only chips when its current-map se
 
 In **Modern**, tap the circle to select a room; its number shows the selection order. Tap the room name, mode or arrow to open its settings without changing the selection. **Classic** remains available in the editor.
 
+<p align="center">
+  <a href="docs/images/planner-wide.png"><img src="docs/images/planner-wide.png" alt="Modern room planner with numbered cleaning order, cleaning mode colours and an open room settings panel" width="600"></a>
+</p>
+
 Adjust **Cleaning mode**, **Vacuum Power**, **Water level**, and **Clean repetitions**. Power and water sliders snap to the options supplied by the integration. Settings irrelevant to the current mode are hidden by default; repetitions remain available in every mode.
 
 Changes stay in a local draft until you choose:
@@ -193,6 +182,10 @@ The trash icon beside **Local draft** discards unsaved changes. Reloading the ca
 
 Choose **Zone** below the header to clean a specific area instead of whole rooms. A blue rectangle appears on the map: drag it to move it and use the corner handle to resize it. The circular resize handle stays anchored to the corner and has an enlarged touch target. A floating badge shows the dimensions without covering small zones. The card limits the selection to a minimum of **55 × 55 cm**. Whether the selected area can be reached and cleaned depends on the robot and any obstacles.
 
+<p align="center">
+  <a href="docs/images/zone-cleaning.gif"><img src="docs/images/zone-cleaning.gif" alt="Zone planner with a selection rectangle, a corner resize handle and a badge showing its dimensions on the floor plan" width="600"></a>
+</p>
+
 The button beside Reload shows the current cleaning mode. Open it to choose **Vacuum**, **Vacuum and Mop**, **Mop**, or **Vacuum then Mop**, plus the relevant power, water level and repetitions. Settings stay local until **Start clean**. With **Vacuum then Mop**, **Mop repetitions** controls the wiping passes; vacuuming runs once.
 
 Switching between **Rooms** and **Zone** keeps your local plans. Reload fetches a fresh map and preserves the rectangle when the map and its coordinates are unchanged. Map rotation also applies to zone selection. One rectangular zone is supported at a time; zone cleaning has been hardware-tested on the Spot+Scrub AI, while other models still need confirmation.
@@ -201,9 +194,22 @@ Switching the saved map in the card or MyDyson keeps **Zone** selected and autom
 
 Zone dimensions follow Home Assistant's unit system by default, using **cm** or whole **inches**. In the editor, choose **Automatic**, **cm**, **inch**, or **Off**. Off hides only the selection badge; dimensions shown during a cleaning session still use Home Assistant's units.
 
+<details>
+<summary>Show zone-cleaning demo</summary>
+
+<p align="center">
+  <a href="docs/images/zone-cleaning-gif.gif"><img src="docs/images/zone-cleaning-gif.gif" alt="Animated zone-cleaning demo showing rectangle positioning, starting and cleaning" width="600"></a>
+</p>
+
+</details>
+
 ### Robot schedules
 
 Choose **Schedules** beside Rooms and Zone to see your weekly plans. Each card shows its time, weekdays and known selected rooms. A small green badge on the tab counts enabled plans; grey means none are enabled. Four entries fit before the list becomes scrollable. Tap the circular checkbox on the left to enable or disable a plan. Tap the rest of the card, including the **three-dot icon**, to open the **Edit/Delete menu**. Deletion asks for confirmation.
+
+<p align="center">
+  <a href="docs/images/schedules.png"><img src="docs/images/schedules.png" alt="Weekly robot schedules with circular enable controls, a next-cleaning countdown and coloured room markers" width="600"></a>
+</p>
 
 For Spot+Scrub, the list, enabled badge and countdown follow the reported active map. [Spot+Scrub integration v2.3.0](https://github.com/UNsync3D/ha-dyson-spot-scrub) also keeps synchronization checks per map and makes other maps' schedule switches unavailable while retaining their saved state. Confirmed empty maps show an empty list without a synchronization instruction. See [saved-map schedule behavior](docs/spot-scrub-schedules.md#saved-map-schedule-behavior).
 
@@ -223,6 +229,10 @@ The **experimental hass-dyson adapter**, tested against v0.40.0-beta.6, supports
 
 The card switches to a cleaning view with robot status, an optional live map, and room badges when known. A zone started from this card shows its dimensions instead. Use **Pause**, **Resume**, or **Home** as available.
 
+<p align="center">
+  <a href="docs/images/cleaning-session.png"><img src="docs/images/cleaning-session.png" alt="Active cleaning session with a live floor plan, coloured cleaning paths and Skip current room, Pause and Home controls" width="600"></a>
+</p>
+
 When the Spot+Scrub integration exposes `skip_current_room`, a blue **Skip current room** icon appears to the left of Pause/Resume. Those controls share the left half of the action row; Home occupies the right half. The icon has a translated tooltip and accessible name, with no visible text. Skip is enabled while cleaning or paused, with no dock cycle active. The integration validates that the active job is a room clean; its rejection is displayed without retrying. Skipping the last or only room remains available. Older integrations and other adapters retain the two-button layout.
 
 Status below the header shows cleaning and dock activity, including dust-bin emptying, mop washing and drying. Drying includes the remaining time, a progress bar and a cancel button when available. In Modern, this area stays in place without changing the card height and shows **Docked** when idle at the station.
@@ -236,6 +246,19 @@ The **Info** button opens three tabs:
 - **Station:** hot-water options, cleaning solution, extended roller preparation, self-cleaning frequency and drying duration, plus **Empty dust bin**, **Wash mop roller** and **Dry mop roller**.
 - **Robot:** voice prompts, volume in 10% steps, child lock, and Do Not Disturb with start/end times. Volume is disabled while voice prompts are off; DND times are disabled while DND is off.
 - **Supplies:** remaining life for supported parts, including the brush bar, mop roller or pads, side brushes and filters, plus cleaning-solution availability and whether its use is enabled.
+
+<table>
+  <tr>
+    <th scope="col">Station</th>
+    <th scope="col">Robot</th>
+    <th scope="col">Consumables</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/station-settings.gif"><img src="docs/images/station-settings.gif" alt="Station overlay with hot-water and cleaning-solution preferences, drying duration and dock actions" width="250"></a></td>
+    <td align="center"><a href="docs/images/robot-settings.gif"><img src="docs/images/robot-settings.gif" alt="Robot overlay with voice prompts, volume, child lock and Do Not Disturb settings" width="250"></a></td>
+    <td align="center"><a href="docs/images/consumables.gif"><img src="docs/images/consumables.gif" alt="Consumables overlay with remaining-life bars for brushes, mop roller and filters, plus cleaning-solution availability" width="250"></a></td>
+  </tr>
+</table>
 
 Only settings and consumables supported by the selected device and exposed by the integration are shown. This applies to room and zone settings as well as the Info tabs. Temporary unavailability or a busy robot disables existing controls rather than removing them.
 
@@ -256,6 +279,15 @@ Additional languages can be added through the [translation guide](docs/translati
 ### Appearance
 
 Choose **Modern** (default) or **Classic** in the card editor's **Theme** setting. Modern uses numbered room selections, stepped sliders for power and water level, and repetition buttons. On wider cards, settings appear beside the room list; on narrow cards, they expand beneath the room. Both themes use the same local drafts and selection order.
+
+<details>
+<summary>Show the narrow layout</summary>
+
+<p align="center">
+  <a href="docs/images/planner-narrow.gif"><img src="docs/images/planner-narrow.gif" alt="Narrow Modern planner with numbered room selection and settings expanded beneath a room" width="300"></a>
+</p>
+
+</details>
 
 Open **Edit dashboard**, then edit the card to change its title, room visibility and display order, optional map and map rotation. You can also choose whether supported settings irrelevant to the selected cleaning mode remain visible. Unsupported settings are always hidden.
 
