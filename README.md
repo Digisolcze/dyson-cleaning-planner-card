@@ -1,4 +1,6 @@
-# Dyson Cleaning Planner
+<p align="center">
+  <img src="docs/images/planner-banner.svg?v=1.8.0" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
+</p>
 
 <p align="center">
   <a href="docs/images/overview.png"><img src="docs/images/overview.png" alt="Dyson Cleaning Planner with numbered room selection and settings beside an active cleaning session with a live map and Skip, Pause and Home controls" width="900"></a>
