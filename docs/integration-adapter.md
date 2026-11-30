@@ -26,6 +26,15 @@ The adapter does not own DOM rendering, translations, editor previews, image dec
 
 ## Current internal interface
 
+The optional `cleaningPathColors(hass, entity, camera, registry)` read supplies a
+validated palette or `null`. Only Spot+Scrub currently implements it, reading the
+enabled same-device camera's `cleaning_path_colors`. Its `cleaningModeAction(mode)`
+maps canonical room values to the palette's action keys. The shared resolver
+receives the view's mode/action explicitly: planner draft/live preference,
+schedule readback, or schedule-editor draft/readback. An unknown schedule mode
+must never fall back to the live room mode. This optional capability gates the
+editor choice without raising the requirements for Standard/Custom colours.
+
 All reads receive current HA/registry/model arguments rather than capturing a card or robot. `sendRoomDraft` resolves to a plan `{rooms, settings, sent}`, not the original HA action result. `rooms` records the requested room identities, `settings` contains the changed canonical card values, and `sent: false` denotes an empty Save that made no action call. Other write helpers forward or await their action call. Failures propagate without automatic command retries.
 
 For hass-dyson, Save and Start are separate steps. If Save succeeds and a subsequent validation or Start call fails, the adapter reports a partial failure; the saved settings remain applied. A failed action call does not establish whether a robot command took effect when transport confirmation is missing. There is no rollback or transaction binding Start to a preference revision across external clients.

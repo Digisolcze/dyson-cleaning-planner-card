@@ -34,7 +34,7 @@ test('colour normalization retains overrides in either mode without sharing the 
 });
 
 test('configuration rejects unsupported modes and non-hex or malformed colour maps', () => {
-  for (const mode of ['cleaning_mode','auto','',null,false,0,{}]) {
+  for (const mode of ['auto','',null,false,0,{}]) {
     assert.throws(() => normalizeConfig({...base,room_color_mode:mode}), /room_color_mode/);
   }
   for (const colors of [null,[],new Date(),false,'#112233',{'':'#112233'},{'  ':'#112233'},

@@ -1,12 +1,15 @@
 // German display text. Entity names and protocol values are never rewritten.
 export const de = {
+  "Cleaning mode colours": "Reinigungsmodus-Farben",
+  "Cleaning mode colours (unavailable)": "Reinigungsmodus-Farben (nicht verfügbar)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Reinigungsmodus-Farben sind nicht verfügbar. Die Standard-Raumfarben werden angezeigt.",
   "Room colours": "Raumfarben",
   "Standard": "Standard",
   "Custom room colours": "Eigene Raumfarben",
   "Colour for {name}": "Farbe für {name}",
   "Reset colour for {name}": "Farbe für {name} zurücksetzen",
   "Custom colours are saved per room and map.": "Eigene Farben werden pro Raum und Karte gespeichert.",
-  "room_color_mode must be default or custom.": "room_color_mode muss default oder custom sein.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode muss default, custom oder cleaning_mode sein.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors muss Raumschlüsseln sechsstellige Hexfarben zuordnen.",
   "Keep saved setting": "Gespeicherte Einstellung beibehalten",
   "Settings saved. Room selection remains local.": "Einstellungen gespeichert. Die Raumauswahl bleibt lokal.",

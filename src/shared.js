@@ -5,6 +5,12 @@ export const ROOM_COLORS = ['#18c5d9', '#e9b85b', '#b99ae4', '#79b9a5', '#e49baf
 // selection keys for rooms which have no HA entity of their own.
 export const roomKey = room => room.key ?? room.entity ?? '';
 const isRoomColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+export function normalizeCleaningPathColors(palette) {
+  if (!palette || typeof palette !== 'object' || Array.isArray(palette)) return null;
+  const entries = ['VACUUMING', 'MOPPING', 'VACUUMING_AND_MOPPING'].flatMap(action =>
+    Object.hasOwn(palette, action) && isRoomColor(palette[action]) ? [[action, palette[action].toLowerCase()]] : []);
+  return entries.length ? Object.fromEntries(entries) : null;
+}
 
 // Colour preferences have their own map scope; existing selection/order keys
 // remain unchanged. JSON encoding keeps opaque keys and delimiters distinct.
@@ -18,9 +24,13 @@ export function roomColorKey(config, room, mapId = room?.mapId) {
 
 // Callers supply their existing palette index, including a schedule's fallback
 // for unmatched rooms. The same policy is used by the editor and both planners.
-export function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId } = {}) {
+export function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId, palette, action } = {}) {
   const rank = Number.isSafeInteger(index) && index >= 0 ? index : 0;
   const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];
+  if (config?.room_color_mode === 'cleaning_mode') {
+    const colors = normalizeCleaningPathColors(palette);
+    return colors && Object.hasOwn(colors, action) ? colors[action] : fallback;
+  }
   if (config?.room_color_mode !== 'custom') return fallback;
   const key = roomColorKey(config, room, mapId), colors = config.room_colors ?? {};
   const color = key && Object.hasOwn(colors, key) ? colors[key] : undefined;
@@ -59,7 +69,7 @@ export function normalizeConfig(config) {
   if (config.integration !== undefined && !['auto', 'dyson_spot_scrub', 'hass_dyson', 'ha_rooms'].includes(config.integration)) throw new UiError('Invalid integration selection.');
   if (config.language !== undefined && !['auto', 'en', 'de', 'nl', 'fr'].includes(config.language)) throw new UiError('language must be auto, en, de, nl or fr.');
   if (config.theme !== undefined && !['classic', 'modern'].includes(config.theme)) throw new UiError('theme must be classic or modern.');
-  if (config.room_color_mode !== undefined && !['default', 'custom'].includes(config.room_color_mode)) throw new UiError('room_color_mode must be default or custom.');
+  if (config.room_color_mode !== undefined && !['default', 'custom', 'cleaning_mode'].includes(config.room_color_mode)) throw new UiError('room_color_mode must be default, custom or cleaning_mode.');
   if (config.room_colors !== undefined && (Object.prototype.toString.call(config.room_colors) !== '[object Object]'
     || Object.entries(config.room_colors).some(([key, color]) => !key.trim() || !isRoomColor(color)))) throw new UiError('room_colors must map room colour keys to six-digit hex colours.');
   if (config.unsupported_settings && !['disabled', 'hidden'].includes(config.unsupported_settings)) throw new UiError('unsupported_settings must be disabled or hidden.');

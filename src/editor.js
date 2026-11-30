@@ -137,6 +137,13 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       @container(min-width:420px){.entry.room-editor-entry{grid-template-columns:minmax(0,1fr) auto auto auto}.room-color-controls{grid-column:auto;grid-row:auto}}
     </style>${rows}`;
   }
+  roomColorModeHtml(config) {
+    const palette = this.cleaningPathColors, selected = config.room_color_mode ?? 'default';
+    const integration = palette || selected === 'cleaning_mode'
+      ? `<option value="cleaning_mode" ${selected === 'cleaning_mode' ? 'selected' : ''} ${!palette ? 'disabled' : ''}>${this.ht(palette ? 'Cleaning mode colours' : 'Cleaning mode colours (unavailable)')}</option>` : '';
+    return `<label>${this.ht('Room colours')}<select data-key="room_color_mode" data-focus="room-color-mode"><option value="default" ${selected === 'default' ? 'selected' : ''}>${this.ht('Standard')}</option><option value="custom" ${selected === 'custom' ? 'selected' : ''}>${this.ht('Custom room colours')}</option>${integration}</select></label>
+      ${selected === 'cleaning_mode' && !palette ? `<p class="notice room-colour-fallback">${this.ht('Cleaning mode colours are unavailable. Standard room colours are shown.')}</p>` : ''}`;
+  }
   update() {
     if (!this.config || !this._hass) return;
     const h = escapeHtml;
@@ -181,7 +188,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       <label>${this.ht("Dimension display")}<select data-key="zone_dimension_unit" data-focus="zone-dimension-unit">${[['auto','Automatic'],['cm','Centimeters'],['inch','Inches'],['off','Off']].map(([value,label]) => `<option value="${value}" ${(config.zone_dimension_unit ?? 'auto') === value ? 'selected' : ''}>${this.ht(label)}</option>`).join('')}</select></label>` : ''}
       ${mapsEditor}
       <h3>${this.ht("Rooms in this card")}</h3><p>${this.ht("Choose which rooms to show. Arrows change the display order, not the robot cleaning order.")}</p>
-      <label>${this.ht('Room colours')}<select data-key="room_color_mode" data-focus="room-color-mode"><option value="default" ${config.room_color_mode !== 'custom' ? 'selected' : ''}>${this.ht('Standard')}</option><option value="custom" ${config.room_color_mode === 'custom' ? 'selected' : ''}>${this.ht('Custom room colours')}</option></select></label>
+      ${this.roomColorModeHtml(config)}
       ${config.room_color_mode === 'custom' ? `<p class="notice">${this.ht('Custom colours are saved per room and map.')}</p>` : ''}
       ${this.roomListHtml()}
       <button data-action="refresh" data-focus="refresh-rooms">${this.ht("Refresh rooms")}</button>

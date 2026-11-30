@@ -1,12 +1,15 @@
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 export const fr = {
+  "Cleaning mode colours": "Couleurs du mode de nettoyage",
+  "Cleaning mode colours (unavailable)": "Couleurs du mode de nettoyage (indisponibles)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Les couleurs du mode de nettoyage sont indisponibles. Les couleurs standard des pièces sont affichées.",
   "Room colours": "Couleurs des pièces",
   "Standard": "Standard",
   "Custom room colours": "Couleurs personnalisées",
   "Colour for {name}": "Couleur de {name}",
   "Reset colour for {name}": "Réinitialiser la couleur de {name}",
   "Custom colours are saved per room and map.": "Les couleurs personnalisées sont enregistrées par pièce et par carte.",
-  "room_color_mode must be default or custom.": "room_color_mode doit être default ou custom.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode doit être default, custom ou cleaning_mode.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors doit associer les clés de couleur des pièces à des couleurs hexadécimales à six chiffres.",
   "Keep saved setting": "Conserver le réglage enregistré",
   "Settings saved. Room selection remains local.": "Réglages enregistrés. La sélection des pièces reste locale.",

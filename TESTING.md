@@ -2,7 +2,7 @@
 
 ## Current validation status - 30 November 2026
 
-Current card version is **1.7.3** on `feat/room-colors`. Latest full card checks: **244 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.3** on `feat/room-colors`. Latest full card checks: **252 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Optional cleaning-mode room colours | Eight new unit cases and the dedicated browser suite passed for trusted palette discovery, gated editor options, planner/schedule draft isolation, missing settings, partial palettes, loss/recovery and unsupported adapters. Modern/Classic at 320/900px in light/dark appearance; maintainer acceptance pending |
 | Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed multiple workflows with all three adapters, restoration of Standard colours, retention of custom colours and corresponding schedule behaviour |
 | Skip current room in the session footer | Six unit tests and the dedicated browser flow passed, including non-room job rejection and paused Skip/Resume modes in the simulation; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
 | Outside-settings notice after a submitted clean | Five readback unit cases and browser regression passed, including submitted values arriving after the start timeout and a newer local edit; unrelated changes and unsubmitted drafts across external sessions retain conflict warnings |
@@ -36,6 +37,33 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Optional cleaning-mode room colours - 30 November 2026
+
+The third incremental step reads Spot+Scrub's optional Floor Map
+`cleaning_path_colors` attribute, confirmed against the integration's v2.3.0b2
+source and maintainer reply in issue #60. It accepts only recognized own
+six-digit hex entries from an enabled same-device/platform camera with an
+available, non-restored state. The editor offers the mode only with valid palette
+data. A saved mode remains selected but disabled during an outage, with standard
+colours and a fallback explanation; it recovers without rewriting config.
+
+Vacuum, Mop and Vacuum and Mop follow their action colours. The planner uses its
+local draft before the reported preference; schedule dots use only saved schedule
+settings, while the schedule editor uses its own draft before saved settings.
+Missing/unknown settings or colours use Standard. Vacuum then Mop intentionally
+uses Standard until the separate two-colour ring/dot step. The preview's Spot+Scrub
+profile now exposes a source-shaped palette so the mode can be tried while idle.
+
+Validation: `npm run check` passed **252 unit tests**, rebuilt v1.7.3 and passed
+the bundle smoke check. Eight new unit cases cover palette/config validation,
+camera ownership and availability, optional adapter capability, requested mode
+resolution and schedule/live-setting isolation. `cleaning-colors-browser` passed
+in Modern/Classic at 320/900px in light/dark appearance, including older backends,
+attribute changes with the camera image hidden, planner/schedule drafts, missing
+saved settings, partial/lost/recovered palettes and custom preference retention.
+`room-colors-browser` and `editor-session-preview-browser` also passed. These are
+local simulated HA checks; live palette/editor acceptance remains pending.
 
 ## Standard/custom room colours in the editor and card - 30 November 2026
 

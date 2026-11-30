@@ -29,6 +29,8 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
   const notify=()=>f.onChange();
 
   if(spot) {
+    // Source-shaped optional camera palette, introduced by integration v2.3.0b2.
+    states[f.camera].attributes.cleaning_path_colors={VACUUMING:'#825fc8',MOPPING:'#4880d6',VACUUMING_AND_MOPPING:'#2ea885'};
     for(const [key,domain,value] of [['voice_prompts','switch','on'],['volume','number','60'],['child_lock','switch','off'],
       ['do_not_disturb','switch','off'],['do_not_disturb_start','time','22:00:00'],['do_not_disturb_end','time','07:00:00']]) {
       const id=`${domain}.demo_${key}`;

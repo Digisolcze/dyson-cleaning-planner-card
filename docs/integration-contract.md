@@ -297,6 +297,22 @@ Battery uses a dedicated sensor, not the vacuum's battery attribute. Low is belo
 
 The camera's optional `robot_bumper_color` attribute may provide a six-digit hexadecimal color (`#RRGGBB`) for the robot illustration during cleaning. Unavailable camera data or invalid colors use the existing neutral fallback.
 
+The optional `cleaning_path_colors` camera attribute supplies the resolved map
+option colours keyed by `VACUUMING`, `MOPPING` and `VACUUMING_AND_MOPPING` as
+six-digit hex strings. This interface is confirmed in
+[integration v2.3.0b2](https://github.com/UNsync3D/ha-dyson-spot-scrub/blob/v2.3.0b2/custom_components/dyson_spot_scrub/camera.py).
+The enabled camera must belong to the configured robot's device/platform and have
+an available, non-restored state. The editor offers Cleaning mode colours only
+when the adapter supplies at least one valid action colour. Partial/unknown data
+falls back per room; a saved selection survives palette loss with standard colours
+until recovery. No camera image fetch or running clean is required.
+
+Planner colours use the room draft before its reported preference. Schedule dots
+use the schedule's own saved room settings, never the planner/live room values;
+the schedule editor uses its own draft before those saved settings. Missing
+settings use Standard. Vacuum then Mop still uses Standard in this incremental
+step; its two-colour presentation follows separately. See [room colours](room-colors.md).
+
 `camera_entity` may explicitly select another camera on the same Dyson device/platform. The image path must start with `/api/camera_proxy/`; the card uses the HA-provided URL and token. Responses must have an `image/*` content type and decode as an image. The session map reads no raw map JSON, furniture, geometry or room-area attributes; rectangle selection separately reads `map_calibration` as specified below.
 
 The camera is refreshed about every **5 seconds**, only when the session/preview is live and the map is visible. Fetch timeout is **10 seconds**. On failure, a last valid image may remain with an explanatory caption. Rotation (0/90/180/270°) is local rendering, not an integration action. Tokens must not be copied into card configuration or documentation.

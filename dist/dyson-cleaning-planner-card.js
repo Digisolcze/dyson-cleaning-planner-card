@@ -1,13 +1,16 @@
 /* Dyson Cleaning Planner Card v1.7.3 | MIT */
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 const en = {
+  "Cleaning mode colours": "Cleaning mode colours",
+  "Cleaning mode colours (unavailable)": "Cleaning mode colours (unavailable)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Cleaning mode colours are unavailable. Standard room colours are shown.",
   "Room colours": "Room colours",
   "Standard": "Standard",
   "Custom room colours": "Custom room colours",
   "Colour for {name}": "Colour for {name}",
   "Reset colour for {name}": "Reset colour for {name}",
   "Custom colours are saved per room and map.": "Custom colours are saved per room and map.",
-  "room_color_mode must be default or custom.": "room_color_mode must be default or custom.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode must be default, custom or cleaning_mode.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors must map room colour keys to six-digit hex colours.",
   "Keep saved setting": "Keep saved setting",
   "Settings saved. Room selection remains local.": "Settings saved. Room selection remains local.",
@@ -381,13 +384,16 @@ const en = {
 
 // German display text. Entity names and protocol values are never rewritten.
 const de = {
+  "Cleaning mode colours": "Reinigungsmodus-Farben",
+  "Cleaning mode colours (unavailable)": "Reinigungsmodus-Farben (nicht verfügbar)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Reinigungsmodus-Farben sind nicht verfügbar. Die Standard-Raumfarben werden angezeigt.",
   "Room colours": "Raumfarben",
   "Standard": "Standard",
   "Custom room colours": "Eigene Raumfarben",
   "Colour for {name}": "Farbe für {name}",
   "Reset colour for {name}": "Farbe für {name} zurücksetzen",
   "Custom colours are saved per room and map.": "Eigene Farben werden pro Raum und Karte gespeichert.",
-  "room_color_mode must be default or custom.": "room_color_mode muss default oder custom sein.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode muss default, custom oder cleaning_mode sein.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors muss Raumschlüsseln sechsstellige Hexfarben zuordnen.",
   "Keep saved setting": "Gespeicherte Einstellung beibehalten",
   "Settings saved. Room selection remains local.": "Einstellungen gespeichert. Die Raumauswahl bleibt lokal.",
@@ -761,13 +767,16 @@ const de = {
 
 // Dutch UI text. Protocol values and entity names remain unchanged.
 const nl = {
+  "Cleaning mode colours": "Kleuren per reinigingsmodus",
+  "Cleaning mode colours (unavailable)": "Kleuren per reinigingsmodus (niet beschikbaar)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Kleuren per reinigingsmodus zijn niet beschikbaar. De standaard kamerkleuren worden getoond.",
   "Room colours": "Kamerkleuren",
   "Standard": "Standaard",
   "Custom room colours": "Eigen kamerkleuren",
   "Colour for {name}": "Kleur voor {name}",
   "Reset colour for {name}": "Kleur voor {name} herstellen",
   "Custom colours are saved per room and map.": "Eigen kleuren worden per kamer en kaart opgeslagen.",
-  "room_color_mode must be default or custom.": "room_color_mode moet default of custom zijn.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode moet default, custom of cleaning_mode zijn.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors moet kamersleutels aan hexkleuren met zes cijfers koppelen.",
   "Keep saved setting": "Opgeslagen instelling behouden",
   "Settings saved. Room selection remains local.": "Instellingen opgeslagen. De kamerselectie blijft lokaal.",
@@ -1141,13 +1150,16 @@ const nl = {
 
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 const fr = {
+  "Cleaning mode colours": "Couleurs du mode de nettoyage",
+  "Cleaning mode colours (unavailable)": "Couleurs du mode de nettoyage (indisponibles)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Les couleurs du mode de nettoyage sont indisponibles. Les couleurs standard des pièces sont affichées.",
   "Room colours": "Couleurs des pièces",
   "Standard": "Standard",
   "Custom room colours": "Couleurs personnalisées",
   "Colour for {name}": "Couleur de {name}",
   "Reset colour for {name}": "Réinitialiser la couleur de {name}",
   "Custom colours are saved per room and map.": "Les couleurs personnalisées sont enregistrées par pièce et par carte.",
-  "room_color_mode must be default or custom.": "room_color_mode doit être default ou custom.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode doit être default, custom ou cleaning_mode.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors doit associer les clés de couleur des pièces à des couleurs hexadécimales à six chiffres.",
   "Keep saved setting": "Conserver le réglage enregistré",
   "Settings saved. Room selection remains local.": "Réglages enregistrés. La sélection des pièces reste locale.",
@@ -1551,6 +1563,12 @@ const ROOM_COLORS = ['#18c5d9', '#e9b85b', '#b99ae4', '#79b9a5', '#e49baf'];
 // selection keys for rooms which have no HA entity of their own.
 const roomKey = room => room.key ?? room.entity ?? '';
 const isRoomColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+function normalizeCleaningPathColors(palette) {
+  if (!palette || typeof palette !== 'object' || Array.isArray(palette)) return null;
+  const entries = ['VACUUMING', 'MOPPING', 'VACUUMING_AND_MOPPING'].flatMap(action =>
+    Object.hasOwn(palette, action) && isRoomColor(palette[action]) ? [[action, palette[action].toLowerCase()]] : []);
+  return entries.length ? Object.fromEntries(entries) : null;
+}
 
 // Colour preferences have their own map scope; existing selection/order keys
 // remain unchanged. JSON encoding keeps opaque keys and delimiters distinct.
@@ -1564,9 +1582,13 @@ function roomColorKey(config, room, mapId = room?.mapId) {
 
 // Callers supply their existing palette index, including a schedule's fallback
 // for unmatched rooms. The same policy is used by the editor and both planners.
-function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId } = {}) {
+function resolveRoomColor(config, room, { index = 0, mapId = room?.mapId, palette, action } = {}) {
   const rank = Number.isSafeInteger(index) && index >= 0 ? index : 0;
   const fallback = ROOM_COLORS[rank % ROOM_COLORS.length];
+  if (config?.room_color_mode === 'cleaning_mode') {
+    const colors = normalizeCleaningPathColors(palette);
+    return colors && Object.hasOwn(colors, action) ? colors[action] : fallback;
+  }
   if (config?.room_color_mode !== 'custom') return fallback;
   const key = roomColorKey(config, room, mapId), colors = config.room_colors ?? {};
   const color = key && Object.hasOwn(colors, key) ? colors[key] : undefined;
@@ -1605,7 +1627,7 @@ function normalizeConfig(config) {
   if (config.integration !== undefined && !['auto', 'dyson_spot_scrub', 'hass_dyson', 'ha_rooms'].includes(config.integration)) throw new UiError('Invalid integration selection.');
   if (config.language !== undefined && !['auto', 'en', 'de', 'nl', 'fr'].includes(config.language)) throw new UiError('language must be auto, en, de, nl or fr.');
   if (config.theme !== undefined && !['classic', 'modern'].includes(config.theme)) throw new UiError('theme must be classic or modern.');
-  if (config.room_color_mode !== undefined && !['default', 'custom'].includes(config.room_color_mode)) throw new UiError('room_color_mode must be default or custom.');
+  if (config.room_color_mode !== undefined && !['default', 'custom', 'cleaning_mode'].includes(config.room_color_mode)) throw new UiError('room_color_mode must be default, custom or cleaning_mode.');
   if (config.room_colors !== undefined && (Object.prototype.toString.call(config.room_colors) !== '[object Object]'
     || Object.entries(config.room_colors).some(([key, color]) => !key.trim() || !isRoomColor(color)))) throw new UiError('room_colors must map room colour keys to six-digit hex colours.');
   if (config.unsupported_settings && !['disabled', 'hidden'].includes(config.unsupported_settings)) throw new UiError('unsupported_settings must be disabled or hidden.');
@@ -1951,6 +1973,11 @@ function zoneDimensionText(widthCm, heightCm, lengthUnit) {
   return `${Math.round(widthCm/divisor)} \u00d7 ${Math.round(heightCm/divisor)} ${imperial ? 'in' : 'cm'}`;
 }
 
+
+function dysonCleaningModeAction(mode) {
+  return mode === 'Vacuum' ? 'VACUUMING' : mode === 'Mop' ? 'MOPPING'
+    : mode === 'Vacuum and Mop' ? 'VACUUMING_AND_MOPPING' : null;
+}
 
 // Shared Dyson presentation policy. Native modes and field identities belong
 // here; the card only renders the resulting descriptors.
@@ -2429,6 +2456,12 @@ function robotTelemetry(hass, entity, camera) {
     cleaning: hass?.connected !== false && vacuum?.state === 'cleaning' && !Object.hasOwn(DOCK_PHASES, attrs.dock_state),
     bumperColor: available(image) ? image.attributes?.robot_bumper_color : undefined };
 }
+function cleaningPathColors(hass, entity, camera, registry = []) {
+  if (hass?.connected === false || typeof camera !== 'string' || !camera.startsWith('camera.') || !trustedCamera(registry, entity, camera)
+      || registry.some(entry => [entity, camera].includes(entry.entity_id) && entry.disabled_by)) return null;
+  const state = hass?.states?.[camera];
+  return available(state) ? normalizeCleaningPathColors(state.attributes?.cleaning_path_colors) : null;
+}
 function dockActivity(hass, entity) {
   const phase = hass?.states?.[entity]?.attributes?.dock_state;
   return DOCK_PHASES[phase] ? { text: DOCK_PHASES[phase][0], icon: DOCK_PHASES[phase][1], drying: phase === 'DRYING_MOP' } : null;
@@ -2590,6 +2623,7 @@ return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Sc
   roomStartMessage:'Sending room settings and start request …',
   roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
   scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
+  cleaningPathColors, cleaningModeAction:dysonCleaningModeAction,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
 });
 })();
@@ -4072,7 +4106,8 @@ const scheduleCardMethods = {
       const room = matches.length === 1 ? matches[0] : undefined;
       const match = rooms.indexOf(room);
       const rank = match >= 0 ? match : [...name].reduce((sum,char) => sum + char.codePointAt(0),0);
-      const color = this.colorForRoom(room, rank, schedule.mapId ?? this.roomColorMapId);
+      const mode = schedule.roomSettings?.[schedule.roomIds?.[index]]?.cleaning_mode ?? null;
+      const color = this.colorForRoom(room, rank, schedule.mapId ?? this.roomColorMapId, sameMap ? mode : null);
       return `<span class="schedule-room-chip" role="listitem" style="--room-color:${color}"><span>${escapeHtml(name)}</span></span>`;
     }).join('')}</span>`;
   },
@@ -4204,7 +4239,7 @@ const scheduleCardMethods = {
         }
         return `<label class="field ${key === 'cleaning_mode' ? 'mode' : ''}"><span>${this.ht(label)}</span><select data-schedule-room-setting="${key}" data-schedule-room="${id}" data-focus="schedule-room-${id}-${key}" ${disabled || !field.available ? 'disabled' : ''}><option value="" ${!current ? 'selected' : ''}>${this.ht('Keep stored setting')}</option>${current && !field.options.includes(current) ? `<option value="${escapeHtml(current)}" selected disabled>${this.ht(current)}</option>` : ''}${field.options.map(value => `<option value="${escapeHtml(value)}" ${current === value ? 'selected' : ''}>${this.ht(value)}</option>`).join('')}</select></label>`;
       }).join('');
-      const color = this.colorForRoom(room, index, dialog.schedule.mapId ?? this.roomColorMapId);
+      const color = this.colorForRoom(room, index, dialog.schedule.mapId ?? this.roomColorMapId, values.cleaning_mode ?? null);
       return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" role="listitem" data-schedule-plan-room="${id}" style="--room-color:${color};--room-row:${index+1}"><div class="room-head">
         <label class="pick"><input type="checkbox" data-schedule-room-toggle="${id}" data-focus="schedule-room-select-${id}" aria-label="${this.ht('Select {name}',{name:room.name})}" ${selected ? 'checked' : ''} ${disabled || (!room.editable && !selected) ? 'disabled' : ''}><span class="selection-circle" aria-hidden="true">${selected ? dialog.roomPlan.roomIds.indexOf(id)+1 : ''}</span></label>
         <button class="room-settings-toggle schedule-room-summary" data-schedule-room="${id}" data-schedule-room-action="expand" data-focus="schedule-room-${id}" aria-expanded="${open}" aria-controls="schedule-room-fields-${id}" ${disabled || !room.editable ? 'disabled' : ''}><span class="room-settings-copy"><strong class="name">${escapeHtml(room.name)}</strong><small class="summary">${this.ht(values.cleaning_mode || 'Stored settings not reported')}</small></span><span aria-hidden="true">${open ? '&#8963;' : '&#8250;'}</span></button>
@@ -4826,11 +4861,15 @@ class DysonRegistryElement extends HTMLElement {
   disconnectedCallback() { clearInterval(this._registryTimer); registryRefreshEvents.removeEventListener('refresh', this._onRegistryRefresh); }
   get adapter() { return getIntegrationAdapter(this.config, this.registry, this._hass); }
   get roomColorMapId() { return this.adapter.mapId?.(this._hass, this.config.entity, this.registry); }
+  get cleaningPathColors() {
+    return this.adapter.cleaningPathColors?.(this._hass, this.config.entity, this.model?.cameraEntity, this.registry) ?? null;
+  }
   colorKeyForRoom(room, mapId = room?.mapId ?? this.roomColorMapId) {
     return roomColorKey(this.config, room, mapId);
   }
-  colorForRoom(room, index, mapId = room?.mapId ?? this.roomColorMapId) {
-    return resolveRoomColor(this.config, room, {index, mapId});
+  colorForRoom(room, index, mapId = room?.mapId ?? this.roomColorMapId, mode = room?.settings?.cleaning_mode?.value) {
+    const palette = this.config.room_color_mode === 'cleaning_mode' ? this.cleaningPathColors : null;
+    return resolveRoomColor(this.config, room, {index, mapId, palette, action:this.adapter.cleaningModeAction?.(mode)});
   }
   get language() { return resolveLanguage(this.config, this._hass); }
   t(key, params) { return translate(this.language, key, params); }
@@ -5920,7 +5959,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const summary = !room.available ? this.ht(room.error || 'Unavailable') : presentation.summary ? this.ht(presentation.summary) : '';
       const issue = presentation.issue ? `<p class="badge mode">${this.ht(presentation.issue)}</p>` : '';
       const marker = selected ? planning.ordered ? order : '✓' : '';
-      const color = this.colorForRoom(room, n);
+      const color = this.colorForRoom(room, n, this.roomColorMapId, valueOf('cleaning_mode') ?? null);
       if (!fields && !issue) return `<section class="room room-plain ${selected ? 'selected' : ''}" style="--room-color:${color}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', {name:room.name})}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}>${modern ? `<span class="selection-circle" aria-hidden="true">${marker}</span>` : ''}<span class="room-settings-copy"><span class="name">${h(room.name)} ${!modern && selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span>${summary ? `<span class="summary">${summary}</span>` : ''}</span></label></div></section>`;
       if (modern) {
         return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" style="--room-color:${color};--room-row:${n + 1}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', { name: room.name })}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="selection-circle" aria-hidden="true">${marker}</span></label><button class="expand room-settings-toggle" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span class="room-settings-copy"><span class="name">${h(room.name)}</span><span class="summary">${summary}</span></span><span aria-hidden="true">${open ? '⌃' : '›'}</span></button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;
@@ -6079,6 +6118,13 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       @container(min-width:420px){.entry.room-editor-entry{grid-template-columns:minmax(0,1fr) auto auto auto}.room-color-controls{grid-column:auto;grid-row:auto}}
     </style>${rows}`;
   }
+  roomColorModeHtml(config) {
+    const palette = this.cleaningPathColors, selected = config.room_color_mode ?? 'default';
+    const integration = palette || selected === 'cleaning_mode'
+      ? `<option value="cleaning_mode" ${selected === 'cleaning_mode' ? 'selected' : ''} ${!palette ? 'disabled' : ''}>${this.ht(palette ? 'Cleaning mode colours' : 'Cleaning mode colours (unavailable)')}</option>` : '';
+    return `<label>${this.ht('Room colours')}<select data-key="room_color_mode" data-focus="room-color-mode"><option value="default" ${selected === 'default' ? 'selected' : ''}>${this.ht('Standard')}</option><option value="custom" ${selected === 'custom' ? 'selected' : ''}>${this.ht('Custom room colours')}</option>${integration}</select></label>
+      ${selected === 'cleaning_mode' && !palette ? `<p class="notice room-colour-fallback">${this.ht('Cleaning mode colours are unavailable. Standard room colours are shown.')}</p>` : ''}`;
+  }
   update() {
     if (!this.config || !this._hass) return;
     const h = escapeHtml;
@@ -6123,7 +6169,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       <label>${this.ht("Dimension display")}<select data-key="zone_dimension_unit" data-focus="zone-dimension-unit">${[['auto','Automatic'],['cm','Centimeters'],['inch','Inches'],['off','Off']].map(([value,label]) => `<option value="${value}" ${(config.zone_dimension_unit ?? 'auto') === value ? 'selected' : ''}>${this.ht(label)}</option>`).join('')}</select></label>` : ''}
       ${mapsEditor}
       <h3>${this.ht("Rooms in this card")}</h3><p>${this.ht("Choose which rooms to show. Arrows change the display order, not the robot cleaning order.")}</p>
-      <label>${this.ht('Room colours')}<select data-key="room_color_mode" data-focus="room-color-mode"><option value="default" ${config.room_color_mode !== 'custom' ? 'selected' : ''}>${this.ht('Standard')}</option><option value="custom" ${config.room_color_mode === 'custom' ? 'selected' : ''}>${this.ht('Custom room colours')}</option></select></label>
+      ${this.roomColorModeHtml(config)}
       ${config.room_color_mode === 'custom' ? `<p class="notice">${this.ht('Custom colours are saved per room and map.')}</p>` : ''}
       ${this.roomListHtml()}
       <button data-action="refresh" data-focus="refresh-rooms">${this.ht("Refresh rooms")}</button>

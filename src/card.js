@@ -272,11 +272,15 @@ class DysonRegistryElement extends HTMLElement {
   disconnectedCallback() { clearInterval(this._registryTimer); registryRefreshEvents.removeEventListener('refresh', this._onRegistryRefresh); }
   get adapter() { return getIntegrationAdapter(this.config, this.registry, this._hass); }
   get roomColorMapId() { return this.adapter.mapId?.(this._hass, this.config.entity, this.registry); }
+  get cleaningPathColors() {
+    return this.adapter.cleaningPathColors?.(this._hass, this.config.entity, this.model?.cameraEntity, this.registry) ?? null;
+  }
   colorKeyForRoom(room, mapId = room?.mapId ?? this.roomColorMapId) {
     return roomColorKey(this.config, room, mapId);
   }
-  colorForRoom(room, index, mapId = room?.mapId ?? this.roomColorMapId) {
-    return resolveRoomColor(this.config, room, {index, mapId});
+  colorForRoom(room, index, mapId = room?.mapId ?? this.roomColorMapId, mode = room?.settings?.cleaning_mode?.value) {
+    const palette = this.config.room_color_mode === 'cleaning_mode' ? this.cleaningPathColors : null;
+    return resolveRoomColor(this.config, room, {index, mapId, palette, action:this.adapter.cleaningModeAction?.(mode)});
   }
   get language() { return resolveLanguage(this.config, this._hass); }
   t(key, params) { return translate(this.language, key, params); }
@@ -1366,7 +1370,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const summary = !room.available ? this.ht(room.error || 'Unavailable') : presentation.summary ? this.ht(presentation.summary) : '';
       const issue = presentation.issue ? `<p class="badge mode">${this.ht(presentation.issue)}</p>` : '';
       const marker = selected ? planning.ordered ? order : '✓' : '';
-      const color = this.colorForRoom(room, n);
+      const color = this.colorForRoom(room, n, this.roomColorMapId, valueOf('cleaning_mode') ?? null);
       if (!fields && !issue) return `<section class="room room-plain ${selected ? 'selected' : ''}" style="--room-color:${color}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', {name:room.name})}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}>${modern ? `<span class="selection-circle" aria-hidden="true">${marker}</span>` : ''}<span class="room-settings-copy"><span class="name">${h(room.name)} ${!modern && selected && planning.ordered ? `<span class="status">(${order})</span>` : ''}</span>${summary ? `<span class="summary">${summary}</span>` : ''}</span></label></div></section>`;
       if (modern) {
         return `<section class="room ${selected ? 'selected' : ''} ${open ? 'open' : ''}" style="--room-color:${color};--room-row:${n + 1}"><div class="room-head"><label class="pick"><input type="checkbox" data-focus="room-${n}" data-room="${h(key)}" aria-label="${this.ht('Select {name}', { name: room.name })}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="selection-circle" aria-hidden="true">${marker}</span></label><button class="expand room-settings-toggle" data-focus="expand-${n}" data-expand="${h(key || room.name)}" aria-expanded="${open}" aria-controls="fields-${n}" aria-label="${this.ht('Settings for {name}', { name: room.name })}"><span class="room-settings-copy"><span class="name">${h(room.name)}</span><span class="summary">${summary}</span></span><span aria-hidden="true">${open ? '⌃' : '›'}</span></button></div><div class="fields" id="fields-${n}" ${open ? '' : 'hidden'}>${fields}${issue}</div></section>`;

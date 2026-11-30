@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Offer Cleaning mode colours only when the adapter supplies a valid camera palette. Read Spot+Scrub's `cleaning_path_colors` without extra polling, follow planner drafts and each schedule's own room settings, and use standard colours for missing values. Preserve a saved mode selection across palette loss/recovery and custom preferences across mode changes. This step handles Vacuum, Mop and Vacuum and Mop; the two-colour Vacuum then Mop marker follows separately.
+
 - Add Standard and Custom room colours to the visual editor, with compact pickers and per-room reset buttons in the existing visibility/order list. Apply preferences to the planner, schedule room dots and schedule room editor across supported adapters. Keep custom values when switching modes and scope them to the robot, map and room. Selected circles use a coloured ring around a neutral centre with readable theme text. See [the implementation notes](docs/room-colors.md).
 
 - Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.

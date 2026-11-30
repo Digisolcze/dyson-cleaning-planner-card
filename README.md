@@ -267,6 +267,18 @@ three adapters. Reset removes only that room's override; rooms without an overri
 use the standard palette. Switching to Standard keeps your custom colours for
 later. Preferences are saved separately for each robot, map and room.
 
+**Cleaning mode colours** appears as an additional choice when the selected
+integration provides a valid cleaning-path palette. Spot+Scrub reads the Floor Map
+camera's `cleaning_path_colors` attribute, introduced in the integration's
+[v2.3.0b2 build](https://github.com/UNsync3D/ha-dyson-spot-scrub/releases/tag/v2.3.0b2).
+The planner follows each room's local mode draft, while schedule dots and the
+schedule editor follow that schedule's own saved settings or draft. Missing
+colours/settings use the standard palette for the affected room. If a saved
+Cleaning mode selection loses its palette, the editor keeps a disabled selected
+entry with an explanation; standard colours appear until the palette returns.
+The camera image can remain hidden. In this incremental build, Vacuum then Mop
+still uses the standard colour; its two-colour presentation is a separate step.
+
 Selected circles use a coloured outer ring with a neutral centre and normal
 theme text for their number or checkmark. Classic's native room checkboxes use
 the room colour as their accent.
@@ -291,7 +303,7 @@ These options belong in the individual card's code editor, not in `configuration
 | `title` | Custom planner title; empty or omitted uses the translated default |
 | `language` | `auto` (default), `en`, `de`, `nl`, or `fr`; applies to this card and its editor |
 | `theme` | `modern` (default) or `classic` |
-| `room_color_mode` | `default` (Standard, also used when omitted) or `custom` (Custom room colours) |
+| `room_color_mode` | `default` (Standard, also used when omitted), `custom` (Custom room colours), or `cleaning_mode` (integration palette with per-room standard fallback) |
 | `room_colors` | Room colour overrides as six-digit hex values; default: `{}`. The visual editor creates the robot/map/room keys. Reset deletes the corresponding entry. |
 | `always_show_all_settings` | Keep supported room settings visible regardless of cleaning mode; default: `false` |
 | `unsupported_settings` | Legacy option; unsupported settings are now always hidden |

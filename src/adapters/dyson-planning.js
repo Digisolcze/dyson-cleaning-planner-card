@@ -1,5 +1,10 @@
 import { ROOM_FIELDS } from '../shared.js';
 
+export function dysonCleaningModeAction(mode) {
+  return mode === 'Vacuum' ? 'VACUUMING' : mode === 'Mop' ? 'MOPPING'
+    : mode === 'Vacuum and Mop' ? 'VACUUMING_AND_MOPPING' : null;
+}
+
 // Shared Dyson presentation policy. Native modes and field identities belong
 // here; the card only renders the resulting descriptors.
 export function dysonRoomPresentation(room, draft = {}, config = {}) {

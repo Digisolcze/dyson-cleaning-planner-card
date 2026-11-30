@@ -1,12 +1,15 @@
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 export const en = {
+  "Cleaning mode colours": "Cleaning mode colours",
+  "Cleaning mode colours (unavailable)": "Cleaning mode colours (unavailable)",
+  "Cleaning mode colours are unavailable. Standard room colours are shown.": "Cleaning mode colours are unavailable. Standard room colours are shown.",
   "Room colours": "Room colours",
   "Standard": "Standard",
   "Custom room colours": "Custom room colours",
   "Colour for {name}": "Colour for {name}",
   "Reset colour for {name}": "Reset colour for {name}",
   "Custom colours are saved per room and map.": "Custom colours are saved per room and map.",
-  "room_color_mode must be default or custom.": "room_color_mode must be default or custom.",
+  "room_color_mode must be default, custom or cleaning_mode.": "room_color_mode must be default, custom or cleaning_mode.",
   "room_colors must map room colour keys to six-digit hex colours.": "room_colors must map room colour keys to six-digit hex colours.",
   "Keep saved setting": "Keep saved setting",
   "Settings saved. Room selection remains local.": "Settings saved. Room selection remains local.",
