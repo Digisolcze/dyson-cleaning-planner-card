@@ -1,8 +1,8 @@
-# Testing v1.7.3
+# Testing v1.8.0
 
 ## Current validation status - 30 November 2026
 
-Current card version is **1.7.3** on `feat/room-colors`. Latest full card checks: **255 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.8.0** on `feat/room-colors`. Latest full card checks: **256 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| v1.8.0 preview integration colour controls | Backend regression and public-page browser checks passed for live path colours, retained planner/schedule drafts, reset, offline/map persistence and adapter gating at mobile/desktop widths in light/dark appearance. Prepared locally; publication is separate |
 | Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance. Maintainer confirmed the expected appearance with planner/schedule screenshots |
 | Optional cleaning-mode room colours | Eight new unit cases and the dedicated browser suite passed for trusted palette discovery, gated editor options, planner/schedule draft isolation, missing settings, partial palettes, loss/recovery and unsupported adapters. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed live propagation of integration colour changes, with Modern planner screenshots |
 | Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed multiple workflows with all three adapters, restoration of Standard colours, retention of custom colours and corresponding schedule behaviour |
@@ -38,6 +39,34 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## v1.8.0 release preparation - 30 November 2026
+
+Package/lock metadata, README/banner query, current documentation headers and
+the generated bundle identify **v1.8.0**. Historical test entries retain the
+versions used for their original runs. Room colour changes are grouped under
+v1.8.0 in the changelog; the unbundled Dreame experiment remains under Unreleased.
+The card still has no UI version badge.
+
+The preview now exposes three simulated integration path-colour inputs inside
+Appearance & layout for Spot+Scrub. They update the palette through the demo
+backend and preserve local planner/schedule drafts. Map/offline transitions retain
+these colours; Reset demo or another profile restores the initial palette.
+Unsupported adapters hide the panel. The real card editor continues to provide
+Standard/Custom room colours across all three adapters.
+
+Validation: `npm run check` passed **256 unit tests**, rebuilt v1.8.0 and passed
+its standalone smoke check. The added preview backend case verifies live updates,
+profile isolation, invalid input, map/offline persistence and zero robot actions.
+`preview-browser`, `preview-colors-browser`, `room-colors-browser` and
+`sequential-colors-browser` passed against the prepared bundle. The public-page
+colour test covers 390/1100px in light/dark appearance, live changes with open
+planner/schedule drafts, mode persistence, reset and adapter gating. Documentation
+validation resolved **66 local links/anchors**, including a corrected settings
+translation anchor. A second build produced the same bundle SHA-256.
+
+This is local release preparation on `feat/room-colors`; no tag, GitHub Release,
+push, merge or public-preview deployment is performed by these checks.
 
 ## Vacuum then Mop two-colour markers - 30 November 2026
 

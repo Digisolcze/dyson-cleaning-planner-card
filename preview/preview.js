@@ -36,6 +36,11 @@ function updateControls() {
   $('adapter').value=profile.adapter;$('scenario').value=profile.scenario;
   $('demo-map').value=profile.currentMap??'';
   $('demo-map').disabled=profile.scenario!=='ready'||!!card._mapRequest;
+  $('path-colour-settings').hidden=typeof profile.setPathColor!=='function';
+  const colors=profile.hass.states[profile.camera]?.attributes?.cleaning_path_colors;
+  for(const input of document.querySelectorAll('[data-path-color]')) {
+    if(colors?.[input.dataset.pathColor]) input.value=colors[input.dataset.pathColor];
+  }
   $('capabilities').textContent=descriptions[profile.adapter];updateLog();
 }
 function updateEditor() {
@@ -91,6 +96,9 @@ $('language').addEventListener('change',()=>{
 });
 $('appearance').addEventListener('change',()=>document.body.classList.toggle('dark',$('appearance').value==='dark'));
 $('width').addEventListener('change',()=>document.documentElement.style.setProperty('--preview-width',`${$('width').value}px`));
+for(const input of document.querySelectorAll('[data-path-color]')) {
+  input.addEventListener('change',run(()=>profile.setPathColor(input.dataset.pathColor,input.value)));
+}
 $('settings').addEventListener('click',()=>{
   const host=$('editor');host.hidden=!host.hidden;
   $('settings').setAttribute('aria-expanded',String(!host.hidden));

@@ -2,14 +2,18 @@
 
 ## Unreleased
 
+- Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
+- Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
+
+## v1.8.0
+
 - Show Vacuum then Mop with a sharp diagonal two-colour ring and two schedule dots in vacuum-then-mop order. Keep the centre and number/checkmark neutral, use a flat average for borders/backgrounds, and add phase dots beside Classic planner checkboxes. Require both phase colours or fall back for the entire marker; keep two dots even when the phase colours are equal.
 
 - Offer Cleaning mode colours only when the adapter supplies a valid camera palette. Read Spot+Scrub's `cleaning_path_colors` without extra polling, follow planner drafts and each schedule's own room settings, and use standard colours for missing values. Preserve a saved mode selection across palette loss/recovery and custom preferences across mode changes.
 
 - Add Standard and Custom room colours to the visual editor, with compact pickers and per-room reset buttons in the existing visibility/order list. Apply preferences to the planner, schedule room dots and schedule room editor across supported adapters. Keep custom values when switching modes and scope them to the robot, map and room. Selected circles use a coloured ring around a neutral centre with readable theme text. See [the implementation notes](docs/room-colors.md).
 
-- Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
-- Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
+- Extend the interactive preview with three simulated integration path-colour controls. Demonstrate live palette updates without sending robot actions, retain the palette across map/offline changes, and reset it with the demo profile. Custom room colours remain available through the real card editor with all three adapters.
 
 ## v1.7.3
 

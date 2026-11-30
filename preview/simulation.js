@@ -31,6 +31,14 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
   if(spot) {
     // Source-shaped optional camera palette, introduced by integration v2.3.0b2.
     states[f.camera].attributes.cleaning_path_colors={VACUUMING:'#825fc8',MOPPING:'#4880d6',VACUUMING_AND_MOPPING:'#2ea885'};
+    f.setPathColor=(action,value)=>{
+      if(!['VACUUMING','MOPPING','VACUUMING_AND_MOPPING'].includes(action)
+          || typeof value!=='string' || !/^#[0-9a-f]{6}$/i.test(value)) throw new Error('Invalid demo path colour');
+      const color=value.toLowerCase();
+      states[f.camera].attributes.cleaning_path_colors={...states[f.camera].attributes.cleaning_path_colors,[action]:color};
+      if(offlineStates) offlineStates[f.camera].attributes.cleaning_path_colors={...offlineStates[f.camera].attributes.cleaning_path_colors,[action]:color};
+      notify();
+    };
     for(const [key,domain,value] of [['voice_prompts','switch','on'],['volume','number','60'],['child_lock','switch','off'],
       ['do_not_disturb','switch','off'],['do_not_disturb_start','time','22:00:00'],['do_not_disturb_end','time','07:00:00']]) {
       const id=`${domain}.demo_${key}`;

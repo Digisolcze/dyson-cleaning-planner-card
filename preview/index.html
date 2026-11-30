@@ -28,6 +28,15 @@
           <label>Card language<select id="language"><option value="auto">Automatic</option><option value="en">English</option><option value="de">Deutsch</option><option value="nl">Nederlands</option><option value="fr">Français</option></select></label>
           <label>Card width<select id="width"><option value="580">Comfortable</option><option value="375">Mobile · 375 px</option><option value="900">Wide · 900 px</option></select></label>
         </div>
+        <section id="path-colour-settings" hidden aria-labelledby="path-colour-heading">
+          <h2 id="path-colour-heading">Simulated integration colours</h2>
+          <p class="hint">Choose Cleaning mode colours in Configure card → Rooms in this card. These inputs simulate the integration's map colour options and update the card live.</p>
+          <div class="control-grid">
+            <label>Vacuum path<input type="color" data-path-color="VACUUMING"></label>
+            <label>Mop path<input type="color" data-path-color="MOPPING"></label>
+            <label>Vacuum and mop path<input type="color" data-path-color="VACUUMING_AND_MOPPING"></label>
+          </div>
+        </section>
       </details>
       <div class="demo-actions"><button id="settings" type="button" aria-expanded="false" aria-controls="editor">Configure card</button><button id="reset-demo" type="button" class="secondary">Reset demo</button></div>
     </section>

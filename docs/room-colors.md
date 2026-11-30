@@ -1,15 +1,14 @@
 # Room colours
 
 Room colour options provide Standard, Custom and optional Cleaning mode colours.
-The visual editor offers the selector under **Rooms in
-this card**. Custom
-mode adds colour pickers and reset buttons to that same visibility/order list.
+The visual editor offers the selector under **Rooms in this card**. Custom mode
+adds colour pickers and reset buttons to that same visibility/order list.
 The planner, schedule room dots and schedule room editor share the colour resolver.
 This works with Spot+Scrub, hass-dyson and generic HA rooms, wherever each adapter
 provides the corresponding room or schedule interface.
 
-The release version remains 1.7.3 during these incremental commits. The planned
-feature release is v1.8.0.
+This guide describes room colour options in card **v1.8.0**. The incremental
+implementation and maintainer acceptance are recorded in the test history.
 
 ## Configuration
 
