@@ -24,6 +24,27 @@ or reloading the page.
   there also selects its matching simulated device.
 - **Simulation details:** shows local action requests. It is collapsed by default.
 
+### Try room colours in v1.8.0
+
+Open **Configure card → Rooms in this card → Room colours**. Standard keeps the
+original palette. Custom room colours adds the actual per-room pickers and reset
+buttons; switch between Standard and Custom to check that saved colours return.
+This works with all three demo adapters.
+
+The Spot+Scrub profile also offers **Cleaning mode colours**. Its camera exposes
+the same palette interface as the integration. In **Appearance & layout →
+Simulated integration colours**, change Vacuum path, Mop path or Vacuum and mop
+path to see the selected mode colours update live. These controls simulate map
+options, rather than changing the card's own room-colour configuration. The panel
+is hidden for adapters without that capability.
+
+Set a room to **Vacuum then Mop** to see its split ring and two schedule dots
+when a schedule uses that mode. The schedule editor has its own settings; changing
+the planner draft does not recolour an existing schedule. Palette changes survive
+map and offline/ready transitions. Reset demo or selecting another integration
+starts a fresh profile with the initial palette. All values remain local to the
+page, and changing path colours does not add robot commands to the log.
+
 Room Save/Start, schedule creation/edit/toggle/delete, Zone starts and supported
 session/dock controls update the demo backend and publish simulated readback.
 Spot+Scrub Skip advances the submitted room list and finishes the last room;
@@ -76,5 +97,7 @@ Checks:
 - `node tests/preview-browser.mjs`: verifies the real page on mobile/desktop,
   both adapters' map behavior, schedule interactions, room Save, calibrated Zone
   start, generic HA area start, editor selection, situations, reset and appearance.
+- `node tests/preview-colors-browser.mjs`: checks the public demo controls, live
+  palette changes with retained planner/schedule drafts, reset and adapter gating.
 
 All these interactions use local data and send no real robot commands.

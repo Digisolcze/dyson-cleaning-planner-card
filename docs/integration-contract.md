@@ -1,4 +1,4 @@
-# Integration contract — card v1.7.3
+# Integration contract — card v1.8.0
 
 This contract describes the **Spot+Scrub adapter**. The experimental `hass_dyson` adapter has a separate [entity/action contract and setup guide](hass-dyson.md). `integration: auto` selects the configured vacuum's registry platform; initial discovery prefers Spot+Scrub. Explicit adapter choices are available in the visual editor.
 
@@ -296,6 +296,23 @@ One press sends exactly one `skip_current_room` call with `entity_id`, through t
 Battery uses a dedicated sensor, not the vacuum's battery attribute. Low is below 20%, medium below 50%, otherwise high. Missing charging data does not imply charging.
 
 The camera's optional `robot_bumper_color` attribute may provide a six-digit hexadecimal color (`#RRGGBB`) for the robot illustration during cleaning. Unavailable camera data or invalid colors use the existing neutral fallback.
+
+The optional `cleaning_path_colors` camera attribute supplies the resolved map
+option colours keyed by `VACUUMING`, `MOPPING` and `VACUUMING_AND_MOPPING` as
+six-digit hex strings. This interface is confirmed in
+[integration v2.3.0b2](https://github.com/UNsync3D/ha-dyson-spot-scrub/blob/v2.3.0b2/custom_components/dyson_spot_scrub/camera.py).
+The enabled camera must belong to the configured robot's device/platform and have
+an available, non-restored state. The editor offers Cleaning mode colours only
+when the adapter supplies at least one valid action colour. Partial/unknown data
+falls back per room; a saved selection survives palette loss with standard colours
+until recovery. No camera image fetch or running clean is required.
+
+Planner colours use the room draft before its reported preference. Schedule dots
+use the schedule's own saved room settings, never the planner/live room values;
+the schedule editor uses its own draft before those saved settings. Missing
+settings use Standard. Vacuum then Mop uses the palette's vacuum and mop colours
+for a split ring and two ordered schedule dots. Both must be valid or the whole
+marker uses Standard. No fourth integration colour is required. See [room colours](room-colors.md).
 
 `camera_entity` may explicitly select another camera on the same Dyson device/platform. The image path must start with `/api/camera_proxy/`; the card uses the HA-provided URL and token. Responses must have an `image/*` content type and decode as an image. The session map reads no raw map JSON, furniture, geometry or room-area attributes; rectangle selection separately reads `map_calibration` as specified below.
 

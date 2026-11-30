@@ -1,6 +1,6 @@
 import { UiError } from '../localize.js';
-import { ROOM_FIELDS, available, roomKey } from '../shared.js';
-import { dysonRoomPresentation } from './dyson-planning.js';
+import { ROOM_FIELDS, available, roomKey, normalizeCleaningPathColors } from '../shared.js';
+import { dysonRoomPresentation, dysonCleaningModeActions } from './dyson-planning.js';
 import { validZoneCalibration, zoneRobotRectangle } from '../zone-geometry.js';
 import { mapSelectionState, selectMap } from '../map-selection.js';
 
@@ -463,6 +463,12 @@ function robotTelemetry(hass, entity, camera) {
     cleaning: hass?.connected !== false && vacuum?.state === 'cleaning' && !Object.hasOwn(DOCK_PHASES, attrs.dock_state),
     bumperColor: available(image) ? image.attributes?.robot_bumper_color : undefined };
 }
+function cleaningPathColors(hass, entity, camera, registry = []) {
+  if (hass?.connected === false || typeof camera !== 'string' || !camera.startsWith('camera.') || !trustedCamera(registry, entity, camera)
+      || registry.some(entry => [entity, camera].includes(entry.entity_id) && entry.disabled_by)) return null;
+  const state = hass?.states?.[camera];
+  return available(state) ? normalizeCleaningPathColors(state.attributes?.cleaning_path_colors) : null;
+}
 function dockActivity(hass, entity) {
   const phase = hass?.states?.[entity]?.attributes?.dock_state;
   return DOCK_PHASES[phase] ? { text: DOCK_PHASES[phase][0], icon: DOCK_PHASES[phase][1], drying: phase === 'DRYING_MOP' } : null;
@@ -624,6 +630,7 @@ return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Sc
   roomStartMessage:'Sending room settings and start request …',
   roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
   scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
+  cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
 });
 })();

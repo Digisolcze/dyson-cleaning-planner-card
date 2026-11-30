@@ -91,3 +91,18 @@ test('both bundled demo PNGs match their declared calibration and SHA-256',async
     assert.equal(createHash('sha256').update(bytes).digest('hex'),c.image_sha256);
   }
 });
+
+test('preview path colour options update live without actions and survive map/offline changes',()=>{
+  const f=createDemoProfile('dyson_spot_scrub',{latency:0}), another=createDemoProfile('dyson_spot_scrub',{latency:0});
+  const read=()=>spotScrubAdapter.cleaningPathColors(f.hass,f.entity,f.camera,f.registry);
+  let notifications=0;f.onChange=()=>notifications++;
+  f.setPathColor('VACUUMING','#AABBCC');
+  assert.equal(read().VACUUMING,'#aabbcc');assert.equal(notifications,1);
+  assert.equal(spotScrubAdapter.cleaningPathColors(another.hass,another.entity,another.camera,another.registry).VACUUMING,'#825fc8');
+  f.setMap(f.maps[1].map_id);assert.equal(read().VACUUMING,'#aabbcc');
+  f.setScenario('offline');f.setPathColor('MOPPING','#445566');f.setScenario('ready');
+  assert.equal(read().MOPPING,'#445566');
+  for(const [action,value]of [['unknown','#112233'],['VACUUMING','red'],['MOPPING','#fff']])assert.throws(()=>f.setPathColor(action,value),/Invalid demo path colour/);
+  assert.deepEqual(f.calls,[]);
+  for(const adapter of ['hass_dyson','ha_rooms'])assert.equal(createDemoProfile(adapter).setPathColor,undefined);
+});

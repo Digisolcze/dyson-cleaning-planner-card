@@ -16,7 +16,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       if (el.dataset.key === 'zone_dimension_unit') { this.setSessionPreview(false, true); return; }
       if (['show_camera', 'camera_entity', 'camera_rotation'].includes(el.dataset.key) || el.dataset.mapRotation) this.setSessionPreview(true);
       else if (['unsupported_settings', 'always_show_all_settings'].includes(el.dataset.key)
-        || el.dataset.key === 'map_selector_style' || el.dataset.includeMap || el.dataset.orderMap || el.dataset.include || el.dataset.order
+        || ['map_selector_style', 'room_color_mode'].includes(el.dataset.key) || el.dataset.roomColor || el.dataset.resetRoomColor || el.dataset.includeMap || el.dataset.orderMap || el.dataset.include || el.dataset.order
         || ['refresh','refresh-maps'].includes(el.dataset.action)) this.setSessionPreview(false);
     };
     for (const type of ['pointerdown', 'click', 'change', 'keydown']) {
@@ -31,6 +31,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
     this.shadowRoot.addEventListener('change', event => {
       const el = event.target;
       if (!this.config || el.dataset.key === 'title') return;
+      if (el.dataset.roomColor) { this.changeRoomColor(el.dataset.roomColor, el.value); return; }
       const next = { ...this.config };
       if (el.dataset.key) {
         next[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.dataset.key === 'camera_rotation' ? Number(el.value) : el.value;
@@ -65,6 +66,12 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
     this.shadowRoot.addEventListener('click', event => {
       const el = event.target.closest('button');
       if (['refresh','refresh-maps'].includes(el?.dataset.action)) { this.loadRegistry(true); return; }
+      if (el?.dataset.resetRoomColor) {
+        const key = el.dataset.resetRoomColor;
+        this.changeRoomColor(key, null);
+        [...this.shadowRoot.querySelectorAll('[data-room-color]')].find(input => input.dataset.roomColor === key)?.focus({preventScroll:true});
+        return;
+      }
       if (!el?.dataset.order && !el?.dataset.orderMap) return;
       const maps = !!el.dataset.orderMap;
       const ids = maps ? this.maps.map(map => map.map_id) : this.model.rooms.map(roomKey).filter(Boolean);
@@ -98,6 +105,44 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
     this.config = config;
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
     this.update();
+  }
+  changeRoomColor(key, value) {
+    if (this.config.room_color_mode !== 'custom' || !key
+        || !this.model.rooms.some(room => this.colorKeyForRoom(room) === key)
+        || (value !== null && (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)))) return;
+    const colors = {...this.config.room_colors};
+    if (value === null) delete colors[key];
+    else colors[key] = value.toLowerCase();
+    this.commit({...this.config, room_colors:colors});
+  }
+  roomListHtml() {
+    const h = escapeHtml, custom = this.config.room_color_mode === 'custom';
+    const visible = this.model.rooms.filter(room => !room.excluded);
+    const rows = this.model.rooms.map((room, index) => {
+      const key = roomKey(room), colorKey = this.colorKeyForRoom(room);
+      const rank = visible.indexOf(room);
+      const color = this.colorForRoom(room, rank < 0 ? index : rank);
+      const reset = Object.hasOwn(this.config.room_colors ?? {}, colorKey);
+      return `<div class="entry room-editor-entry"><label><input type="checkbox" data-focus="include-${index}" data-include="${h(key)}" ${!room.excluded ? 'checked' : ''} ${!key ? 'disabled' : ''}><span>${h(room.name)}</span></label>
+        ${custom ? `<div class="room-color-controls"><input type="color" value="${color}" data-room-color="${h(colorKey)}" data-focus="room-color-${index}" aria-label="${this.ht('Colour for {name}',{name:room.name})}" title="${this.ht('Colour for {name}',{name:room.name})}" ${!colorKey ? 'disabled' : ''}><button data-reset-room-color="${h(colorKey)}" data-focus="reset-room-color-${index}" aria-label="${this.ht('Reset colour for {name}',{name:room.name})}" title="${this.ht('Reset colour for {name}',{name:room.name})}" ${!colorKey || !reset ? 'disabled' : ''}><ha-icon icon="mdi:restore" aria-hidden="true"></ha-icon></button></div>` : ''}
+        <button data-order="${h(key)}" data-direction="-1" ${index === 0 || !key ? 'disabled' : ''} aria-label="${this.ht('Move {name} up',{name:room.name})}">↑</button><button data-order="${h(key)}" data-direction="1" ${index === this.model.rooms.length - 1 || !key ? 'disabled' : ''} aria-label="${this.ht('Move {name} down',{name:room.name})}">↓</button></div>`;
+    }).join('');
+    return `<style>
+      :host{container-type:inline-size}
+      .entry.room-editor-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+      .room-editor-entry label{min-width:0;min-height:42px}.room-editor-entry label span{overflow-wrap:anywhere}.room-editor-entry input[type=checkbox]{flex-shrink:0}
+      .room-color-controls{grid-row:2;grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:flex-end}
+      .room-color-controls input[type=color]{width:48px;height:42px;padding:3px;border:1px solid var(--dp-line);border-radius:8px;background:var(--dp-bg);cursor:pointer}
+      .room-color-controls button{display:flex;align-items:center;justify-content:center;padding:8px}
+      @container(min-width:420px){.entry.room-editor-entry{grid-template-columns:minmax(0,1fr) auto auto auto}.room-color-controls{grid-column:auto;grid-row:auto}}
+    </style>${rows}`;
+  }
+  roomColorModeHtml(config) {
+    const palette = this.cleaningPathColors, selected = config.room_color_mode ?? 'default';
+    const integration = palette || selected === 'cleaning_mode'
+      ? `<option value="cleaning_mode" ${selected === 'cleaning_mode' ? 'selected' : ''} ${!palette ? 'disabled' : ''}>${this.ht(palette ? 'Cleaning mode colours' : 'Cleaning mode colours (unavailable)')}</option>` : '';
+    return `<label>${this.ht('Room colours')}<select data-key="room_color_mode" data-focus="room-color-mode"><option value="default" ${selected === 'default' ? 'selected' : ''}>${this.ht('Standard')}</option><option value="custom" ${selected === 'custom' ? 'selected' : ''}>${this.ht('Custom room colours')}</option>${integration}</select></label>
+      ${selected === 'cleaning_mode' && !palette ? `<p class="notice room-colour-fallback">${this.ht('Cleaning mode colours are unavailable. Standard room colours are shown.')}</p>` : ''}`;
   }
   update() {
     if (!this.config || !this._hass) return;
@@ -143,7 +188,9 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       <label>${this.ht("Dimension display")}<select data-key="zone_dimension_unit" data-focus="zone-dimension-unit">${[['auto','Automatic'],['cm','Centimeters'],['inch','Inches'],['off','Off']].map(([value,label]) => `<option value="${value}" ${(config.zone_dimension_unit ?? 'auto') === value ? 'selected' : ''}>${this.ht(label)}</option>`).join('')}</select></label>` : ''}
       ${mapsEditor}
       <h3>${this.ht("Rooms in this card")}</h3><p>${this.ht("Choose which rooms to show. Arrows change the display order, not the robot cleaning order.")}</p>
-      ${this.model.rooms.map((r, i) => `<div class="entry"><label><input type="checkbox" data-focus="include-${i}" data-include="${h(roomKey(r))}" ${!r.excluded ? 'checked' : ''} ${!roomKey(r) ? 'disabled' : ''}>${h(r.name)}</label><button data-order="${h(roomKey(r))}" data-direction="-1" ${i === 0 ? 'disabled' : ''} aria-label="${this.ht('Move {name} up', { name: r.name })}">↑</button><button data-order="${h(roomKey(r))}" data-direction="1" ${i === this.model.rooms.length - 1 ? 'disabled' : ''} aria-label="${this.ht('Move {name} down', { name: r.name })}">↓</button></div>`).join('')}
+      ${this.roomColorModeHtml(config)}
+      ${config.room_color_mode === 'custom' ? `<p class="notice">${this.ht('Custom colours are saved per room and map.')}</p>` : ''}
+      ${this.roomListHtml()}
       <button data-action="refresh" data-focus="refresh-rooms">${this.ht("Refresh rooms")}</button>
       <p class="notice">${this.ht("Rooms disabled in Home Assistant are not offered. New rooms appear automatically.")}</p><p class="notice error">${this.registryError ? this.ht(this.registryError) : this.model.issues.map(issue => this.ht(issue)).join(' ')}</p>`);
   }

@@ -1,8 +1,8 @@
-# Testing v1.7.3
+# Testing v1.8.0
 
 ## Current validation status - 30 November 2026
 
-Current card version is **1.7.3** on `feat/skip-area`. Latest full card checks: **232 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.8.0** on `feat/room-colors`. Latest full card checks: **256 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,10 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| v1.8.0 preview integration colour controls | Backend regression and public-page browser checks passed for live path colours, retained planner/schedule drafts, reset, offline/map persistence and adapter gating at mobile/desktop widths in light/dark appearance. Prepared locally; publication is separate |
+| Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance. Maintainer confirmed the expected appearance with planner/schedule screenshots |
+| Optional cleaning-mode room colours | Eight new unit cases and the dedicated browser suite passed for trusted palette discovery, gated editor options, planner/schedule draft isolation, missing settings, partial palettes, loss/recovery and unsupported adapters. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed live propagation of integration colour changes, with Modern planner screenshots |
+| Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed multiple workflows with all three adapters, restoration of Standard colours, retention of custom colours and corresponding schedule behaviour |
 | Skip current room in the session footer | Six unit tests and the dedicated browser flow passed, including non-room job rejection and paused Skip/Resume modes in the simulation; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
 | Outside-settings notice after a submitted clean | Five readback unit cases and browser regression passed, including submitted values arriving after the start timeout and a newer local edit; unrelated changes and unsubmitted drafts across external sessions retain conflict warnings |
 | Interactive preview with three adapter profiles | Seven backend/asset tests and mobile/desktop browser flows passed; sample PNGs and responsive light/dark layouts visually checked |
@@ -35,6 +39,151 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## v1.8.0 release preparation - 30 November 2026
+
+Package/lock metadata, README/banner query, current documentation headers and
+the generated bundle identify **v1.8.0**. Historical test entries retain the
+versions used for their original runs. Room colour changes are grouped under
+v1.8.0 in the changelog; the unbundled Dreame experiment remains under Unreleased.
+The card still has no UI version badge.
+
+The preview now exposes three simulated integration path-colour inputs inside
+Appearance & layout for Spot+Scrub. They update the palette through the demo
+backend and preserve local planner/schedule drafts. Map/offline transitions retain
+these colours; Reset demo or another profile restores the initial palette.
+Unsupported adapters hide the panel. The real card editor continues to provide
+Standard/Custom room colours across all three adapters.
+
+Validation: `npm run check` passed **256 unit tests**, rebuilt v1.8.0 and passed
+its standalone smoke check. The added preview backend case verifies live updates,
+profile isolation, invalid input, map/offline persistence and zero robot actions.
+`preview-browser`, `preview-colors-browser`, `room-colors-browser` and
+`sequential-colors-browser` passed against the prepared bundle. The public-page
+colour test covers 390/1100px in light/dark appearance, live changes with open
+planner/schedule drafts, mode persistence, reset and adapter gating. Documentation
+validation resolved **66 local links/anchors**, including a corrected settings
+translation anchor. A second build produced the same bundle SHA-256.
+
+This is local release preparation on `feat/room-colors`; no tag, GitHub Release,
+push, merge or public-preview deployment is performed by these checks.
+
+## Vacuum then Mop two-colour markers - 30 November 2026
+
+The fourth incremental step adds a sharp diagonal vacuum/mop ring around the
+neutral number/checkmark centre. Schedule chips show two 9px dots, 3px apart, in
+vacuum-then-mop order. The sequential marker uses a flat rounded sRGB channel
+average for borders/backgrounds/native accents. Classic planner checkboxes keep
+their native control with two phase dots beside it; schedule-editor circles use
+the split ring in both themes. Both phase colours must be valid or the entire
+marker falls back to one standard room colour. Equal colours still produce two
+dots. Default and Custom never gain phase markers.
+
+The maintainer's screenshots of the previous step showed the bedroom at 04:00
+using its yellow standard colour and the kitchen at 11:00 using its green standard
+colour for the same sequential mode. This was the documented intermediate
+fallback, determined by room position, rather than two different mode colours.
+The new fixture preserves those room positions, schedule times and preferences
+but supplies distinct vacuum/mop colours so both sequential requests display the
+same pair.
+
+Validation: `npm run check` passed **255 unit tests**, rebuilt v1.7.3 and passed
+the bundle smoke check. Three additional cases cover ordered/equal phase pairs,
+flat averages, malformed/incomplete pair fallback and paired schedule markup.
+`sequential-colors-browser` passed in Modern/Classic at 320/900px in light/dark
+appearance. It checks diagonal gradients and neutral centres, Classic indicators,
+paired-dot order/spacing without a third dot, schedule-draft isolation, fallback
+to the original yellow/green room colours and recovery. The existing
+`cleaning-colors-browser`, `room-colors-browser` and `schedules-layout-browser`
+checks also passed. Dark mobile planner/schedule/editor screenshots were visually
+reviewed. These automated checks use local simulated HA and send no robot actions.
+
+Subsequent maintainer acceptance: the installed card shows the expected behaviour.
+Supplied Modern planner screenshots show the neutral numbered centres, split
+vacuum/mop ring and mixed room accent. The schedule screenshot shows matching
+vacuum-then-mop dot pairs for the bedroom at 04:00 and kitchen at 11:00, alongside
+single dots for the single-action requests. The maintainer explicitly confirmed
+that changing colours in the integration updates the card live. Further planner
+screenshots show the vacuum colour changing from magenta to light green and the
+combined colour from red to yellow, with the sequential ring and mixed accent
+updating accordingly while the mop colour stays blue.
+
+## Optional cleaning-mode room colours - 30 November 2026
+
+The third incremental step reads Spot+Scrub's optional Floor Map
+`cleaning_path_colors` attribute, confirmed against the integration's v2.3.0b2
+source and maintainer reply in issue #60. It accepts only recognized own
+six-digit hex entries from an enabled same-device/platform camera with an
+available, non-restored state. The editor offers the mode only with valid palette
+data. A saved mode remains selected but disabled during an outage, with standard
+colours and a fallback explanation; it recovers without rewriting config.
+
+Vacuum, Mop and Vacuum and Mop follow their action colours. The planner uses its
+local draft before the reported preference; schedule dots use only saved schedule
+settings, while the schedule editor uses its own draft before saved settings.
+Missing/unknown settings or colours use Standard. Vacuum then Mop intentionally
+uses Standard until the separate two-colour ring/dot step. The preview's Spot+Scrub
+profile now exposes a source-shaped palette so the mode can be tried while idle.
+
+Validation: `npm run check` passed **252 unit tests**, rebuilt v1.7.3 and passed
+the bundle smoke check. Eight new unit cases cover palette/config validation,
+camera ownership and availability, optional adapter capability, requested mode
+resolution and schedule/live-setting isolation. `cleaning-colors-browser` passed
+in Modern/Classic at 320/900px in light/dark appearance, including older backends,
+attribute changes with the camera image hidden, planner/schedule drafts, missing
+saved settings, partial/lost/recovered palettes and custom preference retention.
+`room-colors-browser` and `editor-session-preview-browser` also passed. These are
+local simulated HA checks; live palette/editor acceptance remains pending.
+
+## Standard/custom room colours in the editor and card - 30 November 2026
+
+The visual editor now offers Standard and Custom room colours beneath **Rooms in
+this card**. Custom mode adds pickers and reset buttons beside the existing
+visibility/order controls, with a second control row on narrow editors. The
+planner, schedule room dots and schedule room editor share the resolver. Selected
+circles retain neutral centres and normal theme text; only their rings use the
+room colour. Classic planner checkboxes use the room colour as their native accent.
+
+Validation: `npm run check` passed **244 unit tests**, rebuilt the v1.7.3 bundle
+and passed its smoke check. Three additional cases check the card's adapter map
+scope, hidden schedule-room overrides without saved settings, and ambiguous-name
+or foreign-map fallback. `room-colors-browser` passed for all three adapters in
+Modern/Classic, light/dark appearance and 320/900px widths. It exercises mode
+persistence, picker change/reset and keyboard focus, JSON config round trips,
+reorder/exclusion, map isolation, schedule dots/editor colours and neutral circle
+centres with black/white overrides. Colour editing sends no robot actions.
+
+The existing `editor-session-preview-browser`, `schedule-editor-browser` and
+`schedules-layout-browser` checks also passed. Screenshots of the narrow editor,
+neutral room circles and schedule dots were visually reviewed. These checks use
+local simulated HA; they dispatch colour-input change events and do not verify a
+real native OS colour-picker dialog.
+
+Subsequent maintainer acceptance: tested multiple workflows with **Spot+Scrub,
+hass-dyson and HA room cleaning**. Switching back to Standard restored the
+standard colours; returning to Custom restored the edited colours. The schedule
+interface behaved accordingly with all three adapters. The report does not
+identify individual browsers, devices or a native picker platform. The
+maintainer's earlier installed step-1 build retained its normal appearance.
+
+## Room colour configuration foundation - 30 November 2026
+
+The first room-colour step adds `room_color_mode` (`default` or `custom`), a
+validated/copied `room_colors` dictionary and shared identity/resolution helpers.
+Robot entity, map ID and existing room selection key scope each override.
+Standard colours preserve the caller's palette index. Missing overrides and
+unknown rooms use that same fallback. Saved preferences survive mode changes;
+removing one entry resets only that room. Neither discovery nor colour resolution
+sends robot commands.
+
+Validation: `npm run check` passed **241 unit tests**, including nine new colour
+cases, rebuilt the v1.7.3 bundle and passed its standalone smoke check. Coverage
+includes invalid CSS/hex, independent config snapshots, mode switching/reset,
+cross-map/robot isolation, opaque keys, unmatched schedule rooms and discovery
+through Spot+Scrub, hass-dyson and HA room cleaning after reorder/exclusion.
+Rendering and the visual editor have not adopted the helpers yet; this step has
+no visual changes and no new browser or hardware acceptance claim. See
+[the implementation notes](docs/room-colors.md) for the remaining steps.
 
 ## Interactive preview update - 29 November 2026
 

@@ -1,6 +1,6 @@
 # Integration adapters
 
-Integration behavior is isolated behind internal adapters. The `dyson_spot_scrub` adapter is the recommended primary adapter, with the most extensive testing and the broadest feature coverage. Card **v1.7.3** supports the [experimental hass-dyson adapter](hass-dyson.md) as an alternative backend with integration selection, introduced in v1.5.0. Existing Spot+Scrub YAML and action payloads remain the compatibility baseline.
+Integration behavior is isolated behind internal adapters. The `dyson_spot_scrub` adapter is the recommended primary adapter, with the most extensive testing and the broadest feature coverage. Card **v1.8.0** supports the [experimental hass-dyson adapter](hass-dyson.md) as an alternative backend with integration selection, introduced in v1.5.0. Existing Spot+Scrub YAML and action payloads remain the compatibility baseline.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**, including interactive map selection and map-scoped schedule
@@ -25,6 +25,18 @@ An `activityStatus` result can include an optional `notice` independently of its
 The adapter does not own DOM rendering, translations, editor previews, image decoding/fetch scheduling or pointer interaction. Home Assistant supplies registry transport and live states. Generic HA state/domain conventions remain usable in rendering; backend-specific identity, attributes and custom actions belong in the adapter.
 
 ## Current internal interface
+
+The optional `cleaningPathColors(hass, entity, camera, registry)` read supplies a
+validated palette or `null`. Only Spot+Scrub currently implements it, reading the
+enabled same-device camera's `cleaning_path_colors`. Its `cleaningModeActions(mode)`
+maps canonical room values to one action key or an ordered vacuum/mop pair. The
+shared resolver receives the view's actions explicitly: planner draft/live preference,
+schedule readback, or schedule-editor draft/readback. An unknown schedule mode
+must never fall back to the live room mode. This optional capability gates the
+editor choice without raising the requirements for Standard/Custom colours.
+For sequential cleaning both action colours must be valid. The resolver returns
+an ordered colour pair and a flat average accent; DOM code draws the split ring
+or two phase dots without interpreting native cleaning modes.
 
 All reads receive current HA/registry/model arguments rather than capturing a card or robot. `sendRoomDraft` resolves to a plan `{rooms, settings, sent}`, not the original HA action result. `rooms` records the requested room identities, `settings` contains the changed canonical card values, and `sent: false` denotes an empty Save that made no action call. Other write helpers forward or await their action call. Failures propagate without automatic command retries.
 

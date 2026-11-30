@@ -1,6 +1,6 @@
 # Experimental hass-dyson adapter
 
-Card **v1.7.3** includes an experimental adapter for **Spot+Scrub / RB05 through [cmgrayb/hass-dyson](https://github.com/cmgrayb/hass-dyson)** alongside the original Spot+Scrub adapter. Source review and offline HA fixtures cover the implemented interface. Maintainer live tests confirmed the existing single-map Save/Start, Pause/Resume/Home, battery percentage, separate vacuum/mop coverage, dock activity, drying remaining time, the washing start interlock and starting during drying. The new reported-map start fallback has passed simulated checks and still needs a live start test. Support remains experimental, particularly for other robot models and installations.
+Card **v1.8.0** includes an experimental adapter for **Spot+Scrub / RB05 through [cmgrayb/hass-dyson](https://github.com/cmgrayb/hass-dyson)** alongside the original Spot+Scrub adapter. Source review and offline HA fixtures cover the implemented interface. Maintainer live tests confirmed the existing single-map Save/Start, Pause/Resume/Home, battery percentage, separate vacuum/mop coverage, dock activity, drying remaining time, the washing start interlock and starting during drying. The new reported-map start fallback has passed simulated checks and still needs a live start test. Support remains experimental, particularly for other robot models and installations.
 
 ## Setup and integration selection
 
@@ -35,7 +35,7 @@ entity: vacuum.your_hass_dyson_robot
 | Refill status | Binary sensor `<serial>_cleaning_solution`: `on` means refill required, `off` means ready |
 | Session image | Default `image.*` with unique ID `<serial>_clean_coverage`; falls back to `_floor_plan`, then `_dust_map` if not registered |
 
-Room entity IDs used for display order/exclusions are actual **select IDs** in the single-map settings flow, normally the cleaning-mode select. Multi-map fallback uses the corresponding map-qualified **button entity IDs** instead; adjust room visibility/order in the editor after first adding another map. The adapter never writes selects individually or presses room buttons. In the single-map flow, it shows the same canonical labels as Spot+Scrub and translates them back to upstream slugs when sending. See the [mapping table](hass-dyson-compatibility.md#spot-scrub-settings-translation). Unknown native values are not guessed.
+Room entity IDs used for display order/exclusions are actual **select IDs** in the single-map settings flow, normally the cleaning-mode select. Multi-map fallback uses the corresponding map-qualified **button entity IDs** instead; adjust room visibility/order in the editor after first adding another map. The adapter never writes selects individually or presses room buttons. In the single-map flow, it shows the same canonical labels as Spot+Scrub and translates them back to upstream slugs when sending. See the [mapping table](hass-dyson-compatibility.md#spotscrub-settings-translation). Unknown native values are not guessed.
 
 Room execution order is controlled by hass-dyson. Modern therefore marks selected rooms with checkmarks; Classic uses unnumbered checkboxes. Display order and exclusions use the select IDs in single-map mode and map-qualified button entity IDs in multi-map mode.
 
