@@ -244,10 +244,18 @@ function dryingRemainingPercent(hass, entity, registry = []) {
   return remaining / total * 100;
 }
 
+function supportsRoomSkip(hass) {
+  return !!hass?.services?.[DOMAIN]?.skip_current_room;
+}
+
 function canControl(hass, entity, action) {
   const state = hass?.states?.[entity];
   if (action === 'cancel_drying') return !!(hass?.connected !== false && available(state) &&
     state.attributes?.dock_state === 'DRYING_MOP' && hass.services?.[DOMAIN]?.cancel_drying);
+  // The backend validates the room-cleaning mode, which it does not expose to HA.
+  if (action === 'skip_current_room') return !!(supportsRoomSkip(hass) &&
+    hass?.connected !== false && available(state) && !dockBusy(hass, entity) &&
+    ['cleaning', 'paused'].includes(state.state));
   const feature = { pause: 4, start: 8192, return_to_base: 16 }[action];
   const allowedStates = { pause: ['cleaning'], start: ['paused'], return_to_base: ['cleaning', 'paused', 'returning', 'error'] }[action] ?? [];
   return !!(feature && hass?.connected !== false && available(state) &&
@@ -259,7 +267,7 @@ function canControl(hass, entity, action) {
 async function controlCleaning(hass, entity, action) {
   if (!canControl(hass, entity, action)) throw new UiError('This action is not available for the current robot state.');
   // Queue cancellation belongs to the integration. Do not toggle room switches here.
-  await hass.callService(action === 'cancel_drying' ? DOMAIN : 'vacuum', action, { entity_id: entity });
+  await hass.callService(['cancel_drying', 'skip_current_room'].includes(action) ? DOMAIN : 'vacuum', action, { entity_id: entity });
 }
 
 const CONSUMABLES = [
@@ -615,7 +623,7 @@ return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Sc
   editorHint:'Per-room settings are detected automatically. Saving and starting use the Dyson integration batch actions.',
   roomStartMessage:'Sending room settings and start request …',
   roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
-  scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap,
+  scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
 });
 })();

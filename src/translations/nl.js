@@ -227,6 +227,7 @@ export const nl = {
   "Refreshes about every 5 seconds": "Wordt ongeveer elke 5 seconden vernieuwd",
   "Drying time remaining": "Resterende droogtijd",
   "Cancel drying": "Drogen stoppen",
+  "Skip current room": "Huidige kamer overslaan",
   "Remaining time: unavailable": "Resterende tijd: niet beschikbaar",
   "Remaining time: {time} (hh:mm)": "Resterende tijd: {time} (uu:mm)",
   "Drying cancellation requires a connected robot and the integration cancel_drying action.": "Om het drogen te stoppen zijn een verbonden robot en de integratieactie cancel_drying nodig.",

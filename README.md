@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/planner-banner.svg?v=1.7.2" alt="Dyson Cleaning Planner — a dashboard card for Home Assistant" width="1100">
+  <img src="docs/images/planner-banner.svg?v=1.7.3" alt="Dyson Cleaning Planner — a dashboard card for Home Assistant" width="1100">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
   Plan room or zone cleaning, manage weekly schedules, and follow your Dyson's progress in Home Assistant.
 </p>
 
-**Version 1.7.2**
+**Version 1.7.3**
 
 <p align="center">
   <a href="#installation">Installation</a> &middot;
@@ -222,6 +222,8 @@ The **experimental hass-dyson adapter**, tested against v0.40.0-beta.6, supports
 ### During and after cleaning
 
 The card switches to a cleaning view with robot status, an optional live map, and room badges when known. A zone started from this card shows its dimensions instead. Use **Pause**, **Resume**, or **Home** as available.
+
+When the Spot+Scrub integration exposes `skip_current_room`, a blue **Skip current room** icon appears to the left of Pause/Resume. Those controls share the left half of the action row; Home occupies the right half. The icon has a translated tooltip and accessible name, with no visible text. Skip is enabled while cleaning or paused, with no dock cycle active. The integration validates that the active job is a room clean; its rejection is displayed without retrying. Skipping the last or only room remains available. Older integrations and other adapters retain the two-button layout.
 
 Status below the header shows cleaning and dock activity, including dust-bin emptying, mop washing and drying. Drying includes the remaining time, a progress bar and a cancel button when available. In Modern, this area stays in place without changing the card height and shows **Docked** when idle at the station.
 

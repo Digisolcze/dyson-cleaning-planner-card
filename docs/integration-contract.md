@@ -1,4 +1,4 @@
-# Integration contract — card v1.7.2
+# Integration contract — card v1.7.3
 
 This contract describes the **Spot+Scrub adapter**. The experimental `hass_dyson` adapter has a separate [entity/action contract and setup guide](hass-dyson.md). `integration: auto` selects the configured vacuum's registry platform; initial discovery prefers Spot+Scrub. Explicit adapter choices are available in the visual editor.
 
@@ -204,6 +204,10 @@ The card validates selected/edited rooms and options against current discovery. 
 
 On a successful Start call the settings draft is cleared and the request is retained locally for room badges. If no active session is observed, the pending-start wait is **30 seconds**. There is no automatic resend. Badges describe this card's request, not confirmed room progress, and do not survive a page reload. External starts do not supply a room list to these badges.
 
+The submitted room order can remain selected for the next job without being treated as an unsubmitted draft conflict. Subsequent HA readback after that successful Start does not trigger the outside-settings notice. A new room/settings edit starts a fresh comparison baseline from current HA values; genuine unsubmitted drafts still warn about external changes, including across externally started cleaning sessions.
+
+Outstanding submitted selection flags, explicit room settings and global planning values remain tracked across that next edit, including after the pending-start timeout. A matching HA value advances only the corresponding comparison entry once, without rewriting HA state or the newer local draft. Unrelated changes still conflict. Tracking is scoped to the vacuum, connection, map context and setting entity identity, and is discarded with a draft reset or an obsolete context. This is frontend readback bookkeeping, not an independent acknowledgement from the robot.
+
 ## 5. Vacuum states, attributes and start readiness
 
 ### Main state
@@ -261,7 +265,7 @@ New room Start requires connected HA, an available vacuum in `docked`/`idle` (or
 
 **The integration must enforce readiness again when executing the action.** UI checks cannot protect calls from other clients or changes between rendering and execution.
 
-## 6. Pause, Resume, Home and Cancel drying
+## 6. Skip, Pause, Resume, Home and Cancel drying
 
 All these calls carry `data: {entity_id: vacuum.example_robot}`.
 
@@ -270,11 +274,16 @@ All these calls carry `data: {entity_id: vacuum.example_robot}`.
 | Pause | `vacuum.pause` | `4` | `cleaning` |
 | Resume | `vacuum.start` | `8192` | `paused` |
 | Home | `vacuum.return_to_base` | `16` | `cleaning`, `paused`, `returning`, `error` |
+| Skip current room | `dyson_spot_scrub.skip_current_room` | None | `cleaning` or `paused`, no recognized dock cycle; room-job validation belongs to the integration |
 | Cancel drying | `dyson_spot_scrub.cancel_drying` | None | Available vacuum with `dock_state: DRYING_MOP` |
 
 The action must be registered. Pause/Resume/Home additionally require no recognized dock cycle (including drying). Home is disabled when docked. These are individual mask bits, not required complete `supported_features` values.
 
 Resume must continue the paused job; new room jobs use the custom Start action instead. Home/queue cancellation and cancel-drying behavior belong to the integration. The card waits for telemetry rather than changing the robot state optimistically. It does not call `vacuum.stop`.
+
+Skip is an optional Spot+Scrub action. Its registered presence enables an icon-only button with a translated tooltip and accessible name. Skip and Pause/Resume share the left half of the session footer, and Home fills the right half; unsupported adapters/backends retain the existing layout. On narrow cards, the Pause/Resume label remains visible while its decorative icon is hidden.
+
+One press sends exactly one `skip_current_room` call with `entity_id`, through the session command lock. No direct MQTT command, extra Start, retry, local room advancement or inferred job completion is sent. The frontend cannot fully distinguish an externally started room job from a rectangle job using the currently exposed telemetry; the integration remains authoritative and its errors are displayed. Last-room and single-room skips are not blocked by the card.
 
 ## 7. Battery and map
 

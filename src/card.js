@@ -123,6 +123,15 @@ header,.station-rows{--hud-red:var(--error-color,#db4437);--hud-blue:var(--blue-
 :host([data-theme=modern]) .map-section{margin:0;padding:20px}
 :host([data-theme=modern]) .session-footer{margin:14px var(--dp-padding) 0;padding:12px 0 14px;border-top:1px solid var(--dp-line)}
 :host([data-theme=modern]) .session-actions button{min-height:38px;padding:6px 12px;border-radius:13px;border:1px solid color-mix(in srgb,var(--session-color) 45%,var(--dp-line));background:color-mix(in srgb,var(--session-color) 12%,var(--dp-modern-surface));color:var(--session-color)}
+.session-actions.with-skip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.session-secondary-actions{display:flex;gap:8px;min-width:0;container-type:inline-size}
+.session-secondary-actions .session-toggle{min-width:0}
+.session-actions .skip{flex:0 0 38px;min-width:38px;padding:6px;background:#1976d2;color:#fff;border-color:transparent}
+:host([data-theme=modern]) .session-actions .skip{--session-color:var(--info-color,#1976d2);padding:6px}
+@container(max-width:190px){
+  .session-actions.with-skip .session-secondary-actions .session-toggle{padding-inline:4px}
+  .session-secondary-actions .session-toggle ha-icon{display:none}
+}
 :host([data-theme=modern]) .session-actions .pause{--session-color:var(--warning-color,#c47700)}
 :host([data-theme=modern]) .session-actions .resume{--session-color:var(--success-color,#2e7d32)}
 :host([data-theme=modern]) .session-actions .home{--session-color:var(--error-color,#c62828)}
@@ -371,7 +380,7 @@ class DysonRegistryElement extends HTMLElement {
 class DysonCleaningPlannerCard extends DysonRegistryElement {
   constructor() {
     super(); this.selected = []; this.settingDraft = {}; this.planningDraft = {}; this.dirty = false; this.busy = false; this.expanded = new Set(); this.message = '';
-    this._headerFaultKey = ''; this._headerFaultDismissed = false;
+    this._headerFaultKey = ''; this._headerFaultDismissed = false; this._draftSubmitted = false;
     this.controlBusy = false; this.pendingStart = false; this.requestedPlan = null; this.zoneView = false;
     this._mapOutside = event => {
       if (this.mapMenuOpen && !event.composedPath().includes(this)) this.closeMapMenu();
@@ -511,14 +520,74 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.draftContext = this.adapter.roomContext(this._hass, this.config.entity, this.registry);
     this.selected = this.model.rooms.filter(r => !r.excluded && r.available && roomKey(r) && this.adapter.roomSelectionState(this._hass, r.entity, r) === 'on').map(roomKey);
     this.settingDraft = {}; this.planningDraft = {};
-    this.baseline = this.liveSignature(); this.dirty = false;
+    this.baseline = this.liveSignature(); this.dirty = false; this._draftSubmitted = false; this._submittedReadback = null;
     if (clearMessage) { this.message = ''; this.error = false; }
   }
   liveSignature() {
     return JSON.stringify([...this.model.rooms.map(r => [r.roomId, roomKey(r), this.adapter.roomSelectionState(this._hass, r.entity, r), Object.entries(r.settings ?? {}).map(([key, field]) => [key, field.entity, field.value])]),
       ...this.planningSettings().map(field => ['planning',field.key,field.value,field.options])]);
   }
+  captureSubmittedReadback(model, submitted) {
+    const context = this.adapter.roomContext(this._hass, this.config.entity, this.registry);
+    const previous = this._submittedReadback;
+    const same = previous?.entity === this.config.entity && previous.connection === this._hass.connection && previous.context === context;
+    const values = new Map(same ? previous.values : []);
+    const add = (entry, current) => {
+      const key = JSON.stringify([entry.kind, entry.id, entry.key, entry.field, entry.entity]);
+      if (current === entry.expected) values.delete(key);
+      else values.set(key, entry);
+    };
+    for (const room of model.rooms) {
+      const key = roomKey(room), id = String(room.roomId ?? '');
+      if (!key) continue;
+      add({kind:'selection', id, key, expected:submitted.selected.includes(key) ? 'on' : 'off'},
+        this.adapter.roomSelectionState(this._hass, room.entity, room));
+      for (const [field, expected] of Object.entries(submitted.settings[room.roomId] ?? {})) {
+        const setting = room.settings?.[field];
+        if (setting) add({kind:'field', id, key, field, entity:setting.entity, expected}, setting.value);
+      }
+    }
+    for (const field of this.planningSettings()) {
+      if (Object.hasOwn(submitted.planning, field.key)) {
+        add({kind:'planning', key:field.key, expected:submitted.planning[field.key]}, field.value);
+      }
+    }
+    return {entity:this.config.entity, connection:this._hass.connection, context, values};
+  }
+  reconcileSubmittedReadback() {
+    const pending = this._submittedReadback;
+    if (!pending) return;
+    if (pending.entity !== this.config.entity || pending.connection !== this._hass.connection
+      || pending.context !== this.adapter.roomContext(this._hass, this.config.entity, this.registry)) {
+      this._submittedReadback = null; return;
+    }
+    const current = JSON.parse(this.liveSignature());
+    let baseline;
+    try { baseline = JSON.parse(this.baseline); } catch { /* Preserve unknown comparison baselines. */ }
+    const locate = (records, entry) => {
+      if (!Array.isArray(records)) return;
+      const row = records.find(row => Array.isArray(row) && (entry.kind === 'planning'
+        ? row[0] === 'planning' && row[1] === entry.key
+        : String(row[0] ?? '') === entry.id && row[1] === entry.key));
+      return entry.kind === 'field' ? row?.[3]?.find(field => field[0] === entry.field && field[1] === entry.entity) : row;
+    };
+    let changed = false;
+    for (const [key, entry] of pending.values) {
+      const reported = locate(current, entry);
+      if (!reported) { pending.values.delete(key); continue; }
+      if (reported[2] !== entry.expected) continue;
+      // Advance only values from our own submission, never the new local draft.
+      const before = locate(baseline, entry);
+      if (before && before[2] !== entry.expected) { before[2] = entry.expected; changed = true; }
+      pending.values.delete(key);
+    }
+    if (changed) this.baseline = JSON.stringify(baseline);
+    if (!pending.values.size) this._submittedReadback = null;
+  }
   updateDirty() {
+    // A new edit starts from the latest readback of the previously submitted job.
+    if (this._draftSubmitted) this.baseline = this.liveSignature();
+    this._draftSubmitted = false;
     const live = this.model.rooms.filter(r => !r.excluded && r.available && roomKey(r) && this.adapter.roomSelectionState(this._hass, r.entity, r) === 'on').map(roomKey);
     this.dirty = Object.keys(this.settingDraft).length > 0 || Object.keys(this.planningDraft ?? {}).length > 0 || JSON.stringify(this.selected) !== JSON.stringify(live);
   }
@@ -549,6 +618,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     }
     if (this.model.rooms.length) this.lastRooms = this.model.rooms;
     else if (!this.adapter.hasRoomList(this._hass, this.config.entity)) this.model.rooms = (this.lastRooms ?? []).map(r => ({ ...r, available: false }));
+    this.reconcileSubmittedReadback();
     if ((!this.initialized || !this.dirty) && !this.view.active && !this.busy && this.model.rooms.length) {
       this.resetDraft(false); this.initialized = true;
     }
@@ -677,6 +747,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const model = this.getModel();
       const planning = this.getRoomPlanningState(model);
       if (!planning.supportsStart || !planning.canStart) throw new UiError(planning.notice || model.startBlockReason || this.adapter.startBlockReason(this._hass, config.entity, this.registry) || 'This action is not available for the current robot state.');
+      const submitted = {selected:[...this.selected], settings:structuredClone(this.settingDraft), planning:structuredClone(this.planningDraft ?? {})};
       // Keep this request visible while the integration call is pending; the
       // robot can report an active session before callService resolves.
       this.requestedPlan = { rooms: this.selected.map(entity => {
@@ -684,8 +755,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
         return { entity_id: room?.entity, room_id: room?.roomId, name: room?.name ?? entity };
       }) };
       this.message = this.adapter.roomStartMessage ?? 'Start clean'; this.render();
-      const plan = await this.adapter.sendRoomDraft({ hass: this._hass, model, config, selected: [...this.selected], draft: this.settingDraft,
-        planningDraft:structuredClone(this.planningDraft ?? {}), start: true, context, registry:this.registry,
+      const plan = await this.adapter.sendRoomDraft({ hass: this._hass, model, config, selected: submitted.selected, draft: submitted.settings,
+        planningDraft:submitted.planning, start: true, context, registry:this.registry,
         getCurrent:() => ({ hass:this._hass, registry:this.registry, config:this.config,
           active:this.isConnected && !this._previewDialog && (this._detachRevision ?? 0) === detachRevision }) });
       if (this.config !== config || !this.isConnected) return;
@@ -696,6 +767,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
         this.requestedPlan = null; this.sessionObserved = false;
         return;
       }
+      this._submittedReadback = this.captureSubmittedReadback(model, submitted);
       this.settingDraft = {}; this.planningDraft = {};
       this.requestedPlan = plan;
       this.sessionObserved = this.adapter.cleaningView(this._hass, config.entity, false, this.registry).live;
@@ -712,7 +784,10 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       }
       this.message = '';
       this.dirty = true;
+      // Retain the submitted room order without warning about its own readback.
+      this._draftSubmitted = true;
       this.baseline = this.liveSignature();
+      this.reconcileSubmittedReadback();
     } catch (error) {
       if (!this.adapter.cleaningView(this._hass, config.entity, false, this.registry).active) this.requestedPlan = null;
       this.error = true;
@@ -1121,9 +1196,14 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
   renderSession(view) {
     const h = escapeHtml;
+    const skipSupported = !!this.adapter.supportsRoomSkip?.(this._hass, this.config.entity, this.registry);
+    const toggleHtml = '<button class="session-toggle" data-control="pause" data-focus="session-toggle"><ha-icon></ha-icon><span></span></button>';
+    const secondaryControls = skipSupported
+      ? `<div class="session-secondary-actions"><button class="skip" data-control="skip_current_room" data-focus="skip-current-room" title="${this.ht('Skip current room')}" aria-label="${this.ht('Skip current room')}"><ha-icon icon="mdi:skip-next" aria-hidden="true"></ha-icon></button>${toggleHtml}</div>`
+      : toggleHtml;
     // Keep the map element mounted across status and message updates so polling,
     // the last good image and in-flight requests are independent of card renders.
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul></section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions"><button class="session-toggle" data-control="pause" data-focus="session-toggle"><ha-icon></ha-icon><span></span></button><button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul></section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions ${skipSupported ? 'with-skip' : ''}">${secondaryControls}<button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
     const root = this.shadowRoot;
     this.updateBattery();
     this.updateConsumables();
@@ -1148,7 +1228,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     for (const button of root.querySelectorAll('[data-control]')) {
       const supported = this.canControl(button.dataset.control);
       button.disabled = !!this._previewDialog || this.busy || this.controlBusy || !supported;
-      button.title = supported ? '' : this.t('This action is not available in the current robot state.');
+      button.title = supported ? button.dataset.control === 'skip_current_room' ? this.t('Skip current room') : ''
+        : this.t('This action is not available in the current robot state.');
     }
     root.querySelector('dyson-planner-map')?.setOptions(this._hass, this.model.cameraEntity, this.mapRotation, view.live, this.language, this.adapter);
   }
@@ -1251,7 +1332,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.schedulesView = false;
     const h = escapeHtml, model = this.model;
     const rooms = model.rooms.filter(r => !r.excluded);
-    const external = this.dirty && !this.busy && this.baseline !== this.liveSignature();
+    const external = this.dirty && !this._draftSubmitted && !this.busy && this.baseline !== this.liveSignature();
     const planning = this.getRoomPlanningState();
     const hasChanges = Object.keys(this.settingDraft).length > 0;
     const modern = this.config.theme === 'modern';

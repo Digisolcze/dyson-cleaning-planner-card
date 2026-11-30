@@ -227,6 +227,7 @@ export const de = {
   "Refreshes about every 5 seconds": "Aktualisierung etwa alle 5 Sekunden",
   "Drying time remaining": "Verbleibende Trocknungszeit",
   "Cancel drying": "Trocknung abbrechen",
+  "Skip current room": "Aktuellen Raum überspringen",
   "Remaining time: unavailable": "Restzeit: nicht verfügbar",
   "Remaining time: {time} (hh:mm)": "Restzeit: {time} (hh:mm)",
   "Drying cancellation requires a connected robot and the integration cancel_drying action.": "Zum Abbrechen der Trocknung werden ein verbundener Roboter und die Integrationsaktion cancel_drying benötigt.",
