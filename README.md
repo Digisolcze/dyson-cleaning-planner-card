@@ -223,6 +223,8 @@ The **experimental hass-dyson adapter**, tested against v0.40.0-beta.6, supports
 
 The card switches to a cleaning view with robot status, an optional live map, and room badges when known. A zone started from this card shows its dimensions instead. Use **Pause**, **Resume**, or **Home** as available.
 
+When the Spot+Scrub integration exposes `skip_current_room`, a blue **Skip current room** icon appears to the left of Pause/Resume. Those controls share the left half of the action row; Home occupies the right half. The icon has a translated tooltip and accessible name, with no visible text. Skip is enabled while cleaning or paused, with no dock cycle active. The integration validates that the active job is a room clean; its rejection is displayed without retrying. Skipping the last or only room remains available. Older integrations and other adapters retain the two-button layout.
+
 Status below the header shows cleaning and dock activity, including dust-bin emptying, mop washing and drying. Drying includes the remaining time, a progress bar and a cancel button when available. In Modern, this area stays in place without changing the card height and shows **Docked** when idle at the station.
 
 Modern displays temporary notices and robot errors over the header. Dismissed errors remain accessible through the warning on the robot icon. New cleaning starts follow the integration's readiness checks, including during drying or when a reported error no longer blocks a start.

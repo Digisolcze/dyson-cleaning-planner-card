@@ -26,6 +26,9 @@ or reloading the page.
 
 Room Save/Start, schedule creation/edit/toggle/delete, Zone starts and supported
 session/dock controls update the demo backend and publish simulated readback.
+Spot+Scrub Skip advances the submitted room list and finishes the last room;
+rectangle jobs reject it. This deterministic simulation does not reproduce the
+observed MyDyson hallway restart.
 Schedules are stored and displayed, but are not automatically executed when
 their time arrives. Returning remains visible until another situation is chosen.
 

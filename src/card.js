@@ -123,6 +123,15 @@ header,.station-rows{--hud-red:var(--error-color,#db4437);--hud-blue:var(--blue-
 :host([data-theme=modern]) .map-section{margin:0;padding:20px}
 :host([data-theme=modern]) .session-footer{margin:14px var(--dp-padding) 0;padding:12px 0 14px;border-top:1px solid var(--dp-line)}
 :host([data-theme=modern]) .session-actions button{min-height:38px;padding:6px 12px;border-radius:13px;border:1px solid color-mix(in srgb,var(--session-color) 45%,var(--dp-line));background:color-mix(in srgb,var(--session-color) 12%,var(--dp-modern-surface));color:var(--session-color)}
+.session-actions.with-skip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.session-secondary-actions{display:flex;gap:8px;min-width:0;container-type:inline-size}
+.session-secondary-actions .session-toggle{min-width:0}
+.session-actions .skip{flex:0 0 38px;min-width:38px;padding:6px;background:#1976d2;color:#fff;border-color:transparent}
+:host([data-theme=modern]) .session-actions .skip{--session-color:var(--info-color,#1976d2);padding:6px}
+@container(max-width:190px){
+  .session-actions.with-skip .session-secondary-actions .session-toggle{padding-inline:4px}
+  .session-secondary-actions .session-toggle ha-icon{display:none}
+}
 :host([data-theme=modern]) .session-actions .pause{--session-color:var(--warning-color,#c47700)}
 :host([data-theme=modern]) .session-actions .resume{--session-color:var(--success-color,#2e7d32)}
 :host([data-theme=modern]) .session-actions .home{--session-color:var(--error-color,#c62828)}
@@ -371,7 +380,7 @@ class DysonRegistryElement extends HTMLElement {
 class DysonCleaningPlannerCard extends DysonRegistryElement {
   constructor() {
     super(); this.selected = []; this.settingDraft = {}; this.planningDraft = {}; this.dirty = false; this.busy = false; this.expanded = new Set(); this.message = '';
-    this._headerFaultKey = ''; this._headerFaultDismissed = false;
+    this._headerFaultKey = ''; this._headerFaultDismissed = false; this._draftSubmitted = false;
     this.controlBusy = false; this.pendingStart = false; this.requestedPlan = null; this.zoneView = false;
     this._mapOutside = event => {
       if (this.mapMenuOpen && !event.composedPath().includes(this)) this.closeMapMenu();
@@ -511,7 +520,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.draftContext = this.adapter.roomContext(this._hass, this.config.entity, this.registry);
     this.selected = this.model.rooms.filter(r => !r.excluded && r.available && roomKey(r) && this.adapter.roomSelectionState(this._hass, r.entity, r) === 'on').map(roomKey);
     this.settingDraft = {}; this.planningDraft = {};
-    this.baseline = this.liveSignature(); this.dirty = false;
+    this.baseline = this.liveSignature(); this.dirty = false; this._draftSubmitted = false;
     if (clearMessage) { this.message = ''; this.error = false; }
   }
   liveSignature() {
@@ -519,6 +528,9 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       ...this.planningSettings().map(field => ['planning',field.key,field.value,field.options])]);
   }
   updateDirty() {
+    // A new edit starts from the latest readback of the previously submitted job.
+    if (this._draftSubmitted) this.baseline = this.liveSignature();
+    this._draftSubmitted = false;
     const live = this.model.rooms.filter(r => !r.excluded && r.available && roomKey(r) && this.adapter.roomSelectionState(this._hass, r.entity, r) === 'on').map(roomKey);
     this.dirty = Object.keys(this.settingDraft).length > 0 || Object.keys(this.planningDraft ?? {}).length > 0 || JSON.stringify(this.selected) !== JSON.stringify(live);
   }
@@ -712,6 +724,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       }
       this.message = '';
       this.dirty = true;
+      // Retain the submitted room order without warning about its own readback.
+      this._draftSubmitted = true;
       this.baseline = this.liveSignature();
     } catch (error) {
       if (!this.adapter.cleaningView(this._hass, config.entity, false, this.registry).active) this.requestedPlan = null;
@@ -1121,9 +1135,14 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
   renderSession(view) {
     const h = escapeHtml;
+    const skipSupported = !!this.adapter.supportsRoomSkip?.(this._hass, this.config.entity, this.registry);
+    const toggleHtml = '<button class="session-toggle" data-control="pause" data-focus="session-toggle"><ha-icon></ha-icon><span></span></button>';
+    const secondaryControls = skipSupported
+      ? `<div class="session-secondary-actions"><button class="skip" data-control="skip_current_room" data-focus="skip-current-room" title="${this.ht('Skip current room')}" aria-label="${this.ht('Skip current room')}"><ha-icon icon="mdi:skip-next" aria-hidden="true"></ha-icon></button>${toggleHtml}</div>`
+      : toggleHtml;
     // Keep the map element mounted across status and message updates so polling,
     // the last good image and in-flight requests are independent of card renders.
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul></section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions"><button class="session-toggle" data-control="pause" data-focus="session-toggle"><ha-icon></ha-icon><span></span></button><button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul></section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions ${skipSupported ? 'with-skip' : ''}">${secondaryControls}<button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
     const root = this.shadowRoot;
     this.updateBattery();
     this.updateConsumables();
@@ -1148,7 +1167,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     for (const button of root.querySelectorAll('[data-control]')) {
       const supported = this.canControl(button.dataset.control);
       button.disabled = !!this._previewDialog || this.busy || this.controlBusy || !supported;
-      button.title = supported ? '' : this.t('This action is not available in the current robot state.');
+      button.title = supported ? button.dataset.control === 'skip_current_room' ? this.t('Skip current room') : ''
+        : this.t('This action is not available in the current robot state.');
     }
     root.querySelector('dyson-planner-map')?.setOptions(this._hass, this.model.cameraEntity, this.mapRotation, view.live, this.language, this.adapter);
   }
@@ -1251,7 +1271,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.schedulesView = false;
     const h = escapeHtml, model = this.model;
     const rooms = model.rooms.filter(r => !r.excluded);
-    const external = this.dirty && !this.busy && this.baseline !== this.liveSignature();
+    const external = this.dirty && !this._draftSubmitted && !this.busy && this.baseline !== this.liveSignature();
     const planning = this.getRoomPlanningState();
     const hasChanges = Object.keys(this.settingDraft).length > 0;
     const modern = this.config.theme === 'modern';

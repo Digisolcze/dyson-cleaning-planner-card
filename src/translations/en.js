@@ -227,6 +227,7 @@ export const en = {
   "Refreshes about every 5 seconds": "Refreshes about every 5 seconds",
   "Drying time remaining": "Drying time remaining",
   "Cancel drying": "Cancel drying",
+  "Skip current room": "Skip current room",
   "Remaining time: unavailable": "Remaining time: unavailable",
   "Remaining time: {time} (hh:mm)": "Remaining time: {time} (hh:mm)",
   "Drying cancellation requires a connected robot and the integration cancel_drying action.": "Drying cancellation requires a connected robot and the integration cancel_drying action.",

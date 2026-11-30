@@ -6,11 +6,11 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const server=previewServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try {
-  browser=await chromium.launch({headless:true});await mkdir('artifacts/preview',{recursive:true});
+  browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});await mkdir('artifacts/preview',{recursive:true});
   for(const width of [390,1100]) {
     const page=await browser.newPage({viewport:{width,height:1000},hasTouch:width===390}),errors=[];
     page.on('pageerror',error=>errors.push(error.message));page.setDefaultTimeout(8000);
-    await page.goto(`http://127.0.0.1:${server.address().port}${width===390?'/':'/preview/index.html'}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}${width===390?'/':'/preview/index.html'}`,{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.primary-controls')).display==='grid');
     const card=page.locator('#card');await card.locator('.room').first().waitFor();
     assert.equal(await card.locator('.room').count(),5);

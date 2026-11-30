@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Avoid an outside-settings warning after a submitted cleaning job when delayed Home Assistant readback changes room selections or settings. Preserve the submitted room order, and resume conflict warnings when the user edits a new draft; unsubmitted drafts remain protected across external cleaning sessions.
+
+- Add a blue icon-only Skip current room button when the Spot+Scrub backend exposes the action. Group Skip and Pause/Resume in the left half of the session footer, with Home in the right half. Preserve translated accessibility text, backend room-job validation, single-call dispatch and telemetry-driven status; keep the existing layout for other adapters and older backends.
+
 - Expand the interactive preview with adapter/situation selectors, map-scoped Spot+Scrub schedules and preferences, two calibrated sample maps, hass-dyson's passive map display and generic HA area/fan controls. Group appearance/layout options, retain the real card editor, add Reset demo and collapse the action log. All actions remain browser-local; the production card and version are unchanged.
 - Require **UNsync3D Dyson Spot+Scrub integration v2.3.0 or newer** in current setup documentation. Replace development-branch installation guidance with the merged upstream map/schedule interface; retain older feature-introduction and test records as historical context.
 - Expose each schedule's selected rooms, or its missing-room-selection notice, as the menu button's accessible description while retaining the action, time and weekdays in its accessible name.

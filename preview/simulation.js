@@ -24,7 +24,7 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
     : hassDyson&&map===hassMapB?{'10':f.fields['10']}:f.fields??{};
   const preferences=new Map(f.maps.map(map=>[map.map_id,Object.fromEntries(Object.entries(fieldsFor(map.map_id)).map(([id,fields])=>
     [id,Object.fromEntries(Object.entries(fields).map(([key,entity])=>[key,states[entity].state==='unavailable'?states[f.fields['10'][key]].state:states[entity].state]))]))]));
-  let offlineStates=null,lastCleaning='vacuuming';
+  let offlineStates=null,lastCleaning='vacuuming',roomJob=[],zoneJob=false;
   const cleaningMode=value=>['Mop','mop','mop_only'].includes(value)?'mopping':'vacuuming';
   const notify=()=>f.onChange();
 
@@ -36,7 +36,7 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
       states[id]={state:value,attributes:{}};
     }
     Object.assign(f.hass.services,{number:{set_value:{}},time:{set_value:{}}});
-    Object.assign(f.hass.services.dyson_spot_scrub,{cancel_drying:{},clean_zone:{},set_schedule:{},delete_schedule:{}});
+    Object.assign(f.hass.services.dyson_spot_scrub,{cancel_drying:{},skip_current_room:{},clean_zone:{},set_schedule:{},delete_schedule:{}});
     for(const [i,type] of ['brushBar','mopRoller','sideBrushes','robotFilter','dockFilter','cleaningSolution'].entries()) {
       const id=`sensor.demo_consumable_${i}`;
       f.registry.push({entity_id:id,unique_id:`DEMO_consumable_${i}`,platform:adapter,device_id:'demo-device',disabled_by:null});
@@ -107,6 +107,7 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
     if(!f.situations.includes(key)) throw new Error('Unsupported demo situation');
     if(offlineStates) {for(const [id,state] of Object.entries(offlineStates)) states[id]=state;offlineStates=null;}
     f.scenario=key;
+    if(['ready','returning'].includes(key)) {roomJob=[];zoneJob=false;}
     if(['vacuuming','mopping'].includes(key)) lastCleaning=key;
     const vacuum=states[f.entity],attrs=vacuum.attributes;
     const phase={washing:'WASHING_MOP',drying:'DRYING_MOP',emptying:'COLLECTING_DUST'}[key]??'IDLE';
@@ -145,11 +146,20 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
     } else if(['set_schedule','delete_schedule','set_robot_schedule','delete_robot_schedule'].includes(service)) f.writeSchedule(service,data);
     else if(service==='save_room_settings'||service==='start_rooms_with_settings') {
       for(const [id,settings] of Object.entries(data.room_settings??{})) for(const [key,value] of Object.entries(settings)) states[fieldsFor(f.currentMap)[id][key]].state=value;
-      if(service==='start_rooms_with_settings') f.setScenario(cleaningMode(states[fieldsFor(f.currentMap)[data.room_ids[0]].cleaning_mode].state));
+      if(service==='start_rooms_with_settings') {
+        roomJob=[...data.room_ids];zoneJob=false;
+        f.setScenario(cleaningMode(states[fieldsFor(f.currentMap)[roomJob[0]].cleaning_mode].state));
+      }
     } else if(service==='set_room_cleaning_modes') {
       for(const [id,settings] of Object.entries(data.room_modes)) for(const [key,value] of Object.entries(settings)) states[f.fields[id][key]].state=key==='wash_repetitions'?`${value}x`:value;
     } else if(service==='start_zone_clean') f.setScenario(cleaningMode(states[f.fields[data.zones[0]].cleaning_mode].state));
-    else if(service==='clean_zone') f.setScenario(cleaningMode(data.cleaning_mode));
+    else if(service==='clean_zone') {roomJob=[];zoneJob=true;f.setScenario(cleaningMode(data.clean_type));}
+    else if(service==='skip_current_room') {
+      if(!spot||zoneJob||!['vacuuming','mopping','paused'].includes(f.scenario)) throw new Error('The selected Dyson vacuum is not cleaning rooms');
+      roomJob.shift();
+      if(!roomJob.length) f.setScenario('ready');
+      else if(f.scenario!=='paused') f.setScenario(cleaningMode(states[fieldsFor(f.currentMap)[roomJob[0]].cleaning_mode].state));
+    }
     else if(service==='clean_area') f.setScenario('vacuuming');
     else if(service==='start') f.setScenario(lastCleaning);
     else if(service==='pause') f.setScenario('paused');

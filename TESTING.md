@@ -1,8 +1,8 @@
 # Testing v1.7.2
 
-## Current validation status - 29 November 2026
+## Current validation status - 30 November 2026
 
-Current card version is **1.7.2** on `fix/preview-v1.7.2`. Latest full card checks: **221 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.2** on `feat/skip-area`. Latest full card checks: **225 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,8 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Skip current room in the session footer | Four unit tests and the dedicated browser flow passed; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
+| Outside-settings notice after a submitted clean | Browser regression reproduces delayed own-job readback and verifies no false warning after Home or last-room Skip; fresh edits and unsubmitted drafts across external sessions retain conflict warnings |
 | Interactive preview with three adapter profiles | Seven backend/asset tests and mobile/desktop browser flows passed; sample PNGs and responsive light/dark layouts visually checked |
 | Schedule checkmark circles and card menu targets | Unit/browser checks passed; appearance and operation confirmed live on a laptop and iPhone 15 Pro Max |
 | Schedule menu accessible room descriptions | Chromium accessibility-tree checks passed; physical screen-reader testing not performed |
@@ -559,6 +561,14 @@ On the robot, start one room from this card and watch the badge through startup.
 ## Dashboard sizing
 
 Run `node tests/layout-browser.mjs` with Playwright available. In a real Sections dashboard, verify the 9-column minimum, automatic height, manual height with reachable controls, and restoring Auto height. Check the planner, active session and consumables overlay.
+
+## Room skip (unreleased, v1.7.2)
+
+Run `node tests/room-skip-browser.mjs` with Playwright and a browser installed; `BROWSER_CHANNEL=msedge` or `chrome` selects an installed browser. The checks cover all four languages, both themes, narrow cards inside desktop layouts, equal footer halves, icon-only accessible labels, one-call command locking, service errors and the older-backend layout. Unit checks in `tests/room-skip.test.mjs` additionally exercise connection/state/dock interlocks and simulated room/rectangle behavior. The existing Modern status browser regression also passed.
+
+In live Home Assistant, check one skip during a room clean, one while paused, and completion after skipping the last or only room. Confirm the integration rejects a rectangle job and that its error is displayed without a retry. The observed first-skip hallway restart also occurs in MyDyson; this frontend does not attempt to compensate for it with another command. The maintainer's first live check of the new control is satisfactory; full hardware coverage remains pending.
+
+`node tests/draft-feedback-browser.mjs` verifies that delayed HA readback of a submitted clean cannot cause an outside-settings warning after Home or last-room Skip. It also checks retained room order, a fresh comparison baseline on the next edit, genuine subsequent outside changes and an unsubmitted draft across an external session. This regression and the existing `header-notice-browser.mjs` checks passed; live acceptance of the feedback correction remains pending.
 
 ## Station settings (v0.4.0)
 

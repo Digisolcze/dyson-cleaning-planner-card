@@ -227,6 +227,7 @@ export const fr = {
   "Refreshes about every 5 seconds": "Actualisation toutes les 5 secondes environ",
   "Drying time remaining": "Temps de séchage restant",
   "Cancel drying": "Arrêter le séchage",
+  "Skip current room": "Passer la pièce en cours",
   "Remaining time: unavailable": "Temps restant : indisponible",
   "Remaining time: {time} (hh:mm)": "Temps restant : {time} (hh:mm)",
   "Drying cancellation requires a connected robot and the integration cancel_drying action.": "L’arrêt du séchage nécessite un robot connecté et l’action cancel_drying de l’intégration.",
