@@ -206,6 +206,8 @@ On a successful Start call the settings draft is cleared and the request is reta
 
 The submitted room order can remain selected for the next job without being treated as an unsubmitted draft conflict. Subsequent HA readback after that successful Start does not trigger the outside-settings notice. A new room/settings edit starts a fresh comparison baseline from current HA values; genuine unsubmitted drafts still warn about external changes, including across externally started cleaning sessions.
 
+Outstanding submitted selection flags, explicit room settings and global planning values remain tracked across that next edit, including after the pending-start timeout. A matching HA value advances only the corresponding comparison entry once, without rewriting HA state or the newer local draft. Unrelated changes still conflict. Tracking is scoped to the vacuum, connection, map context and setting entity identity, and is discarded with a draft reset or an obsolete context. This is frontend readback bookkeeping, not an independent acknowledgement from the robot.
+
 ## 5. Vacuum states, attributes and start readiness
 
 ### Main state

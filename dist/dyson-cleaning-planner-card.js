@@ -5012,12 +5012,69 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.draftContext = this.adapter.roomContext(this._hass, this.config.entity, this.registry);
     this.selected = this.model.rooms.filter(r => !r.excluded && r.available && roomKey(r) && this.adapter.roomSelectionState(this._hass, r.entity, r) === 'on').map(roomKey);
     this.settingDraft = {}; this.planningDraft = {};
-    this.baseline = this.liveSignature(); this.dirty = false; this._draftSubmitted = false;
+    this.baseline = this.liveSignature(); this.dirty = false; this._draftSubmitted = false; this._submittedReadback = null;
     if (clearMessage) { this.message = ''; this.error = false; }
   }
   liveSignature() {
     return JSON.stringify([...this.model.rooms.map(r => [r.roomId, roomKey(r), this.adapter.roomSelectionState(this._hass, r.entity, r), Object.entries(r.settings ?? {}).map(([key, field]) => [key, field.entity, field.value])]),
       ...this.planningSettings().map(field => ['planning',field.key,field.value,field.options])]);
+  }
+  captureSubmittedReadback(model, submitted) {
+    const context = this.adapter.roomContext(this._hass, this.config.entity, this.registry);
+    const previous = this._submittedReadback;
+    const same = previous?.entity === this.config.entity && previous.connection === this._hass.connection && previous.context === context;
+    const values = new Map(same ? previous.values : []);
+    const add = (entry, current) => {
+      const key = JSON.stringify([entry.kind, entry.id, entry.key, entry.field, entry.entity]);
+      if (current === entry.expected) values.delete(key);
+      else values.set(key, entry);
+    };
+    for (const room of model.rooms) {
+      const key = roomKey(room), id = String(room.roomId ?? '');
+      if (!key) continue;
+      add({kind:'selection', id, key, expected:submitted.selected.includes(key) ? 'on' : 'off'},
+        this.adapter.roomSelectionState(this._hass, room.entity, room));
+      for (const [field, expected] of Object.entries(submitted.settings[room.roomId] ?? {})) {
+        const setting = room.settings?.[field];
+        if (setting) add({kind:'field', id, key, field, entity:setting.entity, expected}, setting.value);
+      }
+    }
+    for (const field of this.planningSettings()) {
+      if (Object.hasOwn(submitted.planning, field.key)) {
+        add({kind:'planning', key:field.key, expected:submitted.planning[field.key]}, field.value);
+      }
+    }
+    return {entity:this.config.entity, connection:this._hass.connection, context, values};
+  }
+  reconcileSubmittedReadback() {
+    const pending = this._submittedReadback;
+    if (!pending) return;
+    if (pending.entity !== this.config.entity || pending.connection !== this._hass.connection
+      || pending.context !== this.adapter.roomContext(this._hass, this.config.entity, this.registry)) {
+      this._submittedReadback = null; return;
+    }
+    const current = JSON.parse(this.liveSignature());
+    let baseline;
+    try { baseline = JSON.parse(this.baseline); } catch { /* Preserve unknown comparison baselines. */ }
+    const locate = (records, entry) => {
+      if (!Array.isArray(records)) return;
+      const row = records.find(row => Array.isArray(row) && (entry.kind === 'planning'
+        ? row[0] === 'planning' && row[1] === entry.key
+        : String(row[0] ?? '') === entry.id && row[1] === entry.key));
+      return entry.kind === 'field' ? row?.[3]?.find(field => field[0] === entry.field && field[1] === entry.entity) : row;
+    };
+    let changed = false;
+    for (const [key, entry] of pending.values) {
+      const reported = locate(current, entry);
+      if (!reported) { pending.values.delete(key); continue; }
+      if (reported[2] !== entry.expected) continue;
+      // Advance only values from our own submission, never the new local draft.
+      const before = locate(baseline, entry);
+      if (before && before[2] !== entry.expected) { before[2] = entry.expected; changed = true; }
+      pending.values.delete(key);
+    }
+    if (changed) this.baseline = JSON.stringify(baseline);
+    if (!pending.values.size) this._submittedReadback = null;
   }
   updateDirty() {
     // A new edit starts from the latest readback of the previously submitted job.
@@ -5053,6 +5110,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     }
     if (this.model.rooms.length) this.lastRooms = this.model.rooms;
     else if (!this.adapter.hasRoomList(this._hass, this.config.entity)) this.model.rooms = (this.lastRooms ?? []).map(r => ({ ...r, available: false }));
+    this.reconcileSubmittedReadback();
     if ((!this.initialized || !this.dirty) && !this.view.active && !this.busy && this.model.rooms.length) {
       this.resetDraft(false); this.initialized = true;
     }
@@ -5181,6 +5239,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const model = this.getModel();
       const planning = this.getRoomPlanningState(model);
       if (!planning.supportsStart || !planning.canStart) throw new UiError(planning.notice || model.startBlockReason || this.adapter.startBlockReason(this._hass, config.entity, this.registry) || 'This action is not available for the current robot state.');
+      const submitted = {selected:[...this.selected], settings:structuredClone(this.settingDraft), planning:structuredClone(this.planningDraft ?? {})};
       // Keep this request visible while the integration call is pending; the
       // robot can report an active session before callService resolves.
       this.requestedPlan = { rooms: this.selected.map(entity => {
@@ -5188,8 +5247,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
         return { entity_id: room?.entity, room_id: room?.roomId, name: room?.name ?? entity };
       }) };
       this.message = this.adapter.roomStartMessage ?? 'Start clean'; this.render();
-      const plan = await this.adapter.sendRoomDraft({ hass: this._hass, model, config, selected: [...this.selected], draft: this.settingDraft,
-        planningDraft:structuredClone(this.planningDraft ?? {}), start: true, context, registry:this.registry,
+      const plan = await this.adapter.sendRoomDraft({ hass: this._hass, model, config, selected: submitted.selected, draft: submitted.settings,
+        planningDraft:submitted.planning, start: true, context, registry:this.registry,
         getCurrent:() => ({ hass:this._hass, registry:this.registry, config:this.config,
           active:this.isConnected && !this._previewDialog && (this._detachRevision ?? 0) === detachRevision }) });
       if (this.config !== config || !this.isConnected) return;
@@ -5200,6 +5259,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
         this.requestedPlan = null; this.sessionObserved = false;
         return;
       }
+      this._submittedReadback = this.captureSubmittedReadback(model, submitted);
       this.settingDraft = {}; this.planningDraft = {};
       this.requestedPlan = plan;
       this.sessionObserved = this.adapter.cleaningView(this._hass, config.entity, false, this.registry).live;
@@ -5219,6 +5279,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       // Retain the submitted room order without warning about its own readback.
       this._draftSubmitted = true;
       this.baseline = this.liveSignature();
+      this.reconcileSubmittedReadback();
     } catch (error) {
       if (!this.adapter.cleaningView(this._hass, config.entity, false, this.registry).active) this.requestedPlan = null;
       this.error = true;

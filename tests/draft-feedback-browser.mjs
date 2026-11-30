@@ -66,8 +66,36 @@ try {
   });
   assert.equal(await notice.isVisible(), true, 'an external session cannot consume an unsubmitted draft');
   assert.deepEqual(await page.evaluate(() => demo.card.settingDraft), await page.evaluate(() => externalSessionDraft));
+
+  // A second edit can precede the first submission's HA readback.
+  await page.evaluate(() => { window.previousDemo = demo; });
+  await page.locator('#reset-demo').click();
+  await page.waitForFunction(() => demo !== previousDemo && demo.card._registryLoaded);
+  await page.evaluate(async () => {
+    demo.card.selected = [demo.ids[0]];
+    demo.card.onChange({ target: { dataset: { setting: 'cleaning_strategy', roomId: '10' }, value: 'Boost', type: 'select-one', blur() {} } });
+    demo.hass.callService = async (domain, service, data) => { demo.calls.push({ domain, service, data }); };
+    demo.card.hass = { ...demo.hass };
+    const originalTimer = window.setTimeout;
+    window.setTimeout = (callback, delay, ...args) => originalTimer(callback, delay === 30000 ? 1 : delay, ...args);
+    try { await demo.card.start(); } finally { window.setTimeout = originalTimer; }
+  });
+  await page.waitForFunction(() => !demo.card.pendingStart);
+  await page.evaluate(() => {
+    demo.card.onChange({ target: { dataset: { setting: 'water_level', roomId: '10' }, value: 'High', type: 'select-one', blur() {} } });
+    demo.hass.states[demo.fields['10'].cleaning_strategy].state = 'Boost';
+    demo.hass.states[demo.ids[0]].state = 'on';
+    demo.card.hass = { ...demo.hass };
+  });
+  assert.equal(await notice.isVisible(), false, 'late submitted values are not outside edits of the new draft');
+  assert.deepEqual(await page.evaluate(() => demo.card.settingDraft), { '10': { water_level: 'High' } });
+  await page.evaluate(() => {
+    demo.hass.states[demo.fields['10'].mop_repetitions].state = 'Two Passes';
+    demo.card.hass = { ...demo.hass };
+  });
+  assert.equal(await notice.isVisible(), true, 'unrelated late changes still warn');
   assert.deepEqual(errors, []);
-  console.log('Draft feedback passed: delayed own-job readback after Home/Skip, retained order, fresh edit baselines and protected external-session drafts.');
+  console.log('Draft feedback passed: Home/Skip readback, retained order, late submitted values after timeout/new edits, and genuine external changes.');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

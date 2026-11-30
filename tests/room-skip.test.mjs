@@ -69,3 +69,24 @@ test('preview skip advances a room job, finishes its last room and rejects recta
   await assert.rejects(control(), /not cleaning rooms/);
   assert.equal(f.hass.states[f.entity].state, 'cleaning');
 });
+
+test('preview skip rejects a non-room area job without ending it', async () => {
+  const f = createDemoProfile('dyson_spot_scrub', { latency: 0 });
+  await f.hass.callService('vacuum', 'clean_area', { entity_id: f.entity, cleaning_area_id: ['kitchen'] });
+  await assert.rejects(f.hass.callService('dyson_spot_scrub', 'skip_current_room', { entity_id: f.entity }), /not cleaning rooms/);
+  assert.equal(f.hass.states[f.entity].state, 'cleaning');
+});
+
+test('preview paused skip resumes the next room in its own cleaning mode', async () => {
+  const f = createDemoProfile('dyson_spot_scrub', { latency: 0 });
+  await f.hass.callService('dyson_spot_scrub', 'start_rooms_with_settings', {
+    entity_id: f.entity, room_ids: ['10', '11'], room_settings: { '10': { cleaning_mode: 'Vacuum' }, '11': { cleaning_mode: 'Mop' } }
+  });
+  await spotScrubAdapter.controlCleaning(f.hass, f.entity, 'pause');
+  await spotScrubAdapter.controlCleaning(f.hass, f.entity, 'skip_current_room');
+  assert.equal(f.hass.states[f.entity].state, 'paused');
+  await spotScrubAdapter.controlCleaning(f.hass, f.entity, 'start');
+  assert.equal(f.scenario, 'mopping');
+  await spotScrubAdapter.controlCleaning(f.hass, f.entity, 'skip_current_room');
+  assert.equal(f.hass.states[f.entity].state, 'docked');
+});
