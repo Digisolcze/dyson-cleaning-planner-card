@@ -2,16 +2,19 @@
 
 ## Unreleased
 
+- Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
+- Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
+
+## v1.7.3
+
 - Avoid an outside-settings warning after a submitted cleaning job when delayed Home Assistant readback changes room selections or settings. Preserve the submitted room order, and resume conflict warnings when the user edits a new draft; unsubmitted drafts remain protected across external cleaning sessions.
 
 - Add a blue icon-only Skip current room button when the Spot+Scrub backend exposes the action. Group Skip and Pause/Resume in the left half of the session footer, with Home in the right half. Preserve translated accessibility text, backend room-job validation, single-call dispatch and telemetry-driven status; keep the existing layout for other adapters and older backends.
 
-- Expand the interactive preview with adapter/situation selectors, map-scoped Spot+Scrub schedules and preferences, two calibrated sample maps, hass-dyson's passive map display and generic HA area/fan controls. Group appearance/layout options, retain the real card editor, add Reset demo and collapse the action log. All actions remain browser-local; the production card and version are unchanged.
+- Expand the interactive preview with adapter/situation selectors, map-scoped Spot+Scrub schedules and preferences, two calibrated sample maps, hass-dyson's passive map display and generic HA area/fan controls. Group appearance/layout options, retain the real card editor, add Reset demo and collapse the action log. All demo actions remain browser-local.
 - Require **UNsync3D Dyson Spot+Scrub integration v2.3.0 or newer** in current setup documentation. Replace development-branch installation guidance with the merged upstream map/schedule interface; retain older feature-introduction and test records as historical context.
 - Expose each schedule's selected rooms, or its missing-room-selection notice, as the menu button's accessible description while retaining the action, time and weekdays in its accessible name.
 - Replace schedule switches with vertically centered room-style checkmark circles and full-height selection targets. Open the existing Edit/Delete menu from the remaining card area, with the three-dot icon at the far right, and show pending confirmation inside the circle.
-- Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
-- Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
 
 ## v1.7.2
 

@@ -1,4 +1,4 @@
-/* Dyson Cleaning Planner Card v1.7.2 | MIT */
+/* Dyson Cleaning Planner Card v1.7.3 | MIT */
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 const en = {
   "Keep saved setting": "Keep saved setting",

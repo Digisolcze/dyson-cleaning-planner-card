@@ -1,8 +1,8 @@
-# Testing v1.7.2
+# Testing v1.7.3
 
 ## Current validation status - 30 November 2026
 
-Current card version is **1.7.2** on `feat/skip-area`. Latest full card checks: **225 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.7.3** on `feat/skip-area`. Latest full card checks: **225 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -562,7 +562,7 @@ On the robot, start one room from this card and watch the badge through startup.
 
 Run `node tests/layout-browser.mjs` with Playwright available. In a real Sections dashboard, verify the 9-column minimum, automatic height, manual height with reachable controls, and restoring Auto height. Check the planner, active session and consumables overlay.
 
-## Room skip (unreleased, v1.7.2)
+## Room skip (v1.7.3)
 
 Run `node tests/room-skip-browser.mjs` with Playwright and a browser installed; `BROWSER_CHANNEL=msedge` or `chrome` selects an installed browser. The checks cover all four languages, both themes, narrow cards inside desktop layouts, equal footer halves, icon-only accessible labels, one-call command locking, service errors and the older-backend layout. Unit checks in `tests/room-skip.test.mjs` additionally exercise connection/state/dock interlocks and simulated room/rectangle behavior. The existing Modern status browser regression also passed.
 
