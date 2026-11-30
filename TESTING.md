@@ -10,7 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance; live editor/picker acceptance pending |
+| Standard/custom room colours and neutral selection circles | Twelve colour unit cases and the dedicated browser suite passed, including all three adapters, saved preferences, reset, map scope and schedule matching. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed multiple workflows with all three adapters, restoration of Standard colours, retention of custom colours and corresponding schedule behaviour |
 | Skip current room in the session footer | Six unit tests and the dedicated browser flow passed, including non-room job rejection and paused Skip/Resume modes in the simulation; icon-only translations and equal-width groups checked in Modern/Classic at 300–900px. Initial maintainer live acceptance is positive; full hardware coverage remains pending |
 | Outside-settings notice after a submitted clean | Five readback unit cases and browser regression passed, including submitted values arriving after the start timeout and a newer local edit; unrelated changes and unsubmitted drafts across external sessions retain conflict warnings |
 | Interactive preview with three adapter profiles | Seven backend/asset tests and mobile/desktop browser flows passed; sample PNGs and responsive light/dark layouts visually checked |
@@ -59,9 +59,14 @@ The existing `editor-session-preview-browser`, `schedule-editor-browser` and
 `schedules-layout-browser` checks also passed. Screenshots of the narrow editor,
 neutral room circles and schedule dots were visually reviewed. These checks use
 local simulated HA; they dispatch colour-input change events and do not verify a
-real native OS colour-picker dialog. Live HA and native picker acceptance remain
-pending. The maintainer's installed step-1 build retained its normal appearance;
-that observation precedes these new visual controls.
+real native OS colour-picker dialog.
+
+Subsequent maintainer acceptance: tested multiple workflows with **Spot+Scrub,
+hass-dyson and HA room cleaning**. Switching back to Standard restored the
+standard colours; returning to Custom restored the edited colours. The schedule
+interface behaved accordingly with all three adapters. The report does not
+identify individual browsers, devices or a native picker platform. The
+maintainer's earlier installed step-1 build retained its normal appearance.
 
 ## Room colour configuration foundation - 30 November 2026
 

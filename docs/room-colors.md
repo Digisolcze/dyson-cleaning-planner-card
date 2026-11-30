@@ -83,5 +83,10 @@ regressions, rebuild the bundle and run its registration/discovery smoke check.
 mode switching, reorder/exclusion, robot-map isolation, planner/schedule use and
 neutral circle centres with black/white custom colours. All three adapters are
 covered in Modern/Classic at 320/900px in light/dark appearance. The test dispatches
-colour-input change events; a real OS/browser colour-picker dialog and live HA
-acceptance still need maintainer verification.
+colour-input change events rather than operating a native OS colour-picker dialog.
+
+The maintainer subsequently confirmed multiple workflows with all three adapters:
+switching to Standard restored the original palette, returning to Custom retained
+the edited colours, and schedule presentation behaved accordingly. The report did
+not specify individual browsers, devices or the native picker platform. See
+[the test record](../TESTING.md#standardcustom-room-colours-in-the-editor-and-card---30-november-2026).
