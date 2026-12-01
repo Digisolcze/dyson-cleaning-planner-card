@@ -13,7 +13,7 @@ if(!customElements.get('ha-icon')) customElements.define('ha-icon',class extends
   attributeChangedCallback(name,before,after) { if(this.shadowRoot&&before!==after)this.render(); }
   render() {
     const zoneGlyphs={
-      'mdi:code-tags':'<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18" stroke-linecap="round" stroke-linejoin="round"/>',
+      'mdi:xml':'<path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 3l-4 18" stroke-linecap="round" stroke-linejoin="round"/>',
       'mdi:chevron-left':'<path d="m15 5-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/>',
       'mdi:content-copy':'<rect x="8" y="7" width="12" height="14" rx="2"/><path d="M16 3H5a2 2 0 0 0-2 2v12" stroke-linecap="round"/>',
       'mdi:check':'<path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/>',

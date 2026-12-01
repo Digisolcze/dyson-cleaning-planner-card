@@ -1,8 +1,8 @@
-# Testing v1.8.0
+# Testing v1.8.1
 
 ## Current validation status - 1 December 2026
 
-Current card version is **1.8.0** on `feat/zone-yaml`. Latest full card checks: **257 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.8.1** on `feat/zone-yaml`. Latest full card checks: **257 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -40,6 +40,18 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## v1.8.1 release preparation - 1 December 2026
+
+Package/lock metadata, README/banner query, current guide headers and the
+generated bundle identify **v1.8.1**. The changelog assigns zone automation YAML
+export and its `</>` icon correction to this release; the unbundled Dreame
+experiment remains under Unreleased. The card has no separate UI version badge.
+Earlier validation entries retain the versions used for their original runs.
+
+Validation: `npm run check` passed **257 unit tests**, rebuilt **v1.8.1** and
+passed the standalone bundle smoke check. Version assignment is prepared locally.
+Browser and maintainer evidence for the feature is recorded below.
 
 ## Zone automation YAML export - 1 December 2026
 
