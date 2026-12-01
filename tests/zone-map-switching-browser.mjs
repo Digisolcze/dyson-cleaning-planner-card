@@ -6,7 +6,7 @@ import {previewServer} from '../scripts/preview.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const server=previewServer();
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});
 try {
   for(const style of ['menu','chips']) for(const theme of ['modern','classic']) for(const width of [375,900]) {
     const page=await browser.newPage({viewport:{width,height:1100}}),errors=[];
@@ -118,6 +118,9 @@ try {
     assert.equal(await zone.locator('[data-do="start"]').isEnabled(),true);
     // Each session image uses the same effective map-specific angle as zones.
     for(const [id,rotation] of [[a,90],[b,0]]) {
+      await zone.locator('[data-do="settings"]').click();
+      await zone.locator('[data-do="export-yaml"]').click();
+      assert.match(await zone.locator('.yaml-code').inputValue(),/action: dyson_spot_scrub.clean_zone/);
       imageMap=id;
       await page.evaluate(id=>{
         const f=zoneDemo;f.applyMap(id);f.hass.states[f.camera].attributes.map_calibration=f.calibrations[id];
@@ -129,6 +132,13 @@ try {
       assert.match(await liveMap.locator('img').getAttribute('style'),new RegExp(`rotate\\(${rotation}deg\\)`));
       await page.evaluate(()=>{zoneDemo.hass.states[zoneDemo.entity].state='idle';zoneDemo.card.hass={...zoneDemo.hass};});
       await zone.locator('.area').waitFor({state:'visible'});
+      assert.equal(await zone.locator('.settings-overlay').isHidden(),true,'a map/session transition closes the exported snapshot');
+      assert.equal(await zone.locator('.yaml-code').inputValue(),'');
+      await page.waitForFunction(()=>!!zoneDemo.card.shadowRoot.querySelector('dyson-planner-zone').exportReady());
+      await zone.locator('[data-do="settings"]').click();
+      await zone.locator('[data-do="export-yaml"]').click();
+      assert.match(await zone.locator('.yaml-code').inputValue(),new RegExp(`map_id: "${id}"`),'new exports use the confirmed map');
+      await zone.locator('[data-do="close-settings"]').click();
     }
     assert.deepEqual(errors,[]);await page.close();
   }

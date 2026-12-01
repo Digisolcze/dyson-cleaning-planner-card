@@ -1,8 +1,8 @@
-# Testing v1.8.0
+# Testing v1.8.1
 
-## Current validation status - 30 November 2026
+## Current validation status - 1 December 2026
 
-Current card version is **1.8.0** on `feat/room-colors`. Latest full card checks: **256 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.8.1** on `feat/zone-yaml`. Latest full card checks: **257 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Zone automation YAML export | One additional unit case checks exact start/export data across all modes, repetitions and rotations. Browser checks cover Modern/Classic at 320/375/900px, four languages, clipboard success/fallback/failure, retained drafts, keyboard access, readiness independence and map/session invalidation. Screenshots visually reviewed; live HA acceptance pending |
 | v1.8.0 preview integration colour controls | Backend regression and public-page browser checks passed for live path colours, retained planner/schedule drafts, reset, offline/map persistence and adapter gating at mobile/desktop widths in light/dark appearance. Prepared locally; publication is separate |
 | Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance. Maintainer confirmed the expected appearance with planner/schedule screenshots |
 | Optional cleaning-mode room colours | Eight new unit cases and the dedicated browser suite passed for trusted palette discovery, gated editor options, planner/schedule draft isolation, missing settings, partial palettes, loss/recovery and unsupported adapters. Modern/Classic at 320/900px in light/dark appearance. Maintainer confirmed live propagation of integration colour changes, with Modern planner screenshots |
@@ -39,6 +40,53 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## v1.8.1 release preparation - 1 December 2026
+
+Package/lock metadata, README/banner query, current guide headers and the
+generated bundle identify **v1.8.1**. The changelog assigns zone automation YAML
+export and its `</>` icon correction to this release; the unbundled Dreame
+experiment remains under Unreleased. The card has no separate UI version badge.
+Earlier validation entries retain the versions used for their original runs.
+
+Validation: `npm run check` passed **257 unit tests**, rebuilt **v1.8.1** and
+passed the standalone bundle smoke check. Version assignment is prepared locally.
+Browser and maintainer evidence for the feature is recorded below.
+
+## Zone automation YAML export - 1 December 2026
+
+The zone settings footer now opens a YAML view in the same overlay, with a
+localized dimensions/settings summary, read-only selectable action, Back, Close
+and Copy controls. The adapter shares one payload builder between export and
+Start, preserving robot metres, inverse map rotation, negative coordinates,
+coordinate precision, quoted map IDs and mode-specific setting defaults. Export
+and copy call no HA actions. Verified selection and relevant settings are
+required, while momentary start readiness is independent. Map/robot/camera/
+rotation changes, loading and component removal clear the export and prevent
+late clipboard feedback from appearing in a newer view.
+
+`npm run check` passed **257 unit tests**, rebuilt **v1.8.0** without changing the
+release version, and passed the standalone bundle smoke check. The new
+`node tests/zone-yaml-browser.mjs` checks Modern/Classic at 320/375/900px in dark
+mobile/light desktop appearance, all four languages without YAML mutation, exact
+exported settings, horizontal code scrolling, a fully visible Copy button,
+keyboard wrapping through the text field, exact clipboard text, plain-HTTP
+fallback, denied-copy/manual selection, temporary confirmation, retained drafts,
+start-readiness independence, invalid contexts and map changes during a pending
+copy. Preview icons render the code/back/copy/check controls, including the live
+confirmation change. Screenshots are saved under `artifacts/zone-yaml/`.
+
+The existing zone, keyboard and extended map-switch suites also passed. The zone
+browser fixture now scrolls pointer targets into view
+under the current preview toolbar and explicitly finishes its simulated cleaning
+session before checking map guards; its original-image assertions inspect zone
+requests separately from the live session camera. Map-switch coverage checks that exports are
+cleared by map/session transitions and regenerated with the confirmed map ID.
+Browser runs use Edge/Chromium (`BROWSER_CHANNEL=msedge` on Windows). The optional
+WebKit run could not start in this Windows environment: the requested browser
+revision was absent and the installed alternative exited during launch. No
+Safari or live Home Assistant acceptance is claimed. All commands use local
+simulated data; none reach a real robot.
 
 ## v1.8.0 release preparation - 30 November 2026
 

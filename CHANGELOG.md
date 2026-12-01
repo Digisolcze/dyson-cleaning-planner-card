@@ -5,6 +5,11 @@
 - Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
 - Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
 
+## v1.8.1
+
+- Add **YAML for automation** below the zone settings. Show the current zone dimensions/settings and the exact Spot+Scrub start payload in the same overlay, with Back, Close, selectable YAML, clipboard fallback and brief copy confirmation. Keep export local, allow it independently of momentary start readiness, and clear stale exports and pending copy feedback on context changes. Translate the new controls in all four languages.
+- Use the `</>` export icon consistently in Home Assistant and the preview.
+
 ## v1.8.0
 
 - Show Vacuum then Mop with a sharp diagonal two-colour ring and two schedule dots in vacuum-then-mop order. Keep the centre and number/checkmark neutral, use a flat average for borders/backgrounds, and add phase dots beside Classic planner checkboxes. Require both phase colours or fall back for the entire marker; keep two dots even when the phase colours are equal.

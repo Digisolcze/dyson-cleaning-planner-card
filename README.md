@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/planner-banner.svg?v=1.8.0" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
+  <img src="docs/images/planner-banner.svg?v=1.8.1" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   Plan room or zone cleaning, manage weekly schedules, and follow your Dyson's progress in Home Assistant.
 </p>
 
-**Version 1.8.0**
+**Version 1.8.1**
 
 <p align="center">
   <a href="#installation">Installation</a> &middot;
@@ -204,6 +204,8 @@ Choose **Zone** below the header to clean a specific area instead of whole rooms
 </p>
 
 The button beside Reload shows the current cleaning mode. Open it to choose **Vacuum**, **Vacuum and Mop**, **Mop**, or **Vacuum then Mop**, plus the relevant power, water level and repetitions. Settings stay local until **Start clean**. With **Vacuum then Mop**, **Mop repetitions** controls the wiping passes; vacuuming runs once.
+
+To reuse the selected zone in an automation, open its settings and choose **YAML for automation** at the bottom. The same overlay shows the zone dimensions, cleaning settings and a ready-to-copy action for an automation or script. **Copy YAML** briefly confirms **Copied ✓**; the text also supports manual selection/copying when clipboard access is unavailable. Back returns to the settings without losing the plan. Exporting sends no robot commands and does not require the robot to be ready to start, but needs a verified zone and available settings. The exported action contains fixed coordinates, settings and a map ID; export it again after remapping. The card does not need to be open when the automation runs.
 
 Switching between **Rooms** and **Zone** keeps your local plans. Reload fetches a fresh map and preserves the rectangle when the map and its coordinates are unchanged. Map rotation also applies to zone selection. One rectangular zone is supported at a time; zone cleaning has been hardware-tested on the Spot+Scrub AI, while other models still need confirmation.
 

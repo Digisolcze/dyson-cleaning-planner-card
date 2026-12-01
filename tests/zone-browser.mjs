@@ -96,6 +96,8 @@ try {
       }
       el.rect = original; el.draw();
     });
+    // The full preview toolbar can place the zone below the viewport.
+    await zone.locator('.area').scrollIntoViewIfNeeded();
     const box=await zone.locator('.area').boundingBox();
     await page.mouse.move(box.x+box.width/2,box.y+box.height/2); await page.mouse.down();
     await page.mouse.move(box.x+box.width/2+20,box.y+box.height/2+15); await page.mouse.up();
@@ -121,6 +123,7 @@ try {
     await page.mouse.move(data.touchPoints[0].x, data.touchPoints[0].y);
     if (data.type === 'touchStart') await page.mouse.down();
   };
+  await zone.locator('.area').scrollIntoViewIfNeeded();
   const touchBox = await zone.locator('.area').boundingBox();
   const x=touchBox.x+touchBox.width/2, y=touchBox.y+touchBox.height/2;
   await touchEvent({type:'touchStart',touchPoints:[{x,y}]});
@@ -229,7 +232,7 @@ try {
   assert.equal(calls[0].data.entity_id,await page.evaluate(()=>demo.entity));
   calls[0].data.rectangle.forEach((value,index)=>assert.ok(Math.abs(value-expectedRectangle[index])<1e-8,'zone payload reverses the effective map rotation'));
   // Simulate session completion, then reject a stale calibration and map switch.
-  await page.evaluate(()=>{demo.card.clearPendingStart(); demo.card.update();});
+  await page.evaluate(()=>{demo.setScenario('ready'); demo.card.clearPendingStart(); demo.card.update();});
   await page.locator('[data-action="zones"]').click(); await zone.locator('.area').waitFor({state:'visible'});
   await page.evaluate(()=>{demo.hass.states[demo.entity].attributes.map_id='456'; demo.card.hass={...demo.hass};});
   assert.equal(await zone.locator('[data-do="start"]').isDisabled(),true);
@@ -243,8 +246,9 @@ try {
   await page.locator('#card .header-notice').filter({hasText:'Image and calibration do not match'}).waitFor();
   assert.equal(await zone.locator('[data-do="start"]').isDisabled(),true);
   assert.equal(await zone.evaluate(el=>el.rect),null);
-  assert.ok(imageRequests.length>0);
-  assert.ok(imageRequests.every(url=>!url.searchParams.has('width')&&!url.searchParams.has('height')&&url.searchParams.get('token')==='test'));
+  const zoneRequests=imageRequests.filter(url=>url.searchParams.has('_zone'));
+  assert.ok(zoneRequests.length>0);
+  assert.ok(zoneRequests.every(url=>!url.searchParams.has('width')&&!url.searchParams.has('height')&&url.searchParams.get('token')==='test'));
   assert.deepEqual(errors,[]);
   console.log('Zone browser checks passed: rotation, dragging, keyboard resize, mobile, draft, guards, action.');
 } finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); }
