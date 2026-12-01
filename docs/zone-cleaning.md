@@ -29,6 +29,33 @@ is ready. Session status temporarily overrides the selected tab, as for Schedule
 once ready, the card returns to Zone. Starting a zone clean from this card still
 leaves the editor and opens the normal session view.
 
+### Export an automation action
+
+At the bottom of the zone settings, **YAML for automation** opens a second view
+inside the same overlay. It shows the dimensions and relevant cleaning settings,
+followed by a selectable, read-only YAML action. **Copy YAML** copies that action
+and briefly shows **Copied ✓**. On plain HTTP or denied Clipboard API access,
+the card tries the browser's copy fallback; if copying fails, it selects the text
+and explains how to copy manually. Back returns to settings with the draft intact;
+Close, Escape or clicking outside closes the overlay.
+
+Paste the action into an automation or script and configure its triggers and
+conditions separately. The export uses the same coordinate conversion, map ID,
+mode-specific defaults and repetition settings as **Start clean**, including the
+inverse display rotation. No settings are saved and no robot action is called.
+Only Spot+Scrub currently supplies this export capability.
+
+A verified image/selection and available relevant settings are required. The
+robot's momentary `ready_to_start` value does not block preparing an export.
+Loading, a different robot/camera/rotation/map, lost selection or an editor
+preview cannot expose a stale export. Changing context clears the YAML and
+pending copy feedback.
+
+The copied action is a fixed snapshot for the selected map. It does not update
+when the card's plan changes, does not automatically switch maps, and should be
+exported again after remapping. The card and dashboard do not need to be open
+when Home Assistant later executes the automation.
+
 ## Image and action contract
 
 The card freezes the image and its calibration for the duration of selection.

@@ -494,11 +494,20 @@ function zoneReady(hass, vacuum, camera, calibration, trusted, preview) {
     && String(mapId(hass, vacuum)) === String(calibration.map_id)
     && String(mapCalibration(hass, camera)?.map_id) === String(calibration.map_id));
 }
-function startZone(hass, { vacuum, camera, calibration, trusted, preview, rect, rotation, mode, strategy, water, passes }) {
-  if (!zoneReady(hass, vacuum, camera, calibration, trusted, preview)) throw new UiError('This action is not available for the current robot state.');
-  const data = { entity_id: vacuum, map_id: calibration.map_id,
+function zoneActionData({ vacuum, calibration, rect, rotation, mode, strategy, water, passes }) {
+  return { entity_id: vacuum, map_id: calibration.map_id,
     rectangle: zoneRobotRectangle(rect, calibration, rotation), ...zoneSettingsPayload(mode, strategy, water, passes) };
-  return hass.callService(DOMAIN, 'clean_zone', data);
+}
+function zoneAutomationYaml(request) {
+  // JSON scalars/arrays are valid YAML and preserve map IDs, signs and precision.
+  const scalar = value => Array.isArray(value) ? `[${value.map(n => JSON.stringify(n)).join(', ')}]` : JSON.stringify(value);
+  return [`action: ${DOMAIN}.clean_zone`, 'data:',
+    ...Object.entries(zoneActionData(request)).map(([key,value]) => `  ${key}: ${scalar(value)}`)].join('\n');
+}
+function startZone(hass, request) {
+  const { vacuum, camera, calibration, trusted, preview } = request;
+  if (!zoneReady(hass, vacuum, camera, calibration, trusted, preview)) throw new UiError('This action is not available for the current robot state.');
+  return hass.callService(DOMAIN, 'clean_zone', zoneActionData(request));
 }
 
 // Integration v2.2.0: sensor metadata is authoritative for selection and per-model
@@ -629,7 +638,7 @@ return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Sc
   editorHint:'Per-room settings are detected automatically. Saving and starting use the Dyson integration batch actions.',
   roomStartMessage:'Sending room settings and start request …',
   roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
-  scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
+  zoneAutomationYaml, scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
   cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
 });

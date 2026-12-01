@@ -72,3 +72,37 @@ test('zone dispatch preserves geometry, setting values and one service call thro
   assert.equal(calls, 1);
 });
 
+test('zone automation YAML matches dispatched data for every rotation and cleaning mode without sending commands', async () => {
+  const f = batchFixture(), adapter = getIntegrationAdapter();
+  const calibration = { version:1, units:'m', map_id:'123', image_width:800, image_height:400,
+    pixels_per_metre:80, padding:40, min_x:-1, max_y:2, image_sha256:'a'.repeat(64) };
+  Object.assign(f.hass.states[f.entity].attributes,{map_id:'123',ready_to_start:true});
+  f.hass.states[f.camera].attributes.map_calibration = calibration;
+  f.hass.services.dyson_spot_scrub.clean_zone = {};
+  for (const [rotation,rect] of [[0,[.2,.2,.6,.8]],[90,[.2,.2,.8,.6]],[180,[.4,.2,.8,.8]],[270,[.2,.4,.8,.8]]]) {
+    for (const mode of ['vacuum','mop','vacuumAndMop','vacuumThenMop']) for (const passes of [1,2]) {
+      const request = {vacuum:f.entity,camera:f.camera,calibration,trusted:true,preview:false,rect,rotation,mode,strategy:'boost',water:'high',passes};
+      const lines = adapter.zoneAutomationYaml(request).split('\n');
+      assert.deepEqual(lines.slice(0,2),['action: dyson_spot_scrub.clean_zone','data:']);
+      const data = Object.fromEntries(lines.slice(2).map(line => {
+        const [,key,value] = line.match(/^  (\w+): (.+)$/);
+        return [key,JSON.parse(value)];
+      }));
+      assert.deepEqual(f.calls,[],'export does not call Home Assistant');
+      assert.equal(data.map_id,'123');
+      assert.equal(data.entity_id,f.entity);
+      data.rectangle.forEach((value,i) => assert.ok(Math.abs(value-[.5,-1.5,4.5,1.5][i]) < 1e-9));
+      assert.equal(data.clean_type,mode);
+      assert.equal(data.cleaning_strategy,mode === 'mop' ? 'auto' : 'boost');
+      assert.equal(data.water_level,mode === 'vacuum' ? 'low' : 'high');
+      assert.equal(data.mop_passes,passes);
+      assert.equal(data.dry_passes,1);
+      await adapter.startZone(f.hass,request);
+      assert.deepEqual(f.calls.pop().data,data,'export keeps exactly the submitted coordinate precision and settings');
+    }
+  }
+  const request = {vacuum:f.entity,calibration,rect:[.2,.2,.6,.8],rotation:0,mode:'vacuum',strategy:'auto',water:'low',passes:1};
+  assert.throws(() => adapter.zoneAutomationYaml({...request,rect:[0,0,2,1]}),/geometry/);
+  assert.throws(() => adapter.zoneAutomationYaml({...request,passes:3}),/settings/);
+});
+

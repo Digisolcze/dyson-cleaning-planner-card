@@ -145,6 +145,13 @@ const en = {
   "One pass": "One pass",
   "Drag the zone or resize its lower-right corner.": "Drag the zone or resize its lower-right corner.",
   "Settings are sent only when you start the zone clean.": "Settings are sent only when you start the zone clean.",
+  "YAML for automation": "YAML for automation",
+  "Select a valid zone on a calibrated map to export YAML.": "Select a valid zone on a calibrated map to export YAML.",
+  "Add this action to an automation or script.": "Add this action to an automation or script.",
+  "Back to settings": "Back to settings",
+  "Copy YAML": "Copy YAML",
+  "Copied ✓": "Copied ✓",
+  "Copying failed. Select the YAML and copy it manually.": "Copying failed. Select the YAML and copy it manually.",
   "Two passes are not yet available.": "Two passes are not yet available.",
   "Not yet available": "Not yet available",
   "Other cleaning modes are not yet available.": "Other cleaning modes are not yet available.",
@@ -528,6 +535,13 @@ const de = {
   "One pass": "Ein Durchgang",
   "Drag the zone or resize its lower-right corner.": "Zone verschieben oder an der unteren rechten Ecke vergrößern.",
   "Settings are sent only when you start the zone clean.": "Die Einstellungen werden erst beim Start der Zonenreinigung gesendet.",
+  "YAML for automation": "YAML für Automation",
+  "Select a valid zone on a calibrated map to export YAML.": "Wähle eine gültige Zone auf einer kalibrierten Karte, um YAML zu exportieren.",
+  "Add this action to an automation or script.": "Als Aktion in eine Automation oder ein Skript einfügen.",
+  "Back to settings": "Zurück zu den Einstellungen",
+  "Copy YAML": "YAML kopieren",
+  "Copied ✓": "Kopiert ✓",
+  "Copying failed. Select the YAML and copy it manually.": "Kopieren fehlgeschlagen. Markiere das YAML und kopiere es manuell.",
   "Two passes are not yet available.": "Zwei Durchgänge sind noch nicht verfügbar.",
   "Not yet available": "Noch nicht verfügbar",
   "Other cleaning modes are not yet available.": "Weitere Reinigungsmodi sind noch nicht verfügbar.",
@@ -911,6 +925,13 @@ const nl = {
   "One pass": "Eén keer",
   "Drag the zone or resize its lower-right corner.": "Versleep de zone of pas het formaat aan via de rechteronderhoek.",
   "Settings are sent only when you start the zone clean.": "Instellingen worden pas verzonden wanneer je de zonereiniging start.",
+  "YAML for automation": "YAML voor automatisering",
+  "Select a valid zone on a calibrated map to export YAML.": "Selecteer een geldige zone op een gekalibreerde kaart om YAML te exporteren.",
+  "Add this action to an automation or script.": "Voeg deze actie toe aan een automatisering of script.",
+  "Back to settings": "Terug naar instellingen",
+  "Copy YAML": "YAML kopiëren",
+  "Copied ✓": "Gekopieerd ✓",
+  "Copying failed. Select the YAML and copy it manually.": "Kopiëren mislukt. Selecteer de YAML en kopieer deze handmatig.",
   "Two passes are not yet available.": "Twee keer reinigen is nog niet beschikbaar.",
   "Not yet available": "Nog niet beschikbaar",
   "Other cleaning modes are not yet available.": "Andere reinigingsmodi zijn nog niet beschikbaar.",
@@ -1294,6 +1315,13 @@ const fr = {
   "One pass": "Un passage",
   "Drag the zone or resize its lower-right corner.": "Déplacez la zone ou redimensionnez-la par son coin inférieur droit.",
   "Settings are sent only when you start the zone clean.": "Les réglages sont envoyés uniquement au démarrage du nettoyage de la zone.",
+  "YAML for automation": "YAML pour automatisation",
+  "Select a valid zone on a calibrated map to export YAML.": "Sélectionnez une zone valide sur une carte calibrée pour exporter le YAML.",
+  "Add this action to an automation or script.": "Ajoutez cette action à une automatisation ou à un script.",
+  "Back to settings": "Retour aux réglages",
+  "Copy YAML": "Copier le YAML",
+  "Copied ✓": "Copié ✓",
+  "Copying failed. Select the YAML and copy it manually.": "Échec de la copie. Sélectionnez le YAML et copiez-le manuellement.",
   "Two passes are not yet available.": "Deux passages ne sont pas encore disponibles.",
   "Not yet available": "Pas encore disponible",
   "Other cleaning modes are not yet available.": "Les autres modes de nettoyage ne sont pas encore disponibles.",
@@ -2501,11 +2529,20 @@ function zoneReady(hass, vacuum, camera, calibration, trusted, preview) {
     && String(mapId(hass, vacuum)) === String(calibration.map_id)
     && String(mapCalibration(hass, camera)?.map_id) === String(calibration.map_id));
 }
-function startZone(hass, { vacuum, camera, calibration, trusted, preview, rect, rotation, mode, strategy, water, passes }) {
-  if (!zoneReady(hass, vacuum, camera, calibration, trusted, preview)) throw new UiError('This action is not available for the current robot state.');
-  const data = { entity_id: vacuum, map_id: calibration.map_id,
+function zoneActionData({ vacuum, calibration, rect, rotation, mode, strategy, water, passes }) {
+  return { entity_id: vacuum, map_id: calibration.map_id,
     rectangle: zoneRobotRectangle(rect, calibration, rotation), ...zoneSettingsPayload(mode, strategy, water, passes) };
-  return hass.callService(DOMAIN, 'clean_zone', data);
+}
+function zoneAutomationYaml(request) {
+  // JSON scalars/arrays are valid YAML and preserve map IDs, signs and precision.
+  const scalar = value => Array.isArray(value) ? `[${value.map(n => JSON.stringify(n)).join(', ')}]` : JSON.stringify(value);
+  return [`action: ${DOMAIN}.clean_zone`, 'data:',
+    ...Object.entries(zoneActionData(request)).map(([key,value]) => `  ${key}: ${scalar(value)}`)].join('\n');
+}
+function startZone(hass, request) {
+  const { vacuum, camera, calibration, trusted, preview } = request;
+  if (!zoneReady(hass, vacuum, camera, calibration, trusted, preview)) throw new UiError('This action is not available for the current robot state.');
+  return hass.callService(DOMAIN, 'clean_zone', zoneActionData(request));
 }
 
 // Integration v2.2.0: sensor metadata is authoritative for selection and per-model
@@ -2636,7 +2673,7 @@ return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Sc
   editorHint:'Per-room settings are detected automatically. Saving and starting use the Dyson integration batch actions.',
   roomStartMessage:'Sending room settings and start request …',
   roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
-  scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
+  zoneAutomationYaml, scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
   cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
 });
@@ -3584,11 +3621,24 @@ class DysonPlannerZone extends HTMLElement {
 .segments button::after{content:"";position:absolute;inset:-6px 0}
 .segments button[aria-pressed=true]{background:var(--dp-accent);color:var(--text-primary-color,#fff)}
       .zone-settings-open{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}.zone-mode-label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zone-settings-open ha-icon{display:flex;align-items:center;justify-content:center;line-height:0;align-self:center;flex:0 0 15px;width:15px;height:15px;--mdc-icon-size:15px}
+      .yaml-export{margin-top:16px;padding-top:16px;border-top:1px solid var(--dp-line)}
+      .settings-panel.yaml-panel{display:flex;flex-direction:column}.yaml-panel header{flex-shrink:0}
+      .yaml-view{display:flex;flex-direction:column;min-height:0}.yaml-view>:not(.yaml-code){flex-shrink:0}
+      .yaml-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-size:13px}
+      .yaml-button ha-icon{flex:0 0 20px;width:20px;height:20px;--mdc-icon-size:20px}
+      .settings-panel [data-do=back-settings]{flex:0 0 36px;padding:6px;min-width:36px;border-radius:9px}
+      .settings-panel [data-do=back-settings] ha-icon{width:20px;height:20px;--mdc-icon-size:20px}
+      .yaml-summary{font-size:13px;line-height:1.6;margin:0 0 14px;overflow-wrap:anywhere}.yaml-summary strong{display:block;font-weight:600}
+      .yaml-code{display:block;box-sizing:border-box;width:100%;height:260px;max-height:38vh;min-height:120px;resize:vertical;overflow:auto;white-space:pre;padding:12px;border:1px solid var(--dp-line);border-radius:12px;background:var(--dp-modern-surface,var(--dp-bg));color:var(--primary-text-color);font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:text}
+      .yaml-code:focus-visible{outline:2px solid var(--dp-accent);outline-offset:2px}
+      .yaml-view .settings-note{margin:12px 0}.yaml-copy{background:var(--dp-accent);color:var(--text-primary-color,#fff)}
+      .yaml-status:empty{display:none}.yaml-status{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--dp-muted)}
+      @media(max-width:400px){.yaml-code{font-size:16px;height:300px}}
       [hidden]{display:none!important}
     </style>
     <div class="map-frame"><svg hidden aria-label="Zone selection"><image/><rect class="area" tabindex="0" role="button"/><g class="zone-size" pointer-events="none"><rect fill="#10252de6"/><text fill="white" dominant-baseline="central" text-anchor="middle"></text></g><circle class="handle-hit" tabindex="0" role="button"/><circle class="handle"/><path class="hint" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M-5 -5 L5 5 M0 5 H5 V0 M-5 0 V-5 H0"/></svg></div>
     <div class="actions"><div class="secondary-actions"><button class="reload" data-do="refresh"><ha-icon icon="mdi:reload" aria-hidden="true"></ha-icon></button><button class="zone-settings-open" data-do="settings" aria-haspopup="dialog"><span class="zone-mode-label"></span><ha-icon icon="mdi:cog" aria-hidden="true"></ha-icon></button></div><button class="start" data-do="start"></button></div>
-    <div class="settings-overlay" hidden><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="zone-settings-title"><header><h3 id="zone-settings-title" data-i18n="Settings"></h3><button data-do="close-settings" aria-label="Close"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header><div class="settings-fields">
+    <div class="settings-overlay" hidden><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="zone-settings-title"><header><button data-do="back-settings" hidden><ha-icon icon="mdi:chevron-left" aria-hidden="true"></ha-icon></button><h3 id="zone-settings-title" data-i18n="Settings"></h3><button data-do="close-settings" aria-label="Close"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header><div class="settings-content"><div class="settings-fields">
       <label for="zone-mode" data-i18n="Cleaning mode"></label><select id="zone-mode"><option value="vacuum" data-i18n="Vacuum"></option><option value="vacuumAndMop" data-i18n="Vacuum and Mop"></option><option value="mop" data-i18n="Mop"></option><option value="vacuumThenMop" data-i18n="Vacuum then Mop"></option></select>
       <div class="power-setting">
       <label for="zone-power" data-i18n="Vacuum Power"></label><div class="stepped-slider"><div class="slider-ticks" aria-hidden="true">${[0,1,2,3].map(i=>`<span class="slider-tick" style="--stop:${i/3}"></span>`).join('')}</div><input id="zone-power" class="zone-power" type="range" min="0" max="3" step="1" value="0"></div>
@@ -3598,12 +3648,13 @@ class DysonPlannerZone extends HTMLElement {
       <div class="slider-options">${['Very Low','Low','Medium','High'].map((name,i)=>`<button type="button" data-water="${i}" style="--stop:${i/3}" data-i18n="${name}"></button>`).join('')}</div></div>
       <label class="repetitions-label"></label><div class="segments"><button type="button" data-passes="1" aria-pressed="true">1×</button><button type="button" data-passes="2" aria-pressed="false">2×</button></div>
       <p class="settings-note" data-i18n="Settings are sent only when you start the zone clean."></p>
-    </div></section></div>`;
+    </div><div class="yaml-export"><button class="yaml-button" data-do="export-yaml" disabled><ha-icon icon="mdi:code-tags" aria-hidden="true"></ha-icon><span data-i18n="YAML for automation"></span></button><p class="settings-note export-unavailable" data-i18n="Select a valid zone on a calibrated map to export YAML."></p></div></div>
+    <div class="yaml-view" hidden><p class="yaml-summary"><strong></strong><span></span></p><textarea class="yaml-code" readonly spellcheck="false" autocapitalize="off"></textarea><p class="settings-note" data-i18n="Add this action to an automation or script."></p><button class="yaml-button yaml-copy" data-do="copy-yaml"><ha-icon icon="mdi:content-copy" aria-hidden="true"></ha-icon><span></span></button><p class="yaml-status" role="status" aria-live="polite"></p></div></section></div>`;
     this.dialog = this.shadowRoot.querySelector('.settings-overlay');
     this.dialog.addEventListener('keydown', event => {
       if (event.key === 'Escape') { event.preventDefault(); this.closeSettings(); }
       if (event.key === 'Tab') {
-        const items=[...this.dialog.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled)')]
+        const items=[...this.dialog.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),textarea:not(:disabled)')]
           .filter(el => el.tabIndex >= 0 && !el.closest('[hidden], [inert]') && el.getClientRects().length
             && getComputedStyle(el).visibility === 'visible');
         const first=items[0],last=items.at(-1),active=this.shadowRoot.activeElement;
@@ -3639,8 +3690,11 @@ class DysonPlannerZone extends HTMLElement {
       const action = event.target.closest('button')?.dataset.do;
       if (!action || event.target.closest('button').disabled) return;
       if (action === 'refresh') this.load();
-      if (action === 'settings') { this.dialog.hidden=false; this.shadowRoot.querySelector('[data-do="close-settings"]').focus({preventScroll:true}); }
+      if (action === 'settings') { this.setDialogView(false); this.dialog.hidden=false; this.shadowRoot.querySelector('[data-do="close-settings"]').focus({preventScroll:true}); }
       if (action === 'close-settings') this.closeSettings();
+      if (action === 'export-yaml') this.openYaml();
+      if (action === 'back-settings') { this.setDialogView(false); this.shadowRoot.querySelector('[data-do="export-yaml"]').focus({preventScroll:true}); }
+      if (action === 'copy-yaml') this.copyYaml();
       if (action === 'start') this.start();
     });
     this.svg.addEventListener('pointerdown', event => this.pointerDown(event));
@@ -3658,12 +3712,92 @@ class DysonPlannerZone extends HTMLElement {
     return { strategy:this.strategy, mode:this.mode, water:this.water, passes:this.passes, calibration:this.calibration, rect:this.rect ? [...this.rect] : null,
       vacuum:this.vacuum, camera:this.camera, rotation:this.rotation };
   }
-  closeSettings() {
+  closeSettings(focus = true) {
     this.dialog.hidden=true;
-    this.shadowRoot.querySelector('[data-do="settings"]').focus({preventScroll:true});
+    this.setDialogView(false);
+    if (focus) this.shadowRoot.querySelector('[data-do="settings"]').focus({preventScroll:true});
+  }
+  setDialogView(yaml) {
+    clearTimeout(this.copyTimer);
+    this.yamlOpen = yaml; this.copyBusy = false; this.copyState = '';
+    if (!yaml) { this.yamlExport = null; this.shadowRoot.querySelector('.yaml-code').value = ''; }
+    this.shadowRoot.querySelector('.settings-content').hidden = yaml;
+    this.shadowRoot.querySelector('.yaml-view').hidden = !yaml;
+    this.dialog.querySelector('.settings-panel').classList.toggle('yaml-panel',yaml);
+    this.shadowRoot.querySelector('[data-do="back-settings"]').hidden = !yaml;
+    this.shadowRoot.querySelector('#zone-settings-title').dataset.i18n = yaml ? 'YAML for automation' : 'Settings';
+    this.yamlLabels();
+    this.dialog.querySelector('.settings-panel').scrollTop = 0;
+  }
+  zoneRequest() {
+    return { vacuum:this.vacuum, camera:this.camera, calibration:this.calibration, trusted:this.trusted, preview:this.preview,
+      rect:this.rect, rotation:this.rotation, mode:this.mode, strategy:this.strategy, water:this.water, passes:this.passes };
+  }
+  exportReady() {
+    const c = this.calibration;
+    return !!(!this.sending && !this.controller && !this.preview && this.trusted && this.objectUrl
+      && this.settingsReady() && typeof this.adapter.zoneAutomationYaml === 'function'
+      && validZoneCalibration(c) && zoneHasMinimumSize(this.rect,c,this.rotation)
+      && String(this.adapter.mapId(this.hass,this.vacuum)) === String(c.map_id)
+      && String(this.adapter.mapCalibration(this.hass,this.camera)?.map_id) === String(c.map_id));
+  }
+  openYaml() {
+    if (!this.exportReady()) return;
+    const request = structuredClone(this.zoneRequest());
+    this.yamlExport = { request, yaml:this.adapter.zoneAutomationYaml(request),
+      widthCm:(this.rect[2]-this.rect[0])*this.width/this.calibration.pixels_per_metre*100,
+      heightCm:(this.rect[3]-this.rect[1])*this.height/this.calibration.pixels_per_metre*100 };
+    this.shadowRoot.querySelector('.yaml-code').value = this.yamlExport.yaml;
+    this.setDialogView(true);
+    this.shadowRoot.querySelector('[data-do="back-settings"]').focus({preventScroll:true});
+  }
+  yamlLabels() {
+    const root = this.shadowRoot, title = root.querySelector('#zone-settings-title');
+    title.textContent = this.t(title.dataset.i18n);
+    root.querySelector('[data-do="back-settings"]').setAttribute('aria-label',this.t('Back to settings'));
+    root.querySelector('.yaml-code').setAttribute('aria-label',this.t('YAML for automation'));
+    const copy = root.querySelector('[data-do="copy-yaml"]');
+    copy.disabled = !!this.copyBusy || !this.yamlExport || !this.exportReady();
+    copy.querySelector('span').textContent = this.t(this.copyState === 'copied' ? 'Copied ✓' : 'Copy YAML');
+    copy.querySelector('ha-icon').setAttribute('icon',this.copyState === 'copied' ? 'mdi:check' : 'mdi:content-copy');
+    const status = root.querySelector('.yaml-status'), message = this.copyState === 'failed'
+      ? this.t('Copying failed. Select the YAML and copy it manually.') : this.copyState === 'copied' ? this.t('Copied ✓') : '';
+    if (status.textContent !== message) status.textContent = message;
+    if (!this.yamlExport) return;
+    const { request:r, widthCm, heightCm } = this.yamlExport;
+    const lengthUnit = this.dimensionUnit === 'inch' ? 'in' : this.dimensionUnit === 'cm' ? 'cm' : this.hass?.config?.unit_system?.length;
+    root.querySelector('.yaml-summary strong').textContent = zoneDimensionText(widthCm,heightCm,lengthUnit);
+    const label = (key,value) => this.t(this.capabilities?.[key]?.options.find(([,v]) => v === value)?.[0] ?? 'Unavailable');
+    const details = [label('mode',r.mode)];
+    if (r.mode !== 'mop') details.push(label('strategy',r.strategy));
+    if (r.mode !== 'vacuum') details.push(`${this.t('Water level')}: ${label('water',r.water)}`);
+    details.push(`${this.t(r.mode === 'vacuumThenMop' ? 'Mop repetitions' : 'Clean repetitions')}: ${r.passes}`);
+    root.querySelector('.yaml-summary span').textContent = details.join(' · ');
+  }
+  async copyYaml() {
+    const exported = this.yamlExport;
+    if (!this.yamlOpen || !exported || this.copyBusy || !this.exportReady()) return;
+    clearTimeout(this.copyTimer);
+    this.copyBusy = true; this.copyState = ''; this.yamlLabels();
+    const code = this.shadowRoot.querySelector('.yaml-code');
+    const manualCopy = () => { code.focus({preventScroll:true}); code.select(); return document.execCommand('copy'); };
+    let copied = false;
+    try {
+      if (globalThis.navigator?.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(exported.yaml); copied = true; }
+        catch { if (this.yamlExport === exported && this.yamlOpen && this.exportReady()) copied = manualCopy(); }
+      } else copied = manualCopy();
+    } catch { /* Leave the selectable text available for manual copying. */ }
+    if (!this.isConnected || this.yamlExport !== exported || !this.yamlOpen) return;
+    this.copyBusy = false; this.copyState = copied ? 'copied' : 'failed'; this.yamlLabels();
+    if (copied) {
+      this.shadowRoot.querySelector('[data-do="copy-yaml"]').focus({preventScroll:true});
+      this.copyTimer = setTimeout(() => { this.copyState = ''; this.yamlLabels(); },2500);
+    } else { code.focus({preventScroll:true}); code.select(); }
   }
   connectedCallback() { this.observer = new ResizeObserver(() => this.draw()); this.observer.observe(this); }
   disconnectedCallback() {
+    this.closeSettings(false);
     this.controller?.abort(); this.controller = null; this.attempted = false;
     this.observer?.disconnect(); this.drag = null;
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
@@ -3680,6 +3814,7 @@ class DysonPlannerZone extends HTMLElement {
     const mapChanged = this._activeMapId !== undefined && this._activeMapId !== mapId;
     this._activeMapId = mapId;
     if (changed) {
+      this.closeSettings(false);
       this.controller?.abort(); this.controller = null; this.attempted = false; this.clear();
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       const saved=options.draft;
@@ -3691,7 +3826,7 @@ class DysonPlannerZone extends HTMLElement {
     }
     if (mapChanged) {
       this.controller?.abort(); this.controller = null; this.attempted = false;
-      this.clear(); this.restoreDraft = null; this.dialog.hidden = true;
+      this.clear(); this.restoreDraft = null; this.closeSettings(false);
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       this.note = 'Loading calibrated map …';
     }
@@ -3714,6 +3849,7 @@ class DysonPlannerZone extends HTMLElement {
   labels() {
 
     for (const el of this.shadowRoot.querySelectorAll('[data-i18n]')) el.textContent = this.t(el.dataset.i18n);
+    this.yamlLabels();
     this.shadowRoot.querySelector('[data-do="close-settings"]').setAttribute('aria-label',this.t('Close'));
     const caps = this.capabilities;
     if (!caps) return;
@@ -3767,6 +3903,7 @@ class DysonPlannerZone extends HTMLElement {
     this.handle.setAttribute('aria-label', this.t('Resize zone. Use the arrow keys.'));
   }
   clear() {
+    if (this.yamlOpen) this.closeSettings(false);
     this.calibration = null; this.rect = null; this.drag = null;
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
     this.objectUrl = null; this.image.removeAttribute('href');
@@ -3874,6 +4011,13 @@ class DysonPlannerZone extends HTMLElement {
       }
     }
     const ready = this.settingsReady() && this.adapter.zoneReady(this.hass,this.vacuum,this.camera,c,this.trusted,this.preview);
+    const exportReady = this.exportReady();
+    this.shadowRoot.querySelector('[data-do="export-yaml"]').disabled = !exportReady;
+    this.shadowRoot.querySelector('.export-unavailable').hidden = exportReady;
+    if (this.yamlOpen) {
+      if (!exportReady) this.closeSettings(false);
+      else this.yamlLabels();
+    }
     for (const action of ['settings','refresh','start']) {
       const button = this.shadowRoot.querySelector(`[data-do="${action}"]`);
       const disabled = !!this.sending
@@ -3919,7 +4063,7 @@ class DysonPlannerZone extends HTMLElement {
       heightCm:(this.rect[3]-this.rect[1])*this.height/this.calibration.pixels_per_metre*100 };
     this.sending = true; this.labels(); this.note = 'Sending zone start …'; this.draw();
     try {
-      await this.adapter.startZone(this.hass, { vacuum:this.vacuum, camera:this.camera, calibration:this.calibration, trusted:this.trusted, preview:this.preview, rect:this.rect, rotation:this.rotation, mode:this.mode, strategy:this.strategy, water:this.water, passes:this.passes });
+      await this.adapter.startZone(this.hass, this.zoneRequest());
       if (this.isConnected) this.dispatchEvent(new CustomEvent('zone-started',{detail:dimensions,bubbles:true,composed:true}));
     } catch (error) {
       if (this.isConnected) this.note = error.message || 'Zone start failed. Check the robot before retrying.';
