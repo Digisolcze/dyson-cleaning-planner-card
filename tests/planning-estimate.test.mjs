@@ -18,7 +18,7 @@ test('estimate sums original areas before rounding and uses draft modes',()=>{
   f.selected=f.selected.slice(0,1); assert.equal(adapter.planningEstimate(f),7);
 });
 test('unverified combinations and empty selection do not invent durations',()=>{
-  for(const draft of [{'10':{mop_repetitions:'Two Passes'}},{'10':{cleaning_mode:'Vacuum then Mop'}},{'10':{cleaning_mode:'Mop'}}]) {
+  for(const draft of [{'10':{mop_repetitions:'Two Passes'}},{'10':{cleaning_mode:'Room settings'}},{'10':{cleaning_mode:'unknown'}}]) {
     assert.equal(adapter.planningEstimate({...setup(),draft}),null);
   }
   assert.equal(adapter.planningEstimate({...setup(),selected:[]}),null);
@@ -56,4 +56,26 @@ test('sequential mode also reads confirmed room settings',()=>{
   const f=setup();
   for(const room of f.model.rooms) room.settings.cleaning_mode.value='Vacuum then Mop';
   assert.equal(adapter.planningEstimate(f),32);
+});
+
+test('mixed single-phase modes share one overhead and keep the area-based estimate',()=>{
+  const f=setup();
+  for(const first of ['Vacuum','Mop','Vacuum and Mop']) {
+    for(const second of ['Vacuum','Mop','Vacuum and Mop']) {
+      f.draft={'10':{cleaning_mode:first},'11':{cleaning_mode:second}};
+      assert.equal(adapter.planningEstimate(f),17);
+    }
+  }
+});
+test('mixed sequential plans weight only sequential rooms and are order independent',()=>{
+  const f=setup();
+  f.hass.states[f.camera].attributes.room_areas.rooms={'10':5,'11':8};
+  f.model.rooms[1].settings.cleaning_mode.value='Vacuum then Mop';
+  assert.equal(adapter.planningEstimate(f),26);
+  f.selected.reverse();
+  assert.equal(adapter.planningEstimate(f),26);
+  f.draft={'11':{cleaning_mode:'Mop'}};
+  assert.equal(adapter.planningEstimate(f),17);
+  f.draft={'10':{cleaning_mode:'Vacuum then Mop'},'11':{cleaning_mode:'Mop'}};
+  assert.equal(adapter.planningEstimate(f),23);
 });

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Estimate mixed-mode room plans using one job overhead and double area weighting for Vacuum then Mop rooms. Preserve the observed formulas for uniform plans; repeated passes remain unsupported.
+
 - Extend the planning estimate to single-pass Vacuum then Mop plans using twice the rounded single-mode duration minus two minutes, matching observed MyDyson previews.
 
 - Show an approximate room-plan duration from Spot+Scrub camera `room_areas`. Initially cover single-pass plans using one common mode (Vacuum, Mop, or Vacuum and Mop); omit estimates for missing or mismatched data and unverified combinations. Localize the estimate and keep it inline on narrow cards.

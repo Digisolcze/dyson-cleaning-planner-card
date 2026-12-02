@@ -459,7 +459,7 @@ function planningEstimate({ hass, registry, config, model, selected, draft = {} 
   const areas = hass.states[camera].attributes?.room_areas;
   if (areas?.unit !== 'm\u00b2' || String(areas.map_id) !== String(activeMap)) return null;
   const ids = new Set(), modes = new Set();
-  let area = 0;
+  let area = 0, weightedArea = 0;
   for (const key of selected) {
     const matches = model.rooms.filter(room => roomKey(room) === key);
     if (matches.length !== 1) return null;
@@ -475,8 +475,11 @@ function planningEstimate({ hass, registry, config, model, selected, draft = {} 
         || !['Vacuum', 'Mop', 'Vacuum and Mop', 'Vacuum then Mop'].includes(mode) || passes !== 'One Pass') return null;
     modes.add(mode);
     area += value;
+    weightedArea += value * (mode === 'Vacuum then Mop' ? 2 : 1);
   }
-  if (modes.size !== 1 || !Number.isFinite(area)) return null;
+  if (!Number.isFinite(area) || !Number.isFinite(weightedArea)) return null;
+  // Mixed plans are an approximation: one overhead, sequential room areas twice.
+  if (modes.size > 1) return Math.round(1 + 1.2 * weightedArea);
   const singleModeMinutes = Math.round(1 + 1.2 * area);
   // Match the observed app preview: double the rounded single-mode estimate.
   return modes.has('Vacuum then Mop') ? 2 * singleModeMinutes - 2 : singleModeMinutes;
