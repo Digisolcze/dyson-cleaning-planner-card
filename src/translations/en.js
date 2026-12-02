@@ -1,5 +1,9 @@
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 export const en = {
+  "{selected}/{total} rooms": "{selected}/{total} rooms",
+  "Estimated duration": "Estimated duration",
+  "approx. {minutes} min": "approx. {minutes} min",
+
   "Cleaning mode colours": "Cleaning mode colours",
   "Cleaning mode colours (unavailable)": "Cleaning mode colours (unavailable)",
   "Cleaning mode colours are unavailable. Standard room colours are shown.": "Cleaning mode colours are unavailable. Standard room colours are shown.",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show an approximate room-plan duration from Spot+Scrub camera `room_areas`. Initially cover single-pass plans using one common mode (Vacuum, Mop, or Vacuum and Mop); omit estimates for missing or mismatched data and unverified combinations. Localize the estimate and keep it inline on narrow cards.
+
 - Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
 - Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
 

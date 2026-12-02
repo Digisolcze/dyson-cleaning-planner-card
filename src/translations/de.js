@@ -1,5 +1,9 @@
 // German display text. Entity names and protocol values are never rewritten.
 export const de = {
+  "{selected}/{total} rooms": "{selected}/{total} R\u00e4ume",
+  "Estimated duration": "Gesch\u00e4tzte Dauer",
+  "approx. {minutes} min": "ca. {minutes} Min.",
+
   "Cleaning mode colours": "Reinigungsmodus-Farben",
   "Cleaning mode colours (unavailable)": "Reinigungsmodus-Farben (nicht verfügbar)",
   "Cleaning mode colours are unavailable. Standard room colours are shown.": "Reinigungsmodus-Farben sind nicht verfügbar. Die Standard-Raumfarben werden angezeigt.",
