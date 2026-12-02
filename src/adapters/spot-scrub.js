@@ -472,12 +472,14 @@ function planningEstimate({ hass, registry, config, model, selected, draft = {} 
     const mode = draft[id]?.cleaning_mode ?? room.settings?.cleaning_mode?.value;
     const passes = draft[id]?.mop_repetitions ?? room.settings?.mop_repetitions?.value;
     if (!room.settings?.cleaning_mode?.available || !room.settings?.mop_repetitions?.available
-        || !['Vacuum', 'Mop', 'Vacuum and Mop'].includes(mode) || passes !== 'One Pass') return null;
+        || !['Vacuum', 'Mop', 'Vacuum and Mop', 'Vacuum then Mop'].includes(mode) || passes !== 'One Pass') return null;
     modes.add(mode);
     area += value;
   }
   if (modes.size !== 1 || !Number.isFinite(area)) return null;
-  return Math.round(1 + 1.2 * area);
+  const singleModeMinutes = Math.round(1 + 1.2 * area);
+  // Match the observed app preview: double the rounded single-mode estimate.
+  return modes.has('Vacuum then Mop') ? 2 * singleModeMinutes - 2 : singleModeMinutes;
 }
 
 function mapCalibration(hass, entity) { return hass?.states?.[entity]?.attributes?.map_calibration; }

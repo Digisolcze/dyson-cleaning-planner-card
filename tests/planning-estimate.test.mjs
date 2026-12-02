@@ -38,3 +38,22 @@ test('foreign cameras and stale room contexts cannot supply an estimate',()=>{
   g.hass.states[g.camera].attributes.room_areas.map_id='456';
   assert.equal(adapter.planningEstimate(g),null);
 });
+
+test('sequential mode doubles the rounded whole-plan estimate minus two minutes',()=>{
+  const f=setup();
+  f.draft={'10':{cleaning_mode:'Vacuum then Mop'},'11':{cleaning_mode:'Vacuum then Mop'}};
+  assert.equal(adapter.planningEstimate(f),32);
+  f.selected=f.selected.slice(0,1);
+  assert.equal(adapter.planningEstimate(f),12);
+  for(const [area,minutes] of [[16.4,40],[24.3,58],[0.6,2]]) {
+    f.hass.states[f.camera].attributes.room_areas.rooms['10']=area;
+    assert.equal(adapter.planningEstimate(f),minutes);
+  }
+  f.draft['10'].mop_repetitions='Two Passes';
+  assert.equal(adapter.planningEstimate(f),null);
+});
+test('sequential mode also reads confirmed room settings',()=>{
+  const f=setup();
+  for(const room of f.model.rooms) room.settings.cleaning_mode.value='Vacuum then Mop';
+  assert.equal(adapter.planningEstimate(f),32);
+});
