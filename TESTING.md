@@ -1,8 +1,8 @@
-# Testing v1.8.1
+# Testing v1.9.0
 
-## Current validation status - 1 December 2026
+## Current validation status - 3 December 2026
 
-Current card version is **1.8.1** on `feat/zone-yaml`. Latest full card checks: **257 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.9.0** on `feat/cleaning-time`. Latest full card checks: **274 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Planning estimates and session countdown | Unit checks cover supported modes, mixed plans, missing data, timer transitions and reload guards. Browser checks cover ticking, pause/resume, four languages, responsive layout, overrun, end/external starts and an actual uncached reload. Maintainer confirmed estimates closely match MyDyson and Ctrl+F5 retains the active countdown |
 | Zone automation YAML export | One additional unit case checks exact start/export data across all modes, repetitions and rotations. Browser checks cover Modern/Classic at 320/375/900px, four languages, clipboard success/fallback/failure, retained drafts, keyboard access, readiness independence and map/session invalidation. Screenshots visually reviewed; live HA acceptance pending |
 | v1.8.0 preview integration colour controls | Backend regression and public-page browser checks passed for live path colours, retained planner/schedule drafts, reset, offline/map persistence and adapter gating at mobile/desktop widths in light/dark appearance. Prepared locally; publication is separate |
 | Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance. Maintainer confirmed the expected appearance with planner/schedule screenshots |

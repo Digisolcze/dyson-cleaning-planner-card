@@ -1,16 +1,11 @@
 # Changelog
 
-## Unreleased
+## v1.9.0
 
-- Preserve saved countdowns until HA connection and registry initialization finish; compare normalized state timestamps so equivalent timestamp encodings survive reloads.
-
-- Add an approximate cleaning countdown and slim remaining-time bar between room badges and the map for supported card-started room plans. Hold the estimate during pauses, faults, connection loss and dock activity; report overruns without claiming completion. Restore within the same browser tab only when robot/map and HA state timestamp still match.
-
-- Estimate mixed-mode room plans using one job overhead and double area weighting for Vacuum then Mop rooms. Preserve the observed formulas for uniform plans; repeated passes remain unsupported.
-
-- Extend the planning estimate to single-pass Vacuum then Mop plans using twice the rounded single-mode duration minus two minutes, matching observed MyDyson previews.
-
-- Show an approximate room-plan duration from Spot+Scrub camera `room_areas`. Initially cover single-pass plans using one common mode (Vacuum, Mop, or Vacuum and Mop); omit estimates for missing or mismatched data and unverified combinations. Localize the estimate and keep it inline on narrow cards.
+- Add an approximate cleaning duration beside the selected-room count, using the active map's room areas from the Spot+Scrub integration. Support all four cleaning modes and mixed-mode room plans with one pass; hide estimates when required data is missing or repetitions are unsupported.
+- Show a local remaining-time countdown and slim progress bar between room badges and the cleaning map for supported card-started room plans. Hold the estimate during interruptions and show an overrun message rather than treating zero as completion.
+- Restore the countdown after a reload in the same browser tab when the robot, map and reported session still match. Wait for HA connection and registry initialization, tolerate equivalent timestamp formats, and preserve the snapshot during temporary startup mismatches.
+- Translate the estimate in English, German, Dutch and French. Add unit and browser coverage for timing, pause/resume, responsive layout and reload recovery. Maintainer live tests confirmed planning estimates closely match MyDyson and the countdown survives Ctrl+F5.
 
 - Add an offline Dreame v2.0.3 contract prototype, source-shaped fixtures and an executable delayed-save-rejection demonstration. Validate map-qualified room identity, exact native profile values and companion-value preservation; do not equate optimistic HA updates or service completion with robot confirmation. The prototype is not bundled or exposed as a supported adapter.
 - Correct optimistic humidity-control publication in the offline Dreame fixture and derive its self-repair veto from published detailed state/status, including water checks reported as docked in HA. These corrections do not register or bundle the prototype.
