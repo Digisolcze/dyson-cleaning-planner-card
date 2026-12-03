@@ -2,7 +2,7 @@
 
 ## Current validation status - 3 December 2026
 
-Current card version is **1.9.0** on `feat/cleaning-time`. Latest full card checks: **274 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.9.0** on `feat/cleaning-time`. Latest full card checks: **275 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below

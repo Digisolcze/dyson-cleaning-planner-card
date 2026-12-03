@@ -2,6 +2,8 @@
 
 ## v1.9.0
 
+- Hold active countdowns across observed HA disconnections without charging offline time after reconnect. Persist a held checkpoint so a disconnect immediately before a hard reload does not erase the countdown; restore only for matching session identity. Prevent backward system-clock adjustments from counting an interval twice.
+
 - Add an approximate cleaning duration beside the selected-room count, using the active map's room areas from the Spot+Scrub integration. Support all four cleaning modes and mixed-mode room plans with one pass; hide estimates when required data is missing or repetitions are unsupported.
 - Show a local remaining-time countdown and slim progress bar between room badges and the cleaning map for supported card-started room plans. Hold the estimate during interruptions and show an overrun message rather than treating zero as completion.
 - Restore the countdown after a reload in the same browser tab when the robot, map and reported session still match. Wait for HA connection and registry initialization, tolerate equivalent timestamp formats, and preserve the snapshot during temporary startup mismatches.

@@ -34,6 +34,14 @@ ${marker}`);
     sessionStorage.setItem('test-cleaning-reload',JSON.stringify(state));
     return demo.card._cleaningEstimate;
   });
+  // HA may report disconnect before a hard reload tears down the old page.
+  await page.evaluate(()=>{
+    demo.card.hass={...demo.hass,connected:false};
+    demo.card.updateCleaningEstimate();
+  });
+  const held=await page.evaluate(()=>JSON.parse(sessionStorage.getItem(demo.card._cleaningEstimateKey)));
+  assert.equal(held.phase,'waiting');
+  assert.equal(held.disconnected,true);
   const session=await page.context().newCDPSession(page);await session.send('Network.setCacheDisabled',{cacheDisabled:true});
   await page.reload({waitUntil:'networkidle'});
   await page.waitForFunction(()=>!!window.demo?.card?._cleaningEstimate);
@@ -41,6 +49,7 @@ ${marker}`);
   const after=await page.evaluate(()=>demo.card._cleaningEstimate);
   assert.equal(after.totalMs,before.totalMs);
   assert.ok(after.elapsedMs>=before.elapsedMs);
+  assert.ok(after.elapsedMs-held.elapsedMs<2000,'offline reload interval is not charged');
   assert.equal(await page.locator('#card .requested li').count(),0,'badge restoration remains outside scope');
   assert.deepEqual(errors,[]);
   console.log('Full uncached page reload preserves countdown against an unchanged HA robot snapshot.');

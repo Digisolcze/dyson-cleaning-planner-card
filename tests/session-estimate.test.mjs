@@ -22,7 +22,9 @@ test('waiting intervals and backwards clock changes do not consume estimated tim
   const wait=advanceSessionEstimate(r,{phase:'waiting',signature:null,changedAt:null},11000);
   assert.equal(wait.elapsedMs,0);
   assert.equal(advanceSessionEstimate(wait,{phase:'waiting',signature:null},21000).elapsedMs,0);
-  assert.equal(advanceSessionEstimate(r,running,0).elapsedMs,0);
+  const rolledBack=advanceSessionEstimate(r,running,0);
+  assert.equal(rolledBack.elapsedMs,0);
+  assert.equal(advanceSessionEstimate(rolledBack,running,11000).elapsedMs,10000);
 });
 test('expiry is an overrun, with an empty clamped bar rather than completion',()=>{
   const r=advanceSessionEstimate(createSessionEstimate(1,'context',running,1000),running,91000);
@@ -117,4 +119,39 @@ test('registry reload must not discard an already restored countdown through a t
     assert.equal(card._cleaningEstimate,record);
     assert.equal(values.get('countdown'),'saved');
   } finally {if(previous===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=previous;}
+});
+
+
+test('disconnect preserves a held checkpoint across reload without consuming offline time',()=>{
+  const previousStorage=globalThis.sessionStorage, previousNow=Date.now;
+  let now=11000;
+  Date.now=()=>now;
+  const context='robot-map',key=`dyson-planner:estimate:${context}`;
+  const record=advanceSessionEstimate(createSessionEstimate(2,context,running,1000),running,11000);
+  const values=new Map([[key,JSON.stringify(record)]]);
+  globalThis.sessionStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  try {
+    const card={...sessionEstimateCardMethods,config:{entity:'vacuum.robot'},model:{},_registryLoaded:false,
+      _hass:{connected:false,states:{'vacuum.robot':{state:'cleaning'}}},
+      _cleaningEstimate:record,_cleaningEstimateKey:key,_estimateRestoreKey:key,
+      adapter:{estimateTelemetry:()=>running,mapId:()=> 'map'},estimateContext:()=>context,paintCleaningEstimate:()=>{}};
+    card.updateCleaningEstimate();
+    assert.equal(card._cleaningEstimate.phase,'waiting');
+    const checkpoint=JSON.parse(values.get(key));
+    assert.equal(checkpoint.phase,'waiting');
+    assert.equal(restoreSessionEstimate(checkpoint,context,running,41000).elapsedMs,10000);
+    assert.equal(restoreSessionEstimate(checkpoint,context,{...running,signature:'other-job'},41000),null);
+    assert.equal(restoreSessionEstimate(checkpoint,'other-map',running,41000),null);
+    now=41000;card.updateCleaningEstimate();
+    assert.equal(card._cleaningEstimate.elapsedMs,10000);
+    card._hass.connected=true;card._registryLoaded=true;card.updateCleaningEstimate();
+    assert.equal(card._cleaningEstimate.phase,'running');
+    assert.equal(card._cleaningEstimate.elapsedMs,10000,'reconnect does not charge offline time');
+    now=51000;card.updateCleaningEstimate();
+    assert.equal(card._cleaningEstimate.elapsedMs,20000);
+    assert.equal(JSON.parse(values.get(key)).phase,'running');
+  } finally {
+    Date.now=previousNow;
+    if(previousStorage===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=previousStorage;
+  }
 });

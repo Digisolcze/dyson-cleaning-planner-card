@@ -4851,7 +4851,8 @@ function advanceSessionEstimate(record, telemetry, now = Date.now()) {
       ? Math.min(now, telemetry.changedAt) : record.updatedAt;
   }
   return {...record, elapsedMs:record.elapsedMs + (record.phase === 'running' ? Math.max(0,end-record.updatedAt) : 0),
-    updatedAt:now, phase:telemetry.phase, signature:telemetry.signature};
+    updatedAt:Math.max(record.updatedAt,now), phase:telemetry.phase, signature:telemetry.signature,
+    disconnected:false, resumePhase:null};
 }
 // Accept the timestamp string used by the first test build as well as epoch ms.
 function normalizedEstimateSignature(signature) {
@@ -4863,9 +4864,10 @@ function normalizedEstimateSignature(signature) {
   } catch { return signature; }
 }
 function restoreSessionEstimate(raw, context, telemetry, now = Date.now()) {
+  const phase = raw?.disconnected === true && raw.phase === 'waiting' ? raw.resumePhase : raw?.phase;
   if (!raw || raw.version !== 1 || raw.context !== context || !telemetry.signature
-      || normalizedEstimateSignature(raw.signature) !== normalizedEstimateSignature(telemetry.signature) || raw.phase !== telemetry.phase
-      || !['running','paused'].includes(raw.phase)
+      || normalizedEstimateSignature(raw.signature) !== normalizedEstimateSignature(telemetry.signature) || phase !== telemetry.phase
+      || !['running','paused'].includes(phase)
       || !Number.isFinite(raw.totalMs) || raw.totalMs <= 0
       || !Number.isFinite(raw.elapsedMs) || raw.elapsedMs < 0
       || !Number.isFinite(raw.updatedAt) || raw.updatedAt > now
@@ -4902,10 +4904,28 @@ const sessionEstimateCardMethods = {
   },
   updateCleaningEstimate() {
     if (!this.config || !this.model || this._previewDialog) return;
+    // An observed disconnect holds an existing timer, even during registry reload.
+    // A fresh instance must leave the saved snapshot alone until HA is ready.
+    if (this._hass?.connected === false) {
+      if (this._cleaningEstimate) {
+        const record = this._cleaningEstimate;
+        // Reload can close the HA connection before the page unloads. Preserve
+        // identity but store a held checkpoint, never a running offline interval.
+        this._cleaningEstimate = {...record, phase:'waiting', disconnected:true,
+          resumePhase:record.disconnected ? record.resumePhase : record.phase,
+          updatedAt:Math.max(record.updatedAt,Date.now())};
+        try {
+          sessionStorage.setItem(this._cleaningEstimateKey,JSON.stringify(this._cleaningEstimate));
+        } catch { /* Storage is optional. */ }
+        this.paintCleaningEstimate();
+      }
+      return;
+    }
     // A card can receive cached/disconnected HA data before registry loading.
+
     // Do not consume or delete a saved session until live identity is established.
     if (!this._registryLoaded || this.registryError
-        || this._hass?.connected === false || !this._hass?.states?.[this.config.entity]) return;
+        || !this._hass?.states?.[this.config.entity]) return;
     const telemetry = this.adapter.estimateTelemetry?.(this._hass,this.config.entity);
     if (!this._cleaningEstimate && telemetry && (!telemetry.signature
         || this.adapter.mapId?.(this._hass,this.config.entity) == null)) return;
