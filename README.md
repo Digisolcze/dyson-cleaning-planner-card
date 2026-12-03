@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/planner-banner.svg?v=1.8.1" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
+  <img src="docs/images/planner-banner.svg?v=1.9.0" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   Plan room or zone cleaning, manage weekly schedules, and follow your Dyson's progress in Home Assistant.
 </p>
 
-**Version 1.8.1**
+**Version 1.9.0**
 
 <p align="center">
   <a href="#installation">Installation</a> &middot;
@@ -194,6 +194,22 @@ Changes stay in a local draft until you choose:
 - **Start clean** — start the selected rooms with your chosen settings.
 
 The trash icon beside **Local draft** discards unsaved changes. Reloading the card also clears the draft. Selected room IDs are sent in click order; the integration and robot execute the request. The display order configured in the editor is separate from this selection order.
+
+### Estimated cleaning time
+
+For supported Spot+Scrub room plans, an approximate duration appears beside the selected-room count. The calculation uses the selected rooms' cleanable areas and modes, including mixed modes and Vacuum then Mop. It requires the integration to expose `room_areas` on the Floor Map camera for the active map; no estimate is shown for missing data or repeated passes.
+
+<p align="center">
+  <a href="docs/images/time-plan.png"><img src="docs/images/time-plan.png" alt="Room planner showing an approximate 28-minute duration beside the selected-room count" width="740"></a>
+</p>
+
+After starting an eligible plan from the card, a countdown and slim bar appear above the cleaning map. The countdown holds during pauses and interruptions. If the estimate runs out, the card reports that cleaning is taking longer instead of declaring it finished. Reloading in the same browser tab preserves the countdown when the robot, map and reported session still match.
+
+<p align="center">
+  <a href="docs/images/time-clean.png"><img src="docs/images/time-clean.png" alt="Active cleaning session showing the estimated remaining time and slim progress bar below the room badge" width="740"></a>
+</p>
+
+These are local estimates, not robot-reported progress. They do not cover zone cleans or externally started jobs, and do not restore room badges or survive every interrupted session or HA restart.
 
 ### Clean a zone
 

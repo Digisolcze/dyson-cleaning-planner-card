@@ -449,6 +449,55 @@ function roomPlanningState(hass, registry, config, model) {
 }
 function mapId(hass, entity) { return hass?.states?.[entity]?.attributes?.map_id; }
 function mapPicture(hass, entity) { return hass?.states?.[entity]?.attributes?.entity_picture; }
+// Empirical app prediction, not a measured runtime or a completion deadline.
+function planningEstimate({ hass, registry, config, model, selected, draft = {} }) {
+  const camera = model?.cameraEntity;
+  const activeMap = mapId(hass, config.entity);
+  if (!selected?.length || activeMap == null || ['', '0', 'unknown', 'unavailable'].includes(String(activeMap))
+      || !trustedCamera(registry, config.entity, camera)
+      || !available(hass?.states?.[camera]) || !available(hass?.states?.[config.entity])) return null;
+  const areas = hass.states[camera].attributes?.room_areas;
+  if (areas?.unit !== 'm\u00b2' || String(areas.map_id) !== String(activeMap)) return null;
+  const ids = new Set(), modes = new Set();
+  let area = 0, weightedArea = 0;
+  for (const key of selected) {
+    const matches = model.rooms.filter(room => roomKey(room) === key);
+    if (matches.length !== 1) return null;
+    const room = matches[0], id = room.roomId;
+    if (!room.available || room.excluded || room.context !== roomContext(hass, config.entity)
+        || id == null || ids.has(String(id))) return null;
+    ids.add(String(id));
+    const value = areas.rooms?.[id];
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
+    const mode = draft[id]?.cleaning_mode ?? room.settings?.cleaning_mode?.value;
+    const passes = draft[id]?.mop_repetitions ?? room.settings?.mop_repetitions?.value;
+    if (!room.settings?.cleaning_mode?.available || !room.settings?.mop_repetitions?.available
+        || !['Vacuum', 'Mop', 'Vacuum and Mop', 'Vacuum then Mop'].includes(mode) || passes !== 'One Pass') return null;
+    modes.add(mode);
+    area += value;
+    weightedArea += value * (mode === 'Vacuum then Mop' ? 2 : 1);
+  }
+  if (!Number.isFinite(area) || !Number.isFinite(weightedArea)) return null;
+  // Mixed plans are an approximation: one overhead, sequential room areas twice.
+  if (modes.size > 1) return Math.round(1 + 1.2 * weightedArea);
+  const singleModeMinutes = Math.round(1 + 1.2 * area);
+  // Match the observed app preview: double the rounded single-mode estimate.
+  return modes.has('Vacuum then Mop') ? 2 * singleModeMinutes - 2 : singleModeMinutes;
+}
+
+function estimateTelemetry(hass, entity) {
+  const state = hass?.states?.[entity];
+  const connected = available(state) && hass?.connected !== false;
+  const phase = !connected ? 'waiting' : state.state === 'paused' ? 'paused'
+    : state.state === 'cleaning' && !dockBusy(hass,entity) ? 'running' : 'waiting';
+  const changedAt = Date.parse(state?.last_changed);
+  // HA last_changed is stable through attribute updates, but changes on pause/end.
+  const signature = connected && Number.isFinite(changedAt)
+    ? JSON.stringify([state.state,changedAt,state.attributes?.dock_state ?? null]) : null;
+  return {phase,signature,changedAt:Number.isFinite(changedAt) ? changedAt : null,
+    holdForDock:connected && ['WASHING_MOP','COLLECTING_DUST'].includes(state.attributes?.dock_state)};
+}
+
 function mapCalibration(hass, entity) { return hass?.states?.[entity]?.attributes?.map_calibration; }
 function trustedCamera(registry, entity, camera) {
   const robotEntry = registry.find(e => e.entity_id === entity);
@@ -637,7 +686,7 @@ async function deleteSchedule({ hass, registry, config, id }) {
 return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Scrub', deviceLabel:'Dyson device',
   editorHint:'Per-room settings are detected automatically. Saving and starting use the Dyson integration batch actions.',
   roomStartMessage:'Sending room settings and start request …',
-  roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
+  estimateTelemetry, planningEstimate, roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
   zoneAutomationYaml, scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
   cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),

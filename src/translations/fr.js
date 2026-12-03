@@ -1,5 +1,13 @@
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 export const fr = {
+  "Estimated cleaning time remaining": "Temps de nettoyage restant estim\u00e9",
+  "Approx. {time} remaining": "Environ {time} restantes",
+  "Cleaning is taking longer than estimated": "Le nettoyage dure plus longtemps que pr\u00e9vu",
+
+  "{selected}/{total} rooms": "{selected}/{total} pi\u00e8ces",
+  "Estimated duration": "Dur\u00e9e estim\u00e9e",
+  "approx. {minutes} min": "env. {minutes} min",
+
   "Cleaning mode colours": "Couleurs du mode de nettoyage",
   "Cleaning mode colours (unavailable)": "Couleurs du mode de nettoyage (indisponibles)",
   "Cleaning mode colours are unavailable. Standard room colours are shown.": "Les couleurs du mode de nettoyage sont indisponibles. Les couleurs standard des pièces sont affichées.",

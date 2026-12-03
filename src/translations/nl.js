@@ -1,5 +1,13 @@
 // Dutch UI text. Protocol values and entity names remain unchanged.
 export const nl = {
+  "Estimated cleaning time remaining": "Geschatte resterende schoonmaaktijd",
+  "Approx. {time} remaining": "Nog ca. {time}",
+  "Cleaning is taking longer than estimated": "Schoonmaak duurt langer dan geschat",
+
+  "{selected}/{total} rooms": "{selected}/{total} kamers",
+  "Estimated duration": "Geschatte duur",
+  "approx. {minutes} min": "ca. {minutes} min",
+
   "Cleaning mode colours": "Kleuren per reinigingsmodus",
   "Cleaning mode colours (unavailable)": "Kleuren per reinigingsmodus (niet beschikbaar)",
   "Cleaning mode colours are unavailable. Standard room colours are shown.": "Kleuren per reinigingsmodus zijn niet beschikbaar. De standaard kamerkleuren worden getoond.",
