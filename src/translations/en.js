@@ -1,5 +1,9 @@
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 export const en = {
+  "Estimated cleaning time remaining": "Estimated cleaning time remaining",
+  "Approx. {time} remaining": "Approx. {time} remaining",
+  "Cleaning is taking longer than estimated": "Cleaning is taking longer than estimated",
+
   "{selected}/{total} rooms": "{selected}/{total} rooms",
   "Estimated duration": "Estimated duration",
   "approx. {minutes} min": "approx. {minutes} min",

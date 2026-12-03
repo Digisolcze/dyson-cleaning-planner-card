@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve saved countdowns until HA connection and registry initialization finish; compare normalized state timestamps so equivalent timestamp encodings survive reloads.
+
+- Add an approximate cleaning countdown and slim remaining-time bar between room badges and the map for supported card-started room plans. Hold the estimate during pauses, faults, connection loss and dock activity; report overruns without claiming completion. Restore within the same browser tab only when robot/map and HA state timestamp still match.
+
 - Estimate mixed-mode room plans using one job overhead and double area weighting for Vacuum then Mop rooms. Preserve the observed formulas for uniform plans; repeated passes remain unsupported.
 
 - Extend the planning estimate to single-pass Vacuum then Mop plans using twice the rounded single-mode duration minus two minutes, matching observed MyDyson previews.

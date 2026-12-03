@@ -1,5 +1,9 @@
 // German display text. Entity names and protocol values are never rewritten.
 export const de = {
+  "Estimated cleaning time remaining": "Gesch\u00e4tzte verbleibende Reinigungszeit",
+  "Approx. {time} remaining": "Ca. {time} verbleibend",
+  "Cleaning is taking longer than estimated": "Reinigung dauert l\u00e4nger als gesch\u00e4tzt",
+
   "{selected}/{total} rooms": "{selected}/{total} R\u00e4ume",
   "Estimated duration": "Gesch\u00e4tzte Dauer",
   "approx. {minutes} min": "ca. {minutes} Min.",

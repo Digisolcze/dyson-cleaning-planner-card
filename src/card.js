@@ -1,3 +1,4 @@
+import { sessionEstimateCardMethods } from './session-estimate.js';
 import { zoneDimensionText } from './zone-geometry.js';
 import { resolveLanguage, translate, uiMessage, UiError } from './localize.js';
 import { STATUS_BAR_ITEMS, available, escapeHtml, normalizeConfig } from './core.js';
@@ -124,6 +125,7 @@ header,.station-rows{--hud-red:var(--error-color,#db4437);--hud-blue:var(--blue-
 :host([data-theme=modern]) .map-section{margin:0;padding:20px}
 :host([data-theme=modern]) .session-footer{margin:14px var(--dp-padding) 0;padding:12px 0 14px;border-top:1px solid var(--dp-line)}
 :host([data-theme=modern]) .session-actions button{min-height:38px;padding:6px 12px;border-radius:13px;border:1px solid color-mix(in srgb,var(--session-color) 45%,var(--dp-line));background:color-mix(in srgb,var(--session-color) 12%,var(--dp-modern-surface));color:var(--session-color)}
+.cleaning-estimate{width:100%;min-width:0;height:29px;flex:none}.cleaning-estimate-text{display:block;color:var(--dp-muted);font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cleaning-estimate-track{height:3px;margin-top:5px;border-radius:999px;background:var(--dp-line);overflow:hidden}.cleaning-estimate-track>span{display:block;height:100%;background:var(--dp-accent);border-radius:inherit}.estimate-held .cleaning-estimate-track>span{opacity:.6}:host([data-theme=modern]) .session.has-countdown{height:auto;min-height:43px;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:0}:host([data-theme=modern]) .session.has-countdown+.map-section{padding-top:8px}
 .session-actions.with-skip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .session-secondary-actions{display:flex;gap:8px;min-width:0;container-type:inline-size}
 .session-secondary-actions .session-toggle{min-width:0}
@@ -462,7 +464,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this.config.language = normalized.language; this.update(); return;
     }
     if (this.config?.entity !== config.entity || (this.config?.integration ?? 'auto') !== (config.integration ?? 'auto')) {
-      this.clearSessionEnd();
+      this.clearSessionEnd(); this.clearCleaningEstimate();
       this.clearPendingStart(); this.requestedPlan = null; this.sessionObserved = false;
     }
     this.consumablesOpen = false; this.stationMessage = ''; this.stationError = false;
@@ -496,6 +498,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       if (this.adapter.usesDockTimer && this.model
           && this.shadowRoot.querySelector('.activity-remaining:not([hidden])')) this.updateStatus();
       if (this.schedulesView) this.updateScheduleCountdown();
+      this.updateCleaningEstimate();
     }, 1000);
   }
   disconnectedCallback() {
@@ -522,6 +525,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this._sessionEndTimer = null;
       if (!this.isConnected || this.config.entity !== entity || this.busy || this.pendingStart || this.view.active) return;
       this.requestedPlan = null; this.sessionObserved = false;
+      this.clearCleaningEstimate();
       this.render();
     }, 5000);
   }
@@ -633,10 +637,12 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       return matches.length === 1 ? roomKey(matches[0]) : entity;
     });
     const reported = this.adapter.cleaningView(this._hass, this.config.entity, false, this.registry);
-    if (reported.active || this.busy || this.pendingStart) this.clearSessionEnd();
+    if (reported.active || this.busy || this.pendingStart
+        || (this._cleaningEstimate && this.adapter.estimateTelemetry?.(this._hass,this.config.entity)?.holdForDock)) this.clearSessionEnd();
     if (reported.live) {
       this.clearPendingStart(); this.sessionObserved = true;
-    } else if (!reported.active && !this.busy && !this.pendingStart && this.sessionObserved) {
+    } else if (!reported.active && !this.busy && !this.pendingStart && (this.sessionObserved || this._cleaningEstimate)
+        && !(this._cleaningEstimate && this.adapter.estimateTelemetry?.(this._hass,this.config.entity)?.holdForDock)) {
       this.deferSessionEnd();
       this.message = ''; this.error = false;
     }
@@ -649,6 +655,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.reconcileScheduleConfirmation();
     this.reconcileSettingSwitch();
     this.reconcileMapSwitch();
+    this.updateCleaningEstimate();
     this.render();
   }
   onChange(event) {
@@ -763,6 +770,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     if (this._mapRequest) return;
     if (this._previewDialog || this.busy || this.view.active || !this.isConnected) return;
     this.clearSessionEnd();
+    this.clearCleaningEstimate();
     this.busy = true; this.error = false;
     const config = this.config, context = this.draftContext;
     const detachRevision = this._detachRevision ?? 0;
@@ -772,6 +780,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const planning = this.getRoomPlanningState(model);
       if (!planning.supportsStart || !planning.canStart) throw new UiError(planning.notice || model.startBlockReason || this.adapter.startBlockReason(this._hass, config.entity, this.registry) || 'This action is not available for the current robot state.');
       const submitted = {selected:[...this.selected], settings:structuredClone(this.settingDraft), planning:structuredClone(this.planningDraft ?? {})};
+      const estimateMinutes = this.adapter.planningEstimate?.({hass:this._hass,registry:this.registry,config,model,selected:submitted.selected,draft:submitted.settings});
       // Keep this request visible while the integration call is pending; the
       // robot can report an active session before callService resolves.
       this.requestedPlan = { rooms: this.selected.map(entity => {
@@ -794,13 +803,14 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this._submittedReadback = this.captureSubmittedReadback(model, submitted);
       this.settingDraft = {}; this.planningDraft = {};
       this.requestedPlan = plan;
+      this.beginCleaningEstimate(estimateMinutes);
       this.sessionObserved = this.adapter.cleaningView(this._hass, config.entity, false, this.registry).live;
       if (!this.sessionObserved) {
         this.pendingStart = true;
         this._startTimer = setTimeout(() => {
           this.pendingStart = false;
           if (!this.adapter.cleaningView(this._hass, config.entity, false, this.registry).active) {
-            this.requestedPlan = null; this.error = true;
+            this.requestedPlan = null; this.clearCleaningEstimate(); this.error = true;
             this.message = 'The start was sent, but the robot has not reported an active session. Check its status before trying again.';
           }
           this.update();
@@ -1227,7 +1237,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       : toggleHtml;
     // Keep the map element mounted across status and message updates so polling,
     // the last good image and in-flight requests are independent of card renders.
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul></section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions ${skipSupported ? 'with-skip' : ''}">${secondaryControls}<button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul>${this.cleaningEstimateHtml()}</section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions ${skipSupported ? 'with-skip' : ''}">${secondaryControls}<button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
     const root = this.shadowRoot;
     this.updateBattery();
     this.updateConsumables();
@@ -1243,6 +1253,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     const list = root.querySelector('.requested');
     if (list.innerHTML !== chips) list.innerHTML = chips;
     root.querySelector('.session').hidden = this.config.theme !== 'modern' && !chips;
+    this.paintCleaningEstimate();
     const paused = this._hass.states[this.config.entity]?.state === 'paused';
     const toggle = root.querySelector('.session-toggle');
     toggle.dataset.control = paused ? 'start' : 'pause';
@@ -1301,6 +1312,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     return `<div class="modern-control">${scope === 'planning' ? '' : `<label class="field-label" for="${slider}">${label}</label>`}<div class="stepped-slider ${blocked ? 'disabled' : ''} ${field.alwaysWrite && !valid ? 'unset' : ''}"><div class="slider-ticks" aria-hidden="true">${options.map((_, i) => `<span class="slider-tick" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}"></span>`).join('')}</div><input id="${slider}" type="range" min="0" max="${options.length - 1}" step="1" value="${Math.max(0, index)}" aria-label="${h(name)}" aria-valuetext="${this.ht(valid ? value : unknown)}" ${attrs} data-focus="${focus}" ${blocked || options.length < 2 ? 'disabled' : ''}></div><div class="slider-options" style="--options:${options.length}">${options.map((option, i) => `<button ${attrs} data-option="${h(option)}" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}" data-focus="${focus}-${i}" aria-pressed="${value === option}" ${disabled ? 'disabled' : ''}>${this.ht(option)}</button>`).join('')}</div>${!valid ? `<span class="badge">${this.ht(unknown)}</span>` : ''}</div>`;
   }
   zoneStarted(dimensions) {
+    this.clearCleaningEstimate();
     const valid = dimensions && ['widthCm','heightCm'].every(key => Number.isFinite(dimensions[key]) && dimensions[key] > 0);
     this.zoneView = false; this.zoneDraft = null; this.requestedPlan = valid ? { zone: { ...dimensions } } : null; this.message = ''; this.error = false;
     this.clearPendingStart();
@@ -1411,7 +1423,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
 }
 
-Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, mapSelectionCardMethods);
+Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, mapSelectionCardMethods, sessionEstimateCardMethods);
 
 if (!customElements.get('dyson-cleaning-planner-card')) customElements.define('dyson-cleaning-planner-card', DysonCleaningPlannerCard);
 window.customCards = window.customCards || [];

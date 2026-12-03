@@ -485,6 +485,19 @@ function planningEstimate({ hass, registry, config, model, selected, draft = {} 
   return modes.has('Vacuum then Mop') ? 2 * singleModeMinutes - 2 : singleModeMinutes;
 }
 
+function estimateTelemetry(hass, entity) {
+  const state = hass?.states?.[entity];
+  const connected = available(state) && hass?.connected !== false;
+  const phase = !connected ? 'waiting' : state.state === 'paused' ? 'paused'
+    : state.state === 'cleaning' && !dockBusy(hass,entity) ? 'running' : 'waiting';
+  const changedAt = Date.parse(state?.last_changed);
+  // HA last_changed is stable through attribute updates, but changes on pause/end.
+  const signature = connected && Number.isFinite(changedAt)
+    ? JSON.stringify([state.state,changedAt,state.attributes?.dock_state ?? null]) : null;
+  return {phase,signature,changedAt:Number.isFinite(changedAt) ? changedAt : null,
+    holdForDock:connected && ['WASHING_MOP','COLLECTING_DUST'].includes(state.attributes?.dock_state)};
+}
+
 function mapCalibration(hass, entity) { return hass?.states?.[entity]?.attributes?.map_calibration; }
 function trustedCamera(registry, entity, camera) {
   const robotEntry = registry.find(e => e.entity_id === entity);
@@ -673,7 +686,7 @@ async function deleteSchedule({ hass, registry, config, id }) {
 return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Scrub', deviceLabel:'Dyson device',
   editorHint:'Per-room settings are detected automatically. Saving and starting use the Dyson integration batch actions.',
   roomStartMessage:'Sending room settings and start request …',
-  planningEstimate, roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
+  estimateTelemetry, planningEstimate, roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
   zoneAutomationYaml, scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
   cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),

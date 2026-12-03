@@ -1,6 +1,10 @@
 /* Dyson Cleaning Planner Card v1.8.1 | MIT */
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 const en = {
+  "Estimated cleaning time remaining": "Estimated cleaning time remaining",
+  "Approx. {time} remaining": "Approx. {time} remaining",
+  "Cleaning is taking longer than estimated": "Cleaning is taking longer than estimated",
+
   "{selected}/{total} rooms": "{selected}/{total} rooms",
   "Estimated duration": "Estimated duration",
   "approx. {minutes} min": "approx. {minutes} min",
@@ -395,6 +399,10 @@ const en = {
 
 // German display text. Entity names and protocol values are never rewritten.
 const de = {
+  "Estimated cleaning time remaining": "Gesch\u00e4tzte verbleibende Reinigungszeit",
+  "Approx. {time} remaining": "Ca. {time} verbleibend",
+  "Cleaning is taking longer than estimated": "Reinigung dauert l\u00e4nger als gesch\u00e4tzt",
+
   "{selected}/{total} rooms": "{selected}/{total} R\u00e4ume",
   "Estimated duration": "Gesch\u00e4tzte Dauer",
   "approx. {minutes} min": "ca. {minutes} Min.",
@@ -789,6 +797,10 @@ const de = {
 
 // Dutch UI text. Protocol values and entity names remain unchanged.
 const nl = {
+  "Estimated cleaning time remaining": "Geschatte resterende schoonmaaktijd",
+  "Approx. {time} remaining": "Nog ca. {time}",
+  "Cleaning is taking longer than estimated": "Schoonmaak duurt langer dan geschat",
+
   "{selected}/{total} rooms": "{selected}/{total} kamers",
   "Estimated duration": "Geschatte duur",
   "approx. {minutes} min": "ca. {minutes} min",
@@ -1183,6 +1195,10 @@ const nl = {
 
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 const fr = {
+  "Estimated cleaning time remaining": "Temps de nettoyage restant estim\u00e9",
+  "Approx. {time} remaining": "Environ {time} restantes",
+  "Cleaning is taking longer than estimated": "Le nettoyage dure plus longtemps que pr\u00e9vu",
+
   "{selected}/{total} rooms": "{selected}/{total} pi\u00e8ces",
   "Estimated duration": "Dur\u00e9e estim\u00e9e",
   "approx. {minutes} min": "env. {minutes} min",
@@ -2536,6 +2552,19 @@ function planningEstimate({ hass, registry, config, model, selected, draft = {} 
   return modes.has('Vacuum then Mop') ? 2 * singleModeMinutes - 2 : singleModeMinutes;
 }
 
+function estimateTelemetry(hass, entity) {
+  const state = hass?.states?.[entity];
+  const connected = available(state) && hass?.connected !== false;
+  const phase = !connected ? 'waiting' : state.state === 'paused' ? 'paused'
+    : state.state === 'cleaning' && !dockBusy(hass,entity) ? 'running' : 'waiting';
+  const changedAt = Date.parse(state?.last_changed);
+  // HA last_changed is stable through attribute updates, but changes on pause/end.
+  const signature = connected && Number.isFinite(changedAt)
+    ? JSON.stringify([state.state,changedAt,state.attributes?.dock_state ?? null]) : null;
+  return {phase,signature,changedAt:Number.isFinite(changedAt) ? changedAt : null,
+    holdForDock:connected && ['WASHING_MOP','COLLECTING_DUST'].includes(state.attributes?.dock_state)};
+}
+
 function mapCalibration(hass, entity) { return hass?.states?.[entity]?.attributes?.map_calibration; }
 function trustedCamera(registry, entity, camera) {
   const robotEntry = registry.find(e => e.entity_id === entity);
@@ -2724,7 +2753,7 @@ async function deleteSchedule({ hass, registry, config, id }) {
 return Object.freeze({ id: DOMAIN, label:'Dyson Spot+Scrub', shortLabel:'Spot+Scrub', deviceLabel:'Dyson device',
   editorHint:'Per-room settings are detected automatically. Saving and starting use the Dyson integration batch actions.',
   roomStartMessage:'Sending room settings and start request …',
-  planningEstimate, roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
+  estimateTelemetry, planningEstimate, roomPlanningState, roomPresentation:dysonRoomPresentation, roomContext, discover, batteryStatus, sendRoomDraft, dockBusy, dockBlocksStart, startBlockReason, activityStatus, cleaningView, dryingRemainingTime, dryingRemainingPercent, canControl, controlCleaning, CONSUMABLES, consumableStatus, ROBOT_FIELDS, robotSettings, changeRobotSetting, STATION_FIELDS, STATION_ACTIONS, stationActions, pressStationAction, stationSettings, changeStationSetting, supportsZoneDevice, ZONE_CHOICES, zoneDeviceOptions, vacuumEntries, cameraEntries, defaultEntity, roomSelectionState, hasRoomList, roomActionAvailable, mapId, mapPicture, mapCalibration, trustedCamera, robotTelemetry, dockActivity, zoneReady, startZone, zoneSettingsPayload,
   zoneAutomationYaml, scheduleState, scheduleRoomOptions, setSchedule, deleteSchedule, mapSelectionState, selectMap, supportsRoomSkip,
   cleaningPathColors, cleaningModeActions:dysonCleaningModeActions,
   mapPictureAllowed:picture => typeof picture === 'string' && picture.startsWith('/api/camera_proxy/'),
@@ -4806,6 +4835,128 @@ const scheduleCardMethods = {
   },
 };
 
+// Browser-local estimate, never robot-reported progress or a completion signal.
+function createSessionEstimate(minutes, context, telemetry, now = Date.now()) {
+  if (!Number.isFinite(minutes) || minutes <= 0) return null;
+  return {version:1, context, totalMs:minutes * 60000, elapsedMs:0, updatedAt:now,
+    phase:telemetry.phase, signature:telemetry.signature};
+}
+function advanceSessionEstimate(record, telemetry, now = Date.now()) {
+  if (!record) return null;
+  // Attribute-only transitions (dock activity, connection) have no reliable time.
+  // Stop at the last observation rather than charging unknown time to cleaning.
+  let end = now;
+  if (record.signature !== telemetry.signature || record.phase !== telemetry.phase) {
+    end = Number.isFinite(telemetry.changedAt) && telemetry.changedAt >= record.updatedAt
+      ? Math.min(now, telemetry.changedAt) : record.updatedAt;
+  }
+  return {...record, elapsedMs:record.elapsedMs + (record.phase === 'running' ? Math.max(0,end-record.updatedAt) : 0),
+    updatedAt:now, phase:telemetry.phase, signature:telemetry.signature};
+}
+// Accept the timestamp string used by the first test build as well as epoch ms.
+function normalizedEstimateSignature(signature) {
+  try {
+    const parts = JSON.parse(signature);
+    if (!Array.isArray(parts) || parts.length !== 3) return signature;
+    const timestamp = typeof parts[1] === 'number' ? parts[1] : Date.parse(parts[1]);
+    return Number.isFinite(timestamp) ? JSON.stringify([parts[0],timestamp,parts[2]]) : signature;
+  } catch { return signature; }
+}
+function restoreSessionEstimate(raw, context, telemetry, now = Date.now()) {
+  if (!raw || raw.version !== 1 || raw.context !== context || !telemetry.signature
+      || normalizedEstimateSignature(raw.signature) !== normalizedEstimateSignature(telemetry.signature) || raw.phase !== telemetry.phase
+      || !['running','paused'].includes(raw.phase)
+      || !Number.isFinite(raw.totalMs) || raw.totalMs <= 0
+      || !Number.isFinite(raw.elapsedMs) || raw.elapsedMs < 0
+      || !Number.isFinite(raw.updatedAt) || raw.updatedAt > now
+      || now - raw.updatedAt > 24 * 60 * 60000) return null;
+  return advanceSessionEstimate({...raw,signature:telemetry.signature},telemetry,now);
+}
+function sessionEstimateDisplay(record) {
+  const remaining = Math.max(0, record.totalMs - record.elapsedMs);
+  const seconds = Math.ceil(remaining / 1000);
+  return {remaining, percent:Math.max(0,Math.min(100,remaining/record.totalMs*100)),
+    time:`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`};
+}
+
+const sessionEstimateCardMethods = {
+  estimateContext() {
+    return JSON.stringify([this.adapter.id, this.config.entity,
+      this.adapter.roomContext(this._hass,this.config.entity,this.registry)]);
+  },
+  clearCleaningEstimate() {
+    if (this._cleaningEstimate && this._cleaningEstimateKey) {
+      try { sessionStorage.removeItem(this._cleaningEstimateKey); } catch { /* Storage is optional. */ }
+    }
+    this._cleaningEstimate = null;
+  },
+  beginCleaningEstimate(minutes) {
+    this.clearCleaningEstimate();
+    const telemetry = this.adapter.estimateTelemetry?.(this._hass,this.config.entity);
+    if (!telemetry || this._previewDialog) return;
+    const context = this.estimateContext();
+    this._cleaningEstimateKey = `dyson-planner:estimate:${context}`;
+    this._cleaningEstimate = createSessionEstimate(minutes,context,telemetry);
+    this._estimateRestoreKey = this._cleaningEstimateKey;
+    this.updateCleaningEstimate();
+  },
+  updateCleaningEstimate() {
+    if (!this.config || !this.model || this._previewDialog) return;
+    // A card can receive cached/disconnected HA data before registry loading.
+    // Do not consume or delete a saved session until live identity is established.
+    if (!this._registryLoaded || this.registryError
+        || this._hass?.connected === false || !this._hass?.states?.[this.config.entity]) return;
+    const telemetry = this.adapter.estimateTelemetry?.(this._hass,this.config.entity);
+    if (!this._cleaningEstimate && telemetry && (!telemetry.signature
+        || this.adapter.mapId?.(this._hass,this.config.entity) == null)) return;
+    const context = this.estimateContext();
+    const key = `dyson-planner:estimate:${context}`;
+    if (this._cleaningEstimate && this._cleaningEstimate.context !== context) this.clearCleaningEstimate();
+    if (!telemetry) { this.clearCleaningEstimate(); return; }
+    if (!this._cleaningEstimate && this._estimateRestoreKey !== key) {
+      try {
+        this._cleaningEstimate = restoreSessionEstimate(JSON.parse(sessionStorage.getItem(key)),context,telemetry);
+        // Startup snapshots may be incomplete. Retry without deleting the saved
+        // record; restore still requires the exact robot, map and state signature.
+        if (this._cleaningEstimate) this._estimateRestoreKey = key;
+      } catch { /* A missing/corrupt snapshot must not affect robot controls. */ }
+    }
+    this._cleaningEstimateKey = key;
+    if (this._cleaningEstimate) {
+      this._cleaningEstimate = advanceSessionEstimate(this._cleaningEstimate,telemetry);
+      // Do not recover across unknown offline/error/dock intervals after reload.
+      try {
+        if (telemetry.signature && ['running','paused'].includes(telemetry.phase))
+          sessionStorage.setItem(key,JSON.stringify(this._cleaningEstimate));
+        else sessionStorage.removeItem(key);
+      } catch { /* Continue the in-memory countdown when storage is disabled. */ }
+    }
+    this.paintCleaningEstimate();
+  },
+  cleaningEstimateHtml() {
+    return `<div class="cleaning-estimate" hidden><span class="cleaning-estimate-text"></span><div class="cleaning-estimate-track" role="progressbar" aria-label="${this.ht('Estimated cleaning time remaining')}" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>`;
+  },
+  paintCleaningEstimate() {
+    const element = this.shadowRoot.querySelector('.cleaning-estimate');
+    if (!element) return;
+    const record = this._cleaningEstimate;
+    element.hidden = !record;
+    const section = element.closest('.session');
+    section.classList.toggle('has-countdown',!!record);
+    if (!record) return;
+    section.hidden = false;
+    const {remaining,percent,time} = sessionEstimateDisplay(record);
+    const text = remaining > 0 ? this.t('Approx. {time} remaining', {time}) : this.t('Cleaning is taking longer than estimated');
+    const label = element.querySelector('.cleaning-estimate-text');
+    label.textContent = text; label.title = text;
+    const bar = element.querySelector('.cleaning-estimate-track');
+    bar.setAttribute('aria-valuenow',String(Math.round(percent)));
+    bar.setAttribute('aria-valuetext',text);
+    bar.firstElementChild.style.width = `${percent}%`;
+    element.classList.toggle('estimate-held', record.phase !== 'running');
+  },
+};
+
 
 function stationIndicator(field, refillStatus, language = 'en') {
   const t = (key, params) => translate(language, key, params);
@@ -4924,6 +5075,7 @@ header,.station-rows{--hud-red:var(--error-color,#db4437);--hud-blue:var(--blue-
 :host([data-theme=modern]) .map-section{margin:0;padding:20px}
 :host([data-theme=modern]) .session-footer{margin:14px var(--dp-padding) 0;padding:12px 0 14px;border-top:1px solid var(--dp-line)}
 :host([data-theme=modern]) .session-actions button{min-height:38px;padding:6px 12px;border-radius:13px;border:1px solid color-mix(in srgb,var(--session-color) 45%,var(--dp-line));background:color-mix(in srgb,var(--session-color) 12%,var(--dp-modern-surface));color:var(--session-color)}
+.cleaning-estimate{width:100%;min-width:0;height:29px;flex:none}.cleaning-estimate-text{display:block;color:var(--dp-muted);font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cleaning-estimate-track{height:3px;margin-top:5px;border-radius:999px;background:var(--dp-line);overflow:hidden}.cleaning-estimate-track>span{display:block;height:100%;background:var(--dp-accent);border-radius:inherit}.estimate-held .cleaning-estimate-track>span{opacity:.6}:host([data-theme=modern]) .session.has-countdown{height:auto;min-height:43px;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:0}:host([data-theme=modern]) .session.has-countdown+.map-section{padding-top:8px}
 .session-actions.with-skip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .session-secondary-actions{display:flex;gap:8px;min-width:0;container-type:inline-size}
 .session-secondary-actions .session-toggle{min-width:0}
@@ -5262,7 +5414,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this.config.language = normalized.language; this.update(); return;
     }
     if (this.config?.entity !== config.entity || (this.config?.integration ?? 'auto') !== (config.integration ?? 'auto')) {
-      this.clearSessionEnd();
+      this.clearSessionEnd(); this.clearCleaningEstimate();
       this.clearPendingStart(); this.requestedPlan = null; this.sessionObserved = false;
     }
     this.consumablesOpen = false; this.stationMessage = ''; this.stationError = false;
@@ -5296,6 +5448,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       if (this.adapter.usesDockTimer && this.model
           && this.shadowRoot.querySelector('.activity-remaining:not([hidden])')) this.updateStatus();
       if (this.schedulesView) this.updateScheduleCountdown();
+      this.updateCleaningEstimate();
     }, 1000);
   }
   disconnectedCallback() {
@@ -5322,6 +5475,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this._sessionEndTimer = null;
       if (!this.isConnected || this.config.entity !== entity || this.busy || this.pendingStart || this.view.active) return;
       this.requestedPlan = null; this.sessionObserved = false;
+      this.clearCleaningEstimate();
       this.render();
     }, 5000);
   }
@@ -5433,10 +5587,12 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       return matches.length === 1 ? roomKey(matches[0]) : entity;
     });
     const reported = this.adapter.cleaningView(this._hass, this.config.entity, false, this.registry);
-    if (reported.active || this.busy || this.pendingStart) this.clearSessionEnd();
+    if (reported.active || this.busy || this.pendingStart
+        || (this._cleaningEstimate && this.adapter.estimateTelemetry?.(this._hass,this.config.entity)?.holdForDock)) this.clearSessionEnd();
     if (reported.live) {
       this.clearPendingStart(); this.sessionObserved = true;
-    } else if (!reported.active && !this.busy && !this.pendingStart && this.sessionObserved) {
+    } else if (!reported.active && !this.busy && !this.pendingStart && (this.sessionObserved || this._cleaningEstimate)
+        && !(this._cleaningEstimate && this.adapter.estimateTelemetry?.(this._hass,this.config.entity)?.holdForDock)) {
       this.deferSessionEnd();
       this.message = ''; this.error = false;
     }
@@ -5449,6 +5605,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.reconcileScheduleConfirmation();
     this.reconcileSettingSwitch();
     this.reconcileMapSwitch();
+    this.updateCleaningEstimate();
     this.render();
   }
   onChange(event) {
@@ -5563,6 +5720,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     if (this._mapRequest) return;
     if (this._previewDialog || this.busy || this.view.active || !this.isConnected) return;
     this.clearSessionEnd();
+    this.clearCleaningEstimate();
     this.busy = true; this.error = false;
     const config = this.config, context = this.draftContext;
     const detachRevision = this._detachRevision ?? 0;
@@ -5572,6 +5730,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       const planning = this.getRoomPlanningState(model);
       if (!planning.supportsStart || !planning.canStart) throw new UiError(planning.notice || model.startBlockReason || this.adapter.startBlockReason(this._hass, config.entity, this.registry) || 'This action is not available for the current robot state.');
       const submitted = {selected:[...this.selected], settings:structuredClone(this.settingDraft), planning:structuredClone(this.planningDraft ?? {})};
+      const estimateMinutes = this.adapter.planningEstimate?.({hass:this._hass,registry:this.registry,config,model,selected:submitted.selected,draft:submitted.settings});
       // Keep this request visible while the integration call is pending; the
       // robot can report an active session before callService resolves.
       this.requestedPlan = { rooms: this.selected.map(entity => {
@@ -5594,13 +5753,14 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this._submittedReadback = this.captureSubmittedReadback(model, submitted);
       this.settingDraft = {}; this.planningDraft = {};
       this.requestedPlan = plan;
+      this.beginCleaningEstimate(estimateMinutes);
       this.sessionObserved = this.adapter.cleaningView(this._hass, config.entity, false, this.registry).live;
       if (!this.sessionObserved) {
         this.pendingStart = true;
         this._startTimer = setTimeout(() => {
           this.pendingStart = false;
           if (!this.adapter.cleaningView(this._hass, config.entity, false, this.registry).active) {
-            this.requestedPlan = null; this.error = true;
+            this.requestedPlan = null; this.clearCleaningEstimate(); this.error = true;
             this.message = 'The start was sent, but the robot has not reported an active session. Check its status before trying again.';
           }
           this.update();
@@ -6027,7 +6187,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       : toggleHtml;
     // Keep the map element mounted across status and message updates so polling,
     // the last good image and in-flight requests are independent of card renders.
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul></section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions ${skipSupported ? 'with-skip' : ''}">${secondaryControls}<button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}<section class="session"><ul class="requested"></ul>${this.cleaningEstimateHtml()}</section>${this.showSessionMap ? `<div class="map-section">${this.config.theme !== 'modern' ? `<div class="map-title">${this.ht("Cleaning map")}</div><p class="map-caption">${this.ht("Refreshes about every 5 seconds")}</p>` : ''}<dyson-planner-map></dyson-planner-map></div>` : ''}<footer class="session-footer"><div class="actions session-actions ${skipSupported ? 'with-skip' : ''}">${secondaryControls}<button class="home" data-control="return_to_base" data-focus="home"><ha-icon icon="mdi:home-import-outline"></ha-icon>${this.ht("Home")}</button></div></footer></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'session');
     const root = this.shadowRoot;
     this.updateBattery();
     this.updateConsumables();
@@ -6043,6 +6203,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     const list = root.querySelector('.requested');
     if (list.innerHTML !== chips) list.innerHTML = chips;
     root.querySelector('.session').hidden = this.config.theme !== 'modern' && !chips;
+    this.paintCleaningEstimate();
     const paused = this._hass.states[this.config.entity]?.state === 'paused';
     const toggle = root.querySelector('.session-toggle');
     toggle.dataset.control = paused ? 'start' : 'pause';
@@ -6101,6 +6262,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     return `<div class="modern-control">${scope === 'planning' ? '' : `<label class="field-label" for="${slider}">${label}</label>`}<div class="stepped-slider ${blocked ? 'disabled' : ''} ${field.alwaysWrite && !valid ? 'unset' : ''}"><div class="slider-ticks" aria-hidden="true">${options.map((_, i) => `<span class="slider-tick" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}"></span>`).join('')}</div><input id="${slider}" type="range" min="0" max="${options.length - 1}" step="1" value="${Math.max(0, index)}" aria-label="${h(name)}" aria-valuetext="${this.ht(valid ? value : unknown)}" ${attrs} data-focus="${focus}" ${blocked || options.length < 2 ? 'disabled' : ''}></div><div class="slider-options" style="--options:${options.length}">${options.map((option, i) => `<button ${attrs} data-option="${h(option)}" style="--stop:${options.length > 1 ? i / (options.length - 1) : 0}" data-focus="${focus}-${i}" aria-pressed="${value === option}" ${disabled ? 'disabled' : ''}>${this.ht(option)}</button>`).join('')}</div>${!valid ? `<span class="badge">${this.ht(unknown)}</span>` : ''}</div>`;
   }
   zoneStarted(dimensions) {
+    this.clearCleaningEstimate();
     const valid = dimensions && ['widthCm','heightCm'].every(key => Number.isFinite(dimensions[key]) && dimensions[key] > 0);
     this.zoneView = false; this.zoneDraft = null; this.requestedPlan = valid ? { zone: { ...dimensions } } : null; this.message = ''; this.error = false;
     this.clearPendingStart();
@@ -6211,7 +6373,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
 }
 
-Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, mapSelectionCardMethods);
+Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, mapSelectionCardMethods, sessionEstimateCardMethods);
 
 if (!customElements.get('dyson-cleaning-planner-card')) customElements.define('dyson-cleaning-planner-card', DysonCleaningPlannerCard);
 window.customCards = window.customCards || [];
