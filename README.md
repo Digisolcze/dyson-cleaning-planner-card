@@ -200,13 +200,13 @@ The trash icon beside **Local draft** discards unsaved changes. Reloading the ca
 For supported Spot+Scrub room plans, an approximate duration appears beside the selected-room count. The calculation uses the selected rooms' cleanable areas and modes, including mixed modes and Vacuum then Mop. It requires the integration to expose `room_areas` on the Floor Map camera for the active map; no estimate is shown for missing data or repeated passes.
 
 <p align="center">
-  <a href="docs/images/time-plan.png"><img src="docs/images/time-plan.png" alt="Room planner showing an approximate 28-minute duration beside the selected-room count" width="740"></a>
+  <a href="docs/images/time-plan.png"><img src="docs/images/time-plan.png" alt="Room planner showing an approximate 28-minute duration beside the selected-room count" width="600"></a>
 </p>
 
 After starting an eligible plan from the card, a countdown and slim bar appear above the cleaning map. The countdown holds during pauses and interruptions. If the estimate runs out, the card reports that cleaning is taking longer instead of declaring it finished. Reloading in the same browser tab preserves the countdown when the robot, map and reported session still match.
 
 <p align="center">
-  <a href="docs/images/time-clean.png"><img src="docs/images/time-clean.png" alt="Active cleaning session showing the estimated remaining time and slim progress bar below the room badge" width="740"></a>
+  <a href="docs/images/time-clean.png"><img src="docs/images/time-clean.png" alt="Active cleaning session showing the estimated remaining time and slim progress bar below the room badge" width="600"></a>
 </p>
 
 These are local estimates, not robot-reported progress. They do not cover zone cleans or externally started jobs, and do not restore room badges or survive every interrupted session or HA restart.
