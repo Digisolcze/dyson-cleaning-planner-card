@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/planner-banner.svg?v=1.9.0" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
+  <img src="docs/images/planner-banner.svg?v=1.9.1" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   Plan room or zone cleaning, manage weekly schedules, and follow your Dyson's progress in Home Assistant.
 </p>
 
-**Version 1.9.0**
+**Version 1.9.1**
 
 <p align="center">
   <a href="#installation">Installation</a> &middot;
@@ -263,7 +263,7 @@ Times use **Home Assistant's time zone**. The time picker stays inside the card 
 
 Schedules are shown only when the integration exposes the required sensor. Spot+Scrub AI / RB05 supports creation, room/settings editing, toggling and deletion. R1/R2 currently show a read-only list. The integration learns plans when they are saved or changed while connected; open and save existing schedules in MyDyson if the list is incomplete. See the [Spot+Scrub schedule guide](docs/spot-scrub-schedules.md) for capabilities and validation.
 
-The **experimental hass-dyson adapter**, tested against v0.40.0-beta.6, supports creation, weekdays/time editing, toggling and deletion when its actions are available. Creation reuses the robot's stored room selection; the card cannot choose schedule rooms or display reliable selected-room names through that interface. The creation dialog explains this limitation. See [hass-dyson schedules](docs/hass-dyson.md#experimental-robot-schedules). Actual scheduled execution, room execution order and behavior across daylight-saving changes still need separate live verification.
+The **experimental hass-dyson adapter** supports creation, weekdays/time editing, toggling and deletion when its actions are available. The base interface was tested against v0.40.0-beta.6; selected-room reporting additionally follows v0.40.1-beta.3. Room chips appear when each schedule exposes the new selection metadata; partial lists are marked and older metadata retains the MyDyson fallback. Creation still reuses the robot's stored room selection, and the card cannot choose schedule rooms through that interface. The creation dialog explains this limitation. See [hass-dyson schedules](docs/hass-dyson.md#experimental-robot-schedules). Actual scheduled execution, room execution order and behavior across daylight-saving changes still need separate live verification.
 
 </details>
 

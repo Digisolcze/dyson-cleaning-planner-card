@@ -7,6 +7,8 @@ import { haRoomsAdapter } from '../src/adapters/ha-rooms.js';
 import { batchFixture } from './fixture.mjs';
 import { hassDysonFixture } from './hass-dyson-fixture.mjs';
 import { haRoomsFixture } from './ha-rooms-fixture.mjs';
+import { schedulesFixture } from './schedules-fixture.mjs';
+import { hassMapsFixture } from './hass-maps-fixture.mjs';
 
 const base = { entity:'vacuum.robot' };
 const room = { key:'switch.kitchen', name:'Kitchen', roomId:'12' };
@@ -180,4 +182,53 @@ test('schedule dots cannot match duplicate names or another map through the curr
   assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:true})),[fallback]);
   schedule.roomIds = [target.roomId];
   assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,{roomSelectionKnown:true})),['#112233']);
+});
+
+test('hass-dyson schedule room chips distinguish selected, partial, empty and legacy metadata', () => {
+  const f=schedulesFixture(), card=colourCard(f), raw=f.hass.states[f.sensor].attributes.schedules;
+  Object.assign(raw[0],{rooms:['Kitchen'],room_ids:[12],room_selection_complete:true});
+  const target=card.model.rooms.find(room=>room.roomId==='12');
+  card.config.room_colors[card.colorKeyForRoom(target)]='#112233';
+  const render=()=>{
+    const state=card.getScheduleState();
+    return state.schedules.map(schedule=>card.scheduleRoomChipsHtml(schedule,state));
+  };
+  let [selected,legacy]=render();
+  assert.deepEqual(chipColours(selected),['#112233']);
+  assert.match(selected,/>Kitchen</);
+  assert.doesNotMatch(selected,/>Hall</);
+  assert.match(legacy,/Selected rooms are not reported/);
+  assert.equal(chipColours(legacy).length,0);
+  raw[0].room_selection_complete=false;
+  const partial=render()[0];
+  assert.match(partial,/selected room list is incomplete/);
+  assert.deepEqual(chipColours(partial),['#112233']);
+  Object.assign(raw[0],{rooms:[],room_ids:[],room_selection_complete:true});
+  assert.match(render()[0],/No rooms selected\./);
+  raw[0].room_selection_complete=false;
+  assert.match(render()[0],/selected room list is incomplete/);
+  assert.doesNotMatch(render()[0],/No rooms selected/);
+  Object.assign(raw[0],{rooms:['<Kitchen>'],room_ids:[99],room_selection_complete:true});
+  assert.match(render()[0],/&lt;Kitchen&gt;/,'reported names are escaped, not replaced by current room names');
+  assert.deepEqual(f.calls,[]);
+});
+
+test('hass-dyson schedules without map metadata never borrow colours from either current map', () => {
+  const f=hassMapsFixture(), sensor='sensor.schedule_rooms';
+  f.registry.push({entity_id:sensor,unique_id:'HD_jdm_schedules',platform:'hass_dyson',device_id:'hd-device'});
+  f.hass.services.hass_dyson.set_robot_schedule={};
+  f.hass.states[sensor]={state:'1',attributes:{in_sync:true,schedules:[{schedule_id:101,enabled:true,
+    days:['mon'],time:'10:00',rooms:['Essbereich'],room_ids:[10],room_selection_complete:true}]}};
+  const card=colourCard(f), state=card.getScheduleState(), schedule=state.schedules[0];
+  for (const mapId of ['1784483068','1795665600']) {
+    f.report(mapId);card.model=card.getModel();
+    const room=card.model.rooms.find(room=>room.roomId==='10');
+    card.config.room_colors[card.colorKeyForRoom(room)]='#112233';
+    const html=card.scheduleRoomChipsHtml(schedule,state);
+    assert.match(html,/>Essbereich</);
+    assert.equal(schedule.mapId,null);
+    assert.equal(schedule.roomMapKnown,false);
+    assert.equal(chipColours(html).includes('#112233'),false);
+  }
+  assert.deepEqual(f.calls,[]);
 });

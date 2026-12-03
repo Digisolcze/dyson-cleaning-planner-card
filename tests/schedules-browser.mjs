@@ -82,6 +82,32 @@ try {
   assert.equal(await card.locator('.schedule-row').count(),2);
   assert.match(await card.locator('.schedule-room-selection').first().innerText(),/Selected rooms are not reported/);
   assert.doesNotMatch(await card.locator('.schedule-row').first().innerText(),/Kitchen|Hall/,'unfiltered integration room names are not presented as the selected plan');
+  await page.evaluate(()=>{
+    window.legacyScheduleRooms=structuredClone(sched.hass.states[sched.sensor].attributes.schedules);
+    Object.assign(sched.hass.states[sched.sensor].attributes.schedules[0],{rooms:['Kitchen'],room_ids:[12],room_selection_complete:true});
+    demo.card.hass={...sched.hass};
+  });
+  for (const width of [375,900]) {
+    await page.setViewportSize({width,height:1200});
+    assert.deepEqual(await card.locator('#schedule-rooms-101 .schedule-room-chip').allTextContents(),['Kitchen']);
+    assert.match(await card.locator('#schedule-rooms-102').innerText(),/Selected rooms are not reported/);
+    assert.equal(await card.locator('.schedule-row').first().evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  }
+  await page.evaluate(()=>{
+    sched.hass.states[sched.sensor].attributes.schedules[0].room_selection_complete=false;
+    demo.card.hass={...sched.hass};
+  });
+  assert.match(await card.locator('#schedule-rooms-101').innerText(),/selected room list is incomplete/);
+  assert.equal(await card.locator('#schedule-rooms-101 .schedule-room-chip').count(),1);
+  await page.evaluate(()=>{
+    Object.assign(sched.hass.states[sched.sensor].attributes.schedules[0],{rooms:[],room_ids:[],room_selection_complete:true});
+    demo.card.hass={...sched.hass};
+  });
+  assert.equal(await card.locator('#schedule-rooms-101').innerText(),'No rooms selected.');
+  await page.evaluate(()=>{
+    sched.hass.states[sched.sensor].attributes.schedules=legacyScheduleRooms;
+    demo.card.hass={...sched.hass};
+  });
   await card.locator('[data-schedule-id="102"] .schedule-toggle-target').click();
   await page.waitForFunction(()=>!demo.card.scheduleSending);
   assert.deepEqual(await page.evaluate(()=>sched.calls.at(-1).data),{device_id:'hd-device',schedule_id:102,enabled:true});

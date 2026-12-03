@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.1
+
+- Display selected-room chips for hass-dyson schedules when the integration provides paired room names/IDs and selection-completeness metadata, as introduced in hass-dyson v0.40.1-beta.3. Keep the MyDyson fallback for older or malformed metadata, mark partial selections and distinguish complete empty selections.
+- Match schedule room colours only with an unambiguous single-map identity; retain reported names with fallback colours when multiple maps are registered. Schedule room selection remains read-only, and creation continues to inherit the robot's stored selection.
+- Add English, German, Dutch and French selection notices, regression coverage and updated adapter documentation. All 279 unit tests, the generated-bundle smoke check and the schedule browser flow passed. Maintainer live testing confirmed selected rooms display correctly in Lovelace.
+
 ## v1.9.0
 
 - Hold active countdowns across observed HA disconnections without charging offline time after reconnect. Persist a held checkpoint so a disconnect immediately before a hard reload does not erase the countdown; restore only for matching session identity. Prevent backward system-clock adjustments from counting an interval twice.

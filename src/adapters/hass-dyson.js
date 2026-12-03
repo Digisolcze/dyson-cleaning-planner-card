@@ -383,15 +383,27 @@ function scheduleState(hass, registry, entity) {
     && Array.isArray(s.rooms) && s.rooms.every(name => typeof name === 'string'))
     && new Set(raw.map(s => s.schedule_id)).size === raw.length;
   const readable = supported && hass?.connected !== false && available(state) && valid;
+  const catalogue = mapCatalogue(hass,registry,entity);
+  // Schedule metadata has no map ID. Only a single known map can supply a
+  // safe colour identity; the robot's current map cannot identify old orders.
+  const scheduleMapId = catalogue.multiMap ? null : roomMap(hass,registry,entity);
   return { supported, available:readable, writable:readable && !!deviceId && available(hass?.states?.[entity]),
-    createSupported:!mapCatalogue(hass,registry,entity).multiMap,
+    createSupported:!catalogue.multiMap,
     deleteSupported:supported && !!hass?.services?.[DOMAIN]?.delete_robot_schedule,
-    schedules:readable ? raw.map(s => ({ id:s.schedule_id, enabled:s.enabled, days:[...s.days], time:s.time, rooms:[...s.rooms], repeat:s.repeat })) : [],
+    schedules:readable ? raw.map(s => {
+      // Older versions list every preference row. Trust selected-room names
+      // only with the new, paired IDs and explicit completeness metadata.
+      const known = typeof s.room_selection_complete === 'boolean' && Array.isArray(s.room_ids)
+        && s.room_ids.length === s.rooms.length && s.room_ids.every(id => Number.isSafeInteger(id) && id >= 0)
+        && new Set(s.room_ids).size === s.room_ids.length && s.rooms.every(name => name.trim());
+      return { id:s.schedule_id, enabled:s.enabled, days:[...s.days], time:s.time, rooms:[...s.rooms], repeat:s.repeat,
+        roomSelectionKnown:known, roomSelectionComplete:known ? s.room_selection_complete : undefined,
+        roomIds:known ? s.room_ids.map(String) : undefined, mapId:scheduleMapId, roomMapKnown:!!scheduleMapId };
+    }) : [],
     inSync:state?.attributes?.in_sync, robotTotal:state?.attributes?.robot_total,
     enabledCount:readable && state.attributes.in_sync === true ? raw.filter(schedule => schedule.enabled).length : null,
-    // beta.6's describe_order lists every preference row, including unselected
-    // rooms. Its action preserves the robot's stored selection flags. Neither
-    // the selected-room flags nor an input to change them reach this API.
+    // Per-order metadata enables display without enabling room-plan editing.
+    // Creation still inherits the robot's stored selection, even on new builds.
     roomSelectionKnown:false, creationUsesStoredRooms:true, deviceId };
 }
 async function setSchedule({ hass, registry, config, id, days, time, enabled, draft = {}, context }) {
