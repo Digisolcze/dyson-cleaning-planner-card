@@ -1,0 +1,101 @@
+import { UiError } from './localize.js';
+
+// Persist in HA's automation configuration, never in dashboard/browser storage.
+export const HA_ZONE_PREFIX = 'dyson_planner_zone_';
+const HA_ZONE_MARKER = 'Dyson Cleaning Planner Card zone v1\n';
+const haZoneDays = ['mon','tue','wed','thu','fri','sat','sun'];
+const haZoneId = id => typeof id === 'string' && /^dyson_planner_zone_[a-f0-9]{32}$/.test(id);
+const haZoneWrites = new WeakMap();
+const orderedJson = value => JSON.stringify(value && typeof value === 'object'
+  ? Array.isArray(value) ? value.map(item => JSON.parse(orderedJson(item)))
+    : Object.fromEntries(Object.keys(value).sort().map(key => [key,JSON.parse(orderedJson(value[key]))])) : value);
+
+export function validateHaZonePlan(plan) {
+  if (!plan || typeof plan.vacuum !== 'string' || !/^vacuum\.[a-z0-9_]+$/.test(plan.vacuum)
+      || typeof plan.mapId !== 'string' || !/^[1-9]\d*$/.test(plan.mapId)
+      || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.trim().length > 100
+      || !Array.isArray(plan.days) || !plan.days.length || new Set(plan.days).size !== plan.days.length
+      || plan.days.some(day => !haZoneDays.includes(day)) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(plan.time)
+      || !Array.isArray(plan.rectangle) || plan.rectangle.length !== 4
+      || plan.rectangle.some(value => typeof value !== 'number' || !Number.isFinite(value))
+      || plan.rectangle[0] >= plan.rectangle[2] || plan.rectangle[1] >= plan.rectangle[3]
+      || !['vacuum','mop','vacuumAndMop','vacuumThenMop'].includes(plan.settings?.clean_type)
+      || !['auto','boost','quiet','quick'].includes(plan.settings.cleaning_strategy)
+      || !['veryLow','low','medium','high'].includes(plan.settings.water_level)
+      || ![1,2].includes(plan.settings.mop_passes) || plan.settings.dry_passes !== 1) {
+    throw new UiError('Choose a name, weekdays, time and a valid zone.');
+  }
+  return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),
+    days:haZoneDays.filter(day => plan.days.includes(day)),time:plan.time,rectangle:[...plan.rectangle],
+    settings:Object.fromEntries(['clean_type','cleaning_strategy','water_level','mop_passes','dry_passes'].map(key => [key,plan.settings[key]]))};
+}
+
+export function haZoneAutomation(id, input) {
+  if (!haZoneId(id)) throw new Error('Invalid managed automation ID');
+  const plan = validateHaZonePlan(input);
+  const metadata = {vacuum:plan.vacuum,mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings};
+  // A time condition keeps weekday filtering compatible with older HA versions.
+  // Runtime checks also run with the dashboard closed. clean_zone revalidates
+  // readiness/map identity in the integration immediately before starting.
+  return {id,alias:plan.name,description:HA_ZONE_MARKER + JSON.stringify(metadata),
+    triggers:[{trigger:'time',at:plan.time+':00'}],
+    conditions:[{condition:'time',weekday:plan.days},
+      {condition:'template',value_template:`{{ states('${plan.vacuum}') in ['docked', 'idle', 'error'] and state_attr('${plan.vacuum}', 'map_id') | string == '${plan.mapId}' and state_attr('${plan.vacuum}', 'ready_to_start') == true }}`}],
+    actions:[{action:'dyson_spot_scrub.clean_zone',data:{entity_id:plan.vacuum,map_id:plan.mapId,rectangle:plan.rectangle,...plan.settings}}],
+    mode:'single'};
+}
+
+export function readHaZoneAutomation(raw) {
+  try {
+    if (!haZoneId(raw?.id) || !raw.description?.startsWith(HA_ZONE_MARKER)) return null;
+    const metadata = JSON.parse(raw.description.slice(HA_ZONE_MARKER.length));
+    const plan = validateHaZonePlan({...metadata,name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
+    // Unknown/manual actions, conditions or fields must not be overwritten by
+    // the simple editor. Keep the full fetched config as a concurrency baseline.
+    if (orderedJson(raw) !== orderedJson(haZoneAutomation(raw.id,plan))) return null;
+    return {...plan,id:raw.id,source:'ha',repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
+  } catch { return null; }
+}
+
+export function haZoneCandidates(hass) {
+  return Object.entries(hass?.states ?? {}).filter(([entity,state]) => entity.startsWith('automation.') && haZoneId(state.attributes?.id))
+    .map(([entity,state]) => ({entity,id:state.attributes.id,state:state.state,updated:state.last_updated}));
+}
+
+export async function writeHaZoneAutomation(hass, {kind,id,plan,baseline,entity}, current = () => true) {
+  const owner=hass.connection ?? hass;
+  const writes=haZoneWrites.get(owner) ?? new Set();
+  if (writes.has(id)) throw new UiError('An action for this Dyson is already running in this browser.');
+  haZoneWrites.set(owner,writes);writes.add(id);
+  try { return await performHaZoneWrite(hass,{kind,id,plan,baseline,entity},current); }
+  finally { writes.delete(id); }
+}
+
+async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current) {
+  if (hass?.user?.is_admin !== true || hass.connected === false || typeof hass.callApi !== 'function') {
+    throw new UiError('Administrator access is required to manage HA zone schedules.');
+  }
+  if (!haZoneId(id) || !current()) throw new UiError('The zone schedule context changed. Reopen the editor.');
+  if (kind !== 'create') {
+    const fresh = await hass.callApi('GET',`config/automation/config/${id}`);
+    if (!readHaZoneAutomation(fresh) || orderedJson(fresh) !== orderedJson(baseline)) {
+      throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
+    }
+    if (!current()) throw new UiError('The zone schedule context changed. Reopen the editor.');
+  }
+  if (kind === 'toggle') {
+    const state = hass.states?.[entity];
+    if (state?.attributes?.id !== id || !['on','off'].includes(state.state)) throw new UiError('This schedule is no longer available. Refresh the schedule list.');
+    return hass.callService('automation',plan.enabled ? 'turn_on' : 'turn_off',{entity_id:entity,...(!plan.enabled ? {stop_actions:true} : {})});
+  }
+  if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
+  const config = haZoneAutomation(id,plan);
+  if (!current()) throw new UiError('The zone schedule context changed. Reopen the editor.');
+  return hass.callApi('POST',`config/automation/config/${id}`,config);
+}
+
+export function newHaZoneId() {
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return HA_ZONE_PREFIX + [...bytes].map(value => value.toString(16).padStart(2,'0')).join('');
+}

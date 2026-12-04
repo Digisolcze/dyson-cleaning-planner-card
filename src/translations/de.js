@@ -395,5 +395,18 @@ export const de = {
   "Switch map: {name}": "Karte wechseln: {name}",
   "Saved maps": "Gespeicherte Karten",
   "Map switching is unavailable. Refresh the map list and check the robot.": "Kartenwechsel nicht verfügbar. Kartenliste aktualisieren und Roboter prüfen.",
-  "The map switch has not been confirmed. Check the selected map before trying again.": "Der Kartenwechsel wurde nicht bestätigt. Vor einem erneuten Versuch die ausgewählte Karte prüfen."
+  "The map switch has not been confirmed. Check the selected map before trying again.": "Der Kartenwechsel wurde nicht bestätigt. Vor einem erneuten Versuch die ausgewählte Karte prüfen.",
+  "Create HA schedule": "HA-Zeitplan erstellen",
+  "Schedule name": "Name des Reinigungsplans",
+  "Administrator access is required to manage HA zone schedules.": "Zum Verwalten von HA-Zonenzeitplänen sind Administratorrechte erforderlich.",
+  "Choose a name, weekdays, time and a valid zone.": "Name, Wochentage, Uhrzeit und eine gültige Zone festlegen.",
+  "The zone schedule context changed. Reopen the editor.": "Die Zuordnung des Zonenzeitplans hat sich geändert. Editor erneut öffnen.",
+  "This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.": "Diese HA-Automation wurde außerhalb der Karte geändert. Zeitplan erneut öffnen oder den HA-Automationseditor verwenden.",
+  "Some HA zone schedules could not be read. Check the automations and permissions in Home Assistant.": "Einige HA-Zonenzeitpläne konnten nicht gelesen werden. Automationen und Berechtigungen in Home Assistant prüfen.",
+  "The active map changed. The schedule editor was closed without saving.": "Die aktive Karte wurde gewechselt. Der Zeitplaneditor wurde ohne Speichern geschlossen.",
+  "This removes the schedule automation from Home Assistant.": "Dies entfernt die Zeitplan-Automation aus Home Assistant.",
+  "This schedule runs only when its saved map is active and the robot is ready.": "Dieser Zeitplan wird nur ausgeführt, wenn seine gespeicherte Karte aktiv und der Roboter startbereit ist.",
+  "The saved zone is outside the current map image.": "Die gespeicherte Zone liegt außerhalb des aktuellen Kartenbilds.",
+  "HA schedule request failed. Check the automation before trying again. {error}": "HA-Zeitplananfrage fehlgeschlagen. Vor einem erneuten Versuch die Automation prüfen. {error}",
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "Die Änderung wurde von Home Assistant nicht bestätigt. Vor einem erneuten Versuch die Automation prüfen."
 };

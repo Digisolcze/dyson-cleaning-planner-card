@@ -1,8 +1,8 @@
 # Testing v1.9.2
 
-## Current validation status - 4 December 2026
+## Current validation status - 5 December 2026
 
-Current card version is **1.9.2** on `fix/room-chips-storage`. Latest full card checks: **280 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version remains **1.9.2**. The unreleased HA zone schedule work adds nine unit cases, including saved-mode chip colours, bringing the full suite to **289 unit tests**, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| HA zone schedules (unreleased) | Nine unit cases, including saved-mode name-chip colours, and Edge browser coverage exercise persisted automations, ownership, permissions, concurrent/stale changes, map filtering, metric reprojection and shared Modern/Classic controls at 375/900 px. Screenshots reviewed. Maintainer live testing on 5 December confirmed creation of the HA automation, zone cleaning at the configured time, bidirectional enabled-state synchronization, editing with a changed zone, and deletion of the HA automation. Wrong-map/non-ready skips, external map changes during editing, reload/restart persistence and clock changes remain separate live checks. See [live acceptance](#ha-zone-schedule-live-acceptance---5-december-2026) and [HA schedule contract](docs/spot-scrub-schedules.md#home-assistant-zone-schedules) |
 | hass-dyson selected schedule rooms | Four additional unit cases cover per-entry complete/partial/empty/legacy metadata, invalid optional fields, escaped reported names, unchanged write payloads and colour isolation when schedule map identity is unknown. The schedule browser flow passed in Edge, including new chips at 375/900px and partial/empty fallback states. Source contract follows hass-dyson v0.40.1-beta.3. Maintainer live testing confirmed selected rooms display correctly in Lovelace |
 | Planning estimates and session countdown | Unit checks cover supported modes, mixed plans, missing data, timer transitions and reload guards. Browser checks cover ticking, pause/resume, four languages, responsive layout, overrun, end/external starts and an actual uncached reload. Maintainer confirmed estimates closely match MyDyson and Ctrl+F5 retains the active countdown |
 | Room-chip reload recovery | Unit checks cover optional estimates, invalid stored rooms, map/session mismatch and legacy snapshots. Browser checks cover uncached disconnect/reload with one and two passes, retained order, hidden unsupported countdown, end cleanup and external-start isolation. Maintainer confirmed room chips remain after reloading in live Home Assistant on 4 December 2026 |
@@ -43,6 +44,25 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## HA zone schedule live acceptance - 5 December 2026
+
+The maintainer reported a successful first live test with the unreleased HA zone
+schedule implementation, while the card version remains **1.9.2**:
+
+- Creating a schedule through the card created its HA automation.
+- The zone was cleaned at the requested time.
+- Switching the automation in HA updated the card, and switching it in the card
+  updated the automation's enabled state.
+- Editing with a changed zone worked.
+- Deleting the schedule also removed the HA automation.
+
+These observations validate the core workflow on the maintainer's installation;
+they do not extend the simulated coverage to other HA versions or robot models.
+Remaining live checks are a wrong active map, a non-ready robot, an external map
+change while editing, discovery/enabled-state persistence after dashboard reload
+and HA restart, and execution around clock changes. No automatic map switching
+was added or tested.
 
 ## v1.8.1 release preparation - 1 December 2026
 

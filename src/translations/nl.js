@@ -395,5 +395,18 @@ export const nl = {
   "Switch map: {name}": "Kaart wisselen: {name}",
   "Saved maps": "Opgeslagen kaarten",
   "Map switching is unavailable. Refresh the map list and check the robot.": "Kaart wisselen is niet beschikbaar. Vernieuw de kaartenlijst en controleer de robot.",
-  "The map switch has not been confirmed. Check the selected map before trying again.": "De kaartwissel is niet bevestigd. Controleer de geselecteerde kaart voordat je het opnieuw probeert."
+  "The map switch has not been confirmed. Check the selected map before trying again.": "De kaartwissel is niet bevestigd. Controleer de geselecteerde kaart voordat je het opnieuw probeert.",
+  "Create HA schedule": "HA-schema maken",
+  "Schedule name": "Naam van het reinigingsschema",
+  "Administrator access is required to manage HA zone schedules.": "Beheerdersrechten zijn vereist om HA-zoneschema's te beheren.",
+  "Choose a name, weekdays, time and a valid zone.": "Kies een naam, weekdagen, tijd en een geldige zone.",
+  "The zone schedule context changed. Reopen the editor.": "De context van het zoneschema is gewijzigd. Open de editor opnieuw.",
+  "This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.": "Deze HA-automatisering is buiten de kaart gewijzigd. Open het schema opnieuw of gebruik de HA-automatiseringseditor.",
+  "Some HA zone schedules could not be read. Check the automations and permissions in Home Assistant.": "Sommige HA-zoneschema's konden niet worden gelezen. Controleer de automatiseringen en rechten in Home Assistant.",
+  "The active map changed. The schedule editor was closed without saving.": "De actieve plattegrond is gewijzigd. De schema-editor is gesloten zonder op te slaan.",
+  "This removes the schedule automation from Home Assistant.": "Dit verwijdert de schema-automatisering uit Home Assistant.",
+  "This schedule runs only when its saved map is active and the robot is ready.": "Dit schema wordt alleen uitgevoerd als de opgeslagen plattegrond actief is en de robot gereed is.",
+  "The saved zone is outside the current map image.": "De opgeslagen zone valt buiten de huidige plattegrondafbeelding.",
+  "HA schedule request failed. Check the automation before trying again. {error}": "HA-schema-aanvraag mislukt. Controleer de automatisering voordat u het opnieuw probeert. {error}",
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer de automatisering voordat u het opnieuw probeert."
 };

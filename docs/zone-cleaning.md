@@ -29,6 +29,21 @@ is ready. Session status temporarily overrides the selected tab, as for Schedule
 once ready, the card returns to Zone. Starting a zone clean from this card still
 leaves the editor and opens the normal session view.
 
+### Create a Home Assistant zone schedule
+
+Administrators can use **Create HA schedule**, above **YAML for automation** in
+the zone settings. A verified map and valid zone are required. The shared
+schedule dialog adds a required name, weekdays and start time, and displays the
+zone's map with an editable rectangle and cleaning settings. Drag or resize the
+rectangle, or use its keyboard arrow controls. Changes are local until Save;
+Discard preserves the stored plan and the zone planner's original draft.
+
+The schedule belongs permanently to its original map. The editor offers no map
+selection; an external map change closes it without saving. Create a new plan
+on another map instead. The shared Schedules tab shows only the active map's
+entries, with an HA/Dyson source label above each unchanged selection circle.
+See [HA zone schedules](spot-scrub-schedules.md#home-assistant-zone-schedules).
+
 ### Export an automation action
 
 At the bottom of the zone settings, **YAML for automation** opens a second view

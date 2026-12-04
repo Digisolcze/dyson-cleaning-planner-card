@@ -73,6 +73,98 @@ All mutations share the adapter's room-action lock. State changes wait for HA; e
 
 ## Validation
 
+## Home Assistant zone schedules
+
+The Spot+Scrub zone settings provide **Create HA schedule** above the YAML export.
+The existing schedule dialog keeps its weekdays, time picker, footer and
+confirmation behavior. HA zone plans add a required name (up to 100 characters),
+and **Zone** replaces selectable rooms with the calibrated map, movable/resizable
+rectangle and cleaning settings. The editor has no Start action or map selector.
+Creating, saving or deleting a plan does not send robot commands.
+
+The Schedules overview combines native Dyson room plans and the card's HA zone
+plans for the **currently active map**, using stable map IDs. The source label
+HA/Dyson is independently positioned above the existing centered selection
+circle, preserving the click target and menu behavior. HA entries contain one
+name chip. In cleaning-mode colour mode, its marker uses the schedule's saved
+zone cleaning mode and the same trusted palette as Dyson room chips. Vacuum
+then Mop displays the ordered vacuum/mop pair; missing or incomplete colour
+metadata uses the same standard-colour fallback. Planner drafts and the current
+robot activity do not change a saved plan's mode. Counts and next-clean predictions include both sources when their
+metadata is complete. An HA plan hidden by another map remains enabled in HA;
+visibility is not an activation condition.
+
+### Persistence, execution and permissions
+
+Plans are real HA automations, saved through the same configuration API used by
+the HA automation editor (`GET`/`POST`/`DELETE config/automation/config/<id>`).
+The automation integration and writable UI-managed automation configuration must
+be available. HA enforces administrator access to this API; this first version
+also requires an administrator in the card for discovery and all HA schedule
+controls. Non-administrators see an explanatory notice, while Dyson capabilities
+remain independently determined by their integration. No separate token or
+browser-local schedule database is used. Automation IDs use the
+`dyson_planner_zone_` prefix plus a random 128-bit value; a versioned description
+records robot, map and zone metadata. Only these recognized configurations are
+managed by the card, and they remain visible in HA's regular automation editor.
+
+The overview reads authoritative automation configuration and actual entity
+on/off state. Toggling uses `automation.turn_on`/`automation.turn_off`; turning
+off also cancels a currently preparing automation run, without issuing a vacuum
+Stop command. Editing retains the current enabled state. Discovery repeats on
+entity updates, reconnection/remount and a 30-second read-only refresh. Failed or
+uncertain writes are not retried automatically. Missing confirmation is reported
+after ten seconds. A pre-write configuration read rejects stale or manually
+customized configurations; unsupported managed automations produce a notice
+rather than having their extra actions/conditions removed. Same-session writes
+to one automation are mutually exclusive. The HA config API has no compare-and-
+swap contract, so edits from separate clients cannot be made fully atomic.
+
+HA executes the time trigger in its configured time zone with the saved weekday
+condition, even while the dashboard is closed. It checks the vacuum's active
+`map_id` and literal `ready_to_start: true`, then calls
+`dyson_spot_scrub.clean_zone` once with that explicit map and rectangle. The
+integration revalidates readiness and map identity. A wrong map or non-ready
+robot skips that occurrence; there is no map switch, catch-up, queue or retry.
+The card does not install a separate per-robot scheduler. Runtime arbitration
+with other HA/native jobs remains the integration's responsibility.
+
+Zones are stored in robot metres and reprojected onto the currently verified
+camera image, accounting for changed image bounds and display rotation. No
+camera token, PNG or pixel coordinates are persisted. An out-of-image zone is
+rejected rather than silently moved. Remapping requires reviewing/recreating
+the plan even if a map ID is reused. An external map change closes the editor
+without saving and immediately filters the list to the new map. A physically
+correct robot location is still required; map selection is not localization.
+
+### Validation
+
+`tests/ha-zone-schedules.test.mjs` covers persistent payloads, strict ownership,
+invalid inputs, stale/concurrent changes, permission/context checks, map/robot
+scope, metric reprojection and authoritative confirmation. The browser suite
+`node tests/ha-zone-schedules-browser.mjs` exercises Modern/Classic at 375/900 px:
+creation, editing, geometry/settings changes, required fields, source/circle
+placement, name chips and saved-mode colours (including two phase dots and
+palette updates), toggle/delete, remount discovery, config failures,
+external map changes and lost admin permissions. The preview simulates the HA
+configuration API; these checks never access a real HA instance.
+
+Maintainer live acceptance on **5 December 2026** confirmed:
+
+- Creating a zone schedule in the card creates the corresponding HA automation.
+- The robot cleans the zone at the configured time.
+- Enabled-state changes synchronize in both directions: HA automation to card,
+  and card to HA automation.
+- Editing a schedule with a changed zone works.
+- Deleting the schedule in the card also deletes its HA automation.
+
+These are maintainer-reported live results, separate from the simulated tests.
+Remaining live checks: skips for a different active map and a non-ready robot,
+external map changes during editing, disabled-state persistence and discovery
+after dashboard reload/HA restart, and execution around clock changes.
+
+## Native schedule validation
+
 `tests/spot-schedules.test.mjs` checks source-shaped metadata, selected IDs/order, exact action payloads, draft isolation, identity/map validation, read-only models, missing services and shared locking. `node tests/spot-schedules-browser.mjs` checks both themes at 375/900 px, all three planning tabs, selected-room display, creation, edit/toggle/delete, numbered selection/reselection, explicit setting overrides, saved-value display and preselection, readback after reopening, legacy/partial metadata and unknown-setting placeholders, map mismatch, empty-plan prevention, header dismissal, sync warnings, scroll limits, errors and offline/read-only states. These use simulated HA and send no real commands.
 
 Maintainer live tests during development confirmed creation with selected rooms and cleaning settings, toggling, deletion, days/time editing and room/settings editing. The subsequent planner-style editor and responsive overview were also reviewed in live Home Assistant. These checks do not establish actual scheduled execution, robot room execution order or behavior across daylight-saving changes.

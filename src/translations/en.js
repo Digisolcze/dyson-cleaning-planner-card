@@ -395,5 +395,18 @@ export const en = {
   "Switch map: {name}": "Switch map: {name}",
   "Saved maps": "Saved maps",
   "Map switching is unavailable. Refresh the map list and check the robot.": "Map switching is unavailable. Refresh the map list and check the robot.",
-  "The map switch has not been confirmed. Check the selected map before trying again.": "The map switch has not been confirmed. Check the selected map before trying again."
+  "The map switch has not been confirmed. Check the selected map before trying again.": "The map switch has not been confirmed. Check the selected map before trying again.",
+  "Create HA schedule": "Create HA schedule",
+  "Schedule name": "Schedule name",
+  "Administrator access is required to manage HA zone schedules.": "Administrator access is required to manage HA zone schedules.",
+  "Choose a name, weekdays, time and a valid zone.": "Choose a name, weekdays, time and a valid zone.",
+  "The zone schedule context changed. Reopen the editor.": "The zone schedule context changed. Reopen the editor.",
+  "This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.": "This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.",
+  "Some HA zone schedules could not be read. Check the automations and permissions in Home Assistant.": "Some HA zone schedules could not be read. Check the automations and permissions in Home Assistant.",
+  "The active map changed. The schedule editor was closed without saving.": "The active map changed. The schedule editor was closed without saving.",
+  "This removes the schedule automation from Home Assistant.": "This removes the schedule automation from Home Assistant.",
+  "This schedule runs only when its saved map is active and the robot is ready.": "This schedule runs only when its saved map is active and the robot is ready.",
+  "The saved zone is outside the current map image.": "The saved zone is outside the current map image.",
+  "HA schedule request failed. Check the automation before trying again. {error}": "HA schedule request failed. Check the automation before trying again. {error}",
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "The change has not been confirmed by Home Assistant. Check the automation before trying again."
 };

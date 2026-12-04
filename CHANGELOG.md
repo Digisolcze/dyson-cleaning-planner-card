@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add administrator-managed HA zone schedules from the zone settings. Reuse the schedule dialog with a required name, the calibrated editable rectangle and its cleaning settings. Store real HA automations with fixed robot/map identities and runtime map/readiness checks; keep automatic map switching out of this change.
+- Combine HA zone plans and native Dyson room schedules in the active-map overview, with an HA/Dyson label above each unchanged selection circle, one name chip for HA plans and shared toggle/Edit/Delete behavior. Preserve enabled state during editing, close zone editors on external map changes and rediscover plans from HA after remounts.
+- Use the saved HA zone cleaning mode for its name-chip marker when cleaning-mode colours are selected, sharing Dyson's palette, ordered Vacuum then Mop dots and standard-colour fallback.
+- Add persistent-config validation, permission/context/concurrent-edit guards, English/German/Dutch/French text, an in-memory preview API and unit/browser coverage. On 5 December 2026, maintainer live testing confirmed creation in HA, zone cleaning at the configured time, bidirectional enabled-state synchronization, editing with a changed zone, and deletion of the corresponding HA automation. Release version remains v1.9.2; runtime skip cases, reload/restart persistence and clock changes still need separate live checks.
+
 ## v1.9.2
 
 - Preserve requested room names and selection order across same-tab reloads for matching Spot+Scrub cleaning sessions. Share the countdown storage and identity checks, but retain room chips independently of time-estimate availability, including repeated-pass plans. Clear the saved request at session end; do not infer progress or rooms for external starts.

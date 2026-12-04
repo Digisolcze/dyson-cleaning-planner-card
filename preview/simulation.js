@@ -4,6 +4,7 @@ import {mapSelectionFixture} from '../tests/map-selection-fixture.mjs';
 import {hassMapsFixture,hassMapA,hassMapB} from '../tests/hass-maps-fixture.mjs';
 import {schedulesFixture} from '../tests/schedules-fixture.mjs';
 import {haRoomsFixture,enableFanSpeed} from '../tests/ha-rooms-fixture.mjs';
+import {addHaZoneSchedules} from '../tests/ha-zone-schedules-fixture.mjs';
 
 export const situations={ready:'Ready at the station',vacuuming:'Vacuuming',mopping:'Mopping',paused:'Paused',
   returning:'Returning',washing:'Washing the roller',drying:'Drying the roller',emptying:'Emptying the bin',
@@ -193,5 +194,6 @@ export function createDemoProfile(adapter='dyson_spot_scrub',{latency=280}={}) {
   f.config={...f.config,integration:adapter,map_selector_style:'chips'};
   if(f.currentMap) f.setMap(f.currentMap);
   f.setScenario('ready');
+  if(spot)addHaZoneSchedules(f);
   return f;
 }
