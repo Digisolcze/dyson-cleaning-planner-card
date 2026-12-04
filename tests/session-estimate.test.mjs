@@ -155,3 +155,20 @@ test('disconnect preserves a held checkpoint across reload without consuming off
     if(previousStorage===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=previousStorage;
   }
 });
+
+
+test('room request restores without an estimate and rejects invalid stored room lists',()=>{
+  const rooms=[{room_id:'2',name:'Kitchen'},{room_id:'1',name:'Hall'}];
+  const record=createSessionEstimate(null,'robot-map',running,1000,rooms);
+  assert.equal(record.totalMs,null);
+  assert.deepEqual(restoreSessionEstimate(record,'robot-map',running,11000).rooms,rooms);
+  assert.equal(restoreSessionEstimate(record,'another-map',running,11000),null);
+  assert.equal(restoreSessionEstimate(record,'robot-map',{...running,signature:'another-job'},11000),null);
+  assert.equal(restoreSessionEstimate({...record,rooms:[rooms[0],rooms[0]]},'robot-map',running,11000),null);
+  assert.equal(restoreSessionEstimate({...record,rooms:[{room_id:'2',name:{}}]},'robot-map',running,11000),null);
+  const withEstimate=createSessionEstimate(2,'robot-map',running,1000,rooms);
+  rooms[0].name='Changed draft';
+  assert.equal(withEstimate.rooms[0].name,'Kitchen','request is a snapshot, not a mutable draft');
+  const legacy={...withEstimate};delete legacy.rooms;
+  assert.ok(restoreSessionEstimate(legacy,'robot-map',running,11000),'existing countdown-only storage stays compatible');
+});

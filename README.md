@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/planner-banner.svg?v=1.9.1" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
+  <img src="docs/images/planner-banner.svg?v=1.9.2" alt="Dyson Cleaning Planner — room and zone planning, weekly schedules, live map and dock controls for Home Assistant" width="1100">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   Plan room or zone cleaning, manage weekly schedules, and follow your Dyson's progress in Home Assistant.
 </p>
 
-**Version 1.9.1**
+**Version 1.9.2**
 
 <p align="center">
   <a href="#installation">Installation</a> &middot;
@@ -209,7 +209,7 @@ After starting an eligible plan from the card, a countdown and slim bar appear a
   <a href="docs/images/time-clean.png"><img src="docs/images/time-clean.png" alt="Active cleaning session showing the estimated remaining time and slim progress bar below the room badge" width="600"></a>
 </p>
 
-These are local estimates, not robot-reported progress. They do not cover zone cleans or externally started jobs, and do not restore room badges or survive every interrupted session or HA restart.
+These are local estimates, not robot-reported progress. They do not cover zone cleans or externally started jobs, and do not survive every interrupted session or HA restart.
 
 ### Clean a zone
 
@@ -269,7 +269,7 @@ The **experimental hass-dyson adapter** supports creation, weekdays/time editing
 
 ### During and after cleaning
 
-The card switches to a cleaning view with robot status, an optional live map, and room badges when known. A zone started from this card shows its dimensions instead. Use **Pause**, **Resume**, or **Home** as available.
+The card switches to a cleaning view with robot status, an optional live map, and room badges when known. For Spot+Scrub room starts, room badges and their order are restored after a reload in the same browser tab when the robot, map and reported session still match, even without a time estimate. A zone started from this card shows its dimensions instead. Use **Pause**, **Resume**, or **Home** as available.
 
 <p align="center">
   <a href="docs/images/cleaning-session.png"><img src="docs/images/cleaning-session.png" alt="Active cleaning session with a live floor plan, coloured cleaning paths and Skip current room, Pause and Home controls" width="600"></a>
@@ -404,7 +404,7 @@ These options belong in the individual card's code editor, not in `configuration
 
 ## Limitations and troubleshooting
 
-- The card relies on the integration for room data, robot status and supported actions. Room badges and zone dimensions may show the request made from this card; they are not confirmed cleaning progress and are not retained after reloading the card.
+- The card relies on the integration for room data, robot status and supported actions. Room badges and zone dimensions may show the request made from this card; they are not confirmed cleaning progress. Spot+Scrub room requests can be restored in the same tab for a matching session; zone dimensions and other adapters' room requests are not retained after reload.
 - On upgrade, cards without an explicit `theme` use Modern. Select Classic in the editor to retain the previous layout.
 - After changes to the robot's map, use **Refresh rooms** below the room order in the card editor if needed.
 - Zone selection requires **Spot+Scrub integration v2.3.0 or newer** and a calibrated camera image. If the image cannot be verified, Start stays disabled. Reload the map; if the problem persists, confirm the required integration version is installed and the selected camera belongs to the same robot.

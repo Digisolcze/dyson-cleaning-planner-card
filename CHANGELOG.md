@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.2
+
+- Preserve requested room names and selection order across same-tab reloads for matching Spot+Scrub cleaning sessions. Share the countdown storage and identity checks, but retain room chips independently of time-estimate availability, including repeated-pass plans. Clear the saved request at session end; do not infer progress or rooms for external starts.
+
+- Validated with 280 unit tests, bundle smoke checks and browser reload tests with and without a countdown. Maintainer confirmed room-chip persistence in live Home Assistant.
+
 ## v1.9.1
 
 - Display selected-room chips for hass-dyson schedules when the integration provides paired room names/IDs and selection-completeness metadata, as introduced in hass-dyson v0.40.1-beta.3. Keep the MyDyson fallback for older or malformed metadata, mark partial selections and distinguish complete empty selections.
