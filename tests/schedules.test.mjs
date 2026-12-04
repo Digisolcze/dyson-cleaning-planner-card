@@ -46,6 +46,52 @@ test('creating a schedule sends one action with draft settings, without selectin
   assert.deepEqual(f.appScheduleRooms.get(103),['Hall'],'all names in sensor metadata do not mean all rooms are selected');
 });
 
+test('new hass-dyson metadata reports selection per schedule without changing write capabilities', async () => {
+  const f=schedulesFixture(), raw=f.hass.states[f.sensor].attributes.schedules;
+  Object.assign(raw[0],{rooms:['Kitchen'],room_ids:[12],room_selection_complete:true});
+  let state=adapter.scheduleState(f.hass,f.registry,f.entity);
+  assert.equal(state.schedules[0].roomSelectionKnown,true);
+  assert.equal(state.schedules[0].roomSelectionComplete,true);
+  assert.deepEqual(state.schedules[0].roomIds,['12']);
+  assert.deepEqual(state.schedules[0].rooms,['Kitchen']);
+  assert.equal(state.schedules[0].mapId,'123');
+  assert.equal(state.schedules[1].roomSelectionKnown,false,'legacy rows stay unknown in mixed lists');
+  assert.equal(state.roomSelectionKnown,false,'display metadata does not enable room editing');
+  assert.equal(state.creationUsesStoredRooms,true);
+  assert.equal(adapter.scheduleRoomOptions,undefined);
+  Object.assign(raw[1],{rooms:['Hall'],room_ids:[10],room_selection_complete:false});
+  state=adapter.scheduleState(f.hass,f.registry,f.entity);
+  assert.equal(state.schedules[1].roomSelectionKnown,true);
+  assert.equal(state.schedules[1].roomSelectionComplete,false);
+  assert.deepEqual(state.schedules[1].rooms,['Hall']);
+  await adapter.setSchedule({...request(f),id:101});
+  assert.deepEqual(f.calls[0].data,{device_id:'hd-device',schedule_id:101,days:['tue','thu'],time:'10:00'});
+  assert.deepEqual(raw[0].room_ids,[12],'time edits preserve selected-room metadata');
+});
+
+test('missing or malformed optional room metadata falls back without disabling schedule controls', () => {
+  for (const metadata of [{}, {room_ids:[12]}, {room_selection_complete:true},
+    {room_ids:[12],room_selection_complete:'true'}, {room_ids:['12'],room_selection_complete:true},
+    {room_ids:[12,10],room_selection_complete:true}, {room_ids:[-1],room_selection_complete:true},
+    {room_ids:[Number.MAX_SAFE_INTEGER+1],room_selection_complete:true},
+    {rooms:['Kitchen','Hall'],room_ids:[12,12],room_selection_complete:true},
+    {rooms:[' '],room_ids:[12],room_selection_complete:true}]) {
+    const f=schedulesFixture();
+    Object.assign(f.hass.states[f.sensor].attributes.schedules[0],{rooms:['Kitchen']},metadata);
+    const state=adapter.scheduleState(f.hass,f.registry,f.entity);
+    assert.equal(state.available,true,JSON.stringify(metadata));
+    assert.equal(state.writable,true);
+    assert.equal(state.schedules[0].roomSelectionKnown,false);
+    assert.equal(state.schedules[0].roomIds,undefined);
+  }
+  const f=schedulesFixture();
+  Object.assign(f.hass.states[f.sensor].attributes.schedules[0],{rooms:[],room_ids:[],room_selection_complete:true});
+  const state=adapter.scheduleState(f.hass,f.registry,f.entity);
+  assert.equal(state.schedules[0].roomSelectionKnown,true);
+  assert.equal(state.schedules[0].roomSelectionComplete,true);
+  assert.deepEqual(state.schedules[0].roomIds,[]);
+});
+
 test('editing time and days preserves activation and rooms; toggling sends only id and state', async () => {
   const f=schedulesFixture();
   await adapter.setSchedule({...request(f),id:102,days:['sun','mon','mon'],time:'09:15',draft:{'12':{cleaning_mode:'Mop'}}});

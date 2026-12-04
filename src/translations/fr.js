@@ -99,6 +99,8 @@ export const fr = {
   "Deleting schedule …": "Suppression du planning …",
   "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.": "L'intégration reprend la sélection de pièces enregistrée sur le robot. Cette carte ne peut pas la modifier. Vérifiez les pièces sélectionnées dans MyDyson après la création du planning.",
   "Selected rooms are not reported by this integration. Check them in MyDyson.": "L'intégration ne communique pas les pièces sélectionnées. Vérifiez-les dans MyDyson.",
+  "The selected room list is incomplete. Check it in MyDyson.": "La liste des pièces sélectionnées est incomplète. Vérifiez-la dans MyDyson.",
+  "No rooms selected.": "Aucune pièce sélectionnée.",
   "Choose time": "Choisir l'heure",
   "Apply time": "Appliquer l'heure",
   "Hour": "Heure",

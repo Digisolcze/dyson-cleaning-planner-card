@@ -99,6 +99,8 @@ export const nl = {
   "Deleting schedule …": "Schema verwijderen …",
   "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.": "De integratie neemt de in de robot opgeslagen kamerselectie over. Deze kaart kan die niet wijzigen. Controleer na het maken de geselecteerde kamers in MyDyson.",
   "Selected rooms are not reported by this integration. Check them in MyDyson.": "De integratie meldt de geselecteerde kamers niet. Controleer ze in MyDyson.",
+  "The selected room list is incomplete. Check it in MyDyson.": "De lijst met geselecteerde kamers is onvolledig. Controleer deze in MyDyson.",
+  "No rooms selected.": "Geen kamers geselecteerd.",
   "Choose time": "Tijd kiezen",
   "Apply time": "Tijd toepassen",
   "Hour": "Uur",

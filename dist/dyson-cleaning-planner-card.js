@@ -1,4 +1,4 @@
-/* Dyson Cleaning Planner Card v1.9.0 | MIT */
+/* Dyson Cleaning Planner Card v1.9.1 | MIT */
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 const en = {
   "Estimated cleaning time remaining": "Estimated cleaning time remaining",
@@ -100,6 +100,8 @@ const en = {
   "Deleting schedule …": "Deleting schedule …",
   "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.": "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.",
   "Selected rooms are not reported by this integration. Check them in MyDyson.": "Selected rooms are not reported by this integration. Check them in MyDyson.",
+  "The selected room list is incomplete. Check it in MyDyson.": "The selected room list is incomplete. Check it in MyDyson.",
+  "No rooms selected.": "No rooms selected.",
   "Choose time": "Choose time",
   "Apply time": "Apply time",
   "Hour": "Hour",
@@ -498,6 +500,8 @@ const de = {
   "Deleting schedule …": "Zeitplan wird gelöscht …",
   "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.": "Die Integration übernimmt die im Roboter gespeicherte Raumauswahl. Diese Karte kann sie nicht ändern. Prüfe die ausgewählten Räume nach dem Erstellen in MyDyson.",
   "Selected rooms are not reported by this integration. Check them in MyDyson.": "Die Integration meldet die ausgewählten Räume nicht. Prüfe sie in MyDyson.",
+  "The selected room list is incomplete. Check it in MyDyson.": "Die Liste der ausgewählten Räume ist unvollständig. Prüfe sie in MyDyson.",
+  "No rooms selected.": "Keine Räume ausgewählt.",
   "Choose time": "Uhrzeit wählen",
   "Apply time": "Uhrzeit übernehmen",
   "Hour": "Stunde",
@@ -896,6 +900,8 @@ const nl = {
   "Deleting schedule …": "Schema verwijderen …",
   "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.": "De integratie neemt de in de robot opgeslagen kamerselectie over. Deze kaart kan die niet wijzigen. Controleer na het maken de geselecteerde kamers in MyDyson.",
   "Selected rooms are not reported by this integration. Check them in MyDyson.": "De integratie meldt de geselecteerde kamers niet. Controleer ze in MyDyson.",
+  "The selected room list is incomplete. Check it in MyDyson.": "De lijst met geselecteerde kamers is onvolledig. Controleer deze in MyDyson.",
+  "No rooms selected.": "Geen kamers geselecteerd.",
   "Choose time": "Tijd kiezen",
   "Apply time": "Tijd toepassen",
   "Hour": "Uur",
@@ -1294,6 +1300,8 @@ const fr = {
   "Deleting schedule …": "Suppression du planning …",
   "The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.": "L'intégration reprend la sélection de pièces enregistrée sur le robot. Cette carte ne peut pas la modifier. Vérifiez les pièces sélectionnées dans MyDyson après la création du planning.",
   "Selected rooms are not reported by this integration. Check them in MyDyson.": "L'intégration ne communique pas les pièces sélectionnées. Vérifiez-les dans MyDyson.",
+  "The selected room list is incomplete. Check it in MyDyson.": "La liste des pièces sélectionnées est incomplète. Vérifiez-la dans MyDyson.",
+  "No rooms selected.": "Aucune pièce sélectionnée.",
   "Choose time": "Choisir l'heure",
   "Apply time": "Appliquer l'heure",
   "Hour": "Heure",
@@ -3141,15 +3149,27 @@ function scheduleState(hass, registry, entity) {
     && Array.isArray(s.rooms) && s.rooms.every(name => typeof name === 'string'))
     && new Set(raw.map(s => s.schedule_id)).size === raw.length;
   const readable = supported && hass?.connected !== false && available(state) && valid;
+  const catalogue = mapCatalogue(hass,registry,entity);
+  // Schedule metadata has no map ID. Only a single known map can supply a
+  // safe colour identity; the robot's current map cannot identify old orders.
+  const scheduleMapId = catalogue.multiMap ? null : roomMap(hass,registry,entity);
   return { supported, available:readable, writable:readable && !!deviceId && available(hass?.states?.[entity]),
-    createSupported:!mapCatalogue(hass,registry,entity).multiMap,
+    createSupported:!catalogue.multiMap,
     deleteSupported:supported && !!hass?.services?.[DOMAIN]?.delete_robot_schedule,
-    schedules:readable ? raw.map(s => ({ id:s.schedule_id, enabled:s.enabled, days:[...s.days], time:s.time, rooms:[...s.rooms], repeat:s.repeat })) : [],
+    schedules:readable ? raw.map(s => {
+      // Older versions list every preference row. Trust selected-room names
+      // only with the new, paired IDs and explicit completeness metadata.
+      const known = typeof s.room_selection_complete === 'boolean' && Array.isArray(s.room_ids)
+        && s.room_ids.length === s.rooms.length && s.room_ids.every(id => Number.isSafeInteger(id) && id >= 0)
+        && new Set(s.room_ids).size === s.room_ids.length && s.rooms.every(name => name.trim());
+      return { id:s.schedule_id, enabled:s.enabled, days:[...s.days], time:s.time, rooms:[...s.rooms], repeat:s.repeat,
+        roomSelectionKnown:known, roomSelectionComplete:known ? s.room_selection_complete : undefined,
+        roomIds:known ? s.room_ids.map(String) : undefined, mapId:scheduleMapId, roomMapKnown:!!scheduleMapId };
+    }) : [],
     inSync:state?.attributes?.in_sync, robotTotal:state?.attributes?.robot_total,
     enabledCount:readable && state.attributes.in_sync === true ? raw.filter(schedule => schedule.enabled).length : null,
-    // beta.6's describe_order lists every preference row, including unselected
-    // rooms. Its action preserves the robot's stored selection flags. Neither
-    // the selected-room flags nor an input to change them reach this API.
+    // Per-order metadata enables display without enabling room-plan editing.
+    // Creation still inherits the robot's stored selection, even on new builds.
     roomSelectionKnown:false, creationUsesStoredRooms:true, deviceId };
 }
 async function setSchedule({ hass, registry, config, id, days, time, enabled, draft = {}, context }) {
@@ -4338,9 +4358,11 @@ const scheduleCardMethods = {
     }).join('')}</span>`;
   },
   scheduleRoomChipsHtml(schedule, state) {
-    if (!state.roomSelectionKnown) return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}">${this.ht('Selected rooms are not reported by this integration. Check them in MyDyson.')}</span>`;
+    if (!(schedule.roomSelectionKnown ?? state.roomSelectionKnown)) return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}">${this.ht('Selected rooms are not reported by this integration. Check them in MyDyson.')}</span>`;
     const rooms = this.model.rooms.filter(room => !room.excluded);
-    const sameMap = schedule.mapId == null || String(schedule.mapId) === String(this.roomColorMapId);
+    const sameMap = schedule.roomMapKnown !== false && (schedule.mapId == null || String(schedule.mapId) === String(this.roomColorMapId));
+    const note = schedule.roomSelectionComplete === false ? 'The selected room list is incomplete. Check it in MyDyson.'
+      : schedule.roomSelectionComplete === true && !schedule.rooms.length ? 'No rooms selected.' : null;
     return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}" role="list">${schedule.rooms.map((name,index) => {
       const matches = sameMap ? this.model.rooms.filter(room => schedule.roomIds?.[index] ? room.roomId === schedule.roomIds[index] : room.name === name) : [];
       const room = matches.length === 1 ? matches[0] : undefined;
@@ -4349,7 +4371,7 @@ const scheduleCardMethods = {
       const mode = schedule.roomSettings?.[schedule.roomIds?.[index]]?.cleaning_mode ?? null;
       const appearance = this.colorsForRoom(room, rank, schedule.mapId ?? this.roomColorMapId, sameMap ? mode : null);
       return `<span class="schedule-room-chip${appearance.colors.length === 2 ? ' has-phase-dots' : ''}" role="listitem" style="--room-color:${appearance.color}">${this.phaseDotsHtml(appearance.colors)}<span>${escapeHtml(name)}</span></span>`;
-    }).join('')}</span>`;
+    }).join('')}${note ? `<span role="listitem">${this.ht(note)}</span>` : ''}</span>`;
   },
   scheduleMenuHtml(state) {
     if (this.scheduleMenu == null || this.scheduleDialog || this.consumablesOpen || !state.writable

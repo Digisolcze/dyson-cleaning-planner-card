@@ -185,9 +185,11 @@ export const scheduleCardMethods = {
     }).join('')}</span>`;
   },
   scheduleRoomChipsHtml(schedule, state) {
-    if (!state.roomSelectionKnown) return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}">${this.ht('Selected rooms are not reported by this integration. Check them in MyDyson.')}</span>`;
+    if (!(schedule.roomSelectionKnown ?? state.roomSelectionKnown)) return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}">${this.ht('Selected rooms are not reported by this integration. Check them in MyDyson.')}</span>`;
     const rooms = this.model.rooms.filter(room => !room.excluded);
-    const sameMap = schedule.mapId == null || String(schedule.mapId) === String(this.roomColorMapId);
+    const sameMap = schedule.roomMapKnown !== false && (schedule.mapId == null || String(schedule.mapId) === String(this.roomColorMapId));
+    const note = schedule.roomSelectionComplete === false ? 'The selected room list is incomplete. Check it in MyDyson.'
+      : schedule.roomSelectionComplete === true && !schedule.rooms.length ? 'No rooms selected.' : null;
     return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}" role="list">${schedule.rooms.map((name,index) => {
       const matches = sameMap ? this.model.rooms.filter(room => schedule.roomIds?.[index] ? room.roomId === schedule.roomIds[index] : room.name === name) : [];
       const room = matches.length === 1 ? matches[0] : undefined;
@@ -196,7 +198,7 @@ export const scheduleCardMethods = {
       const mode = schedule.roomSettings?.[schedule.roomIds?.[index]]?.cleaning_mode ?? null;
       const appearance = this.colorsForRoom(room, rank, schedule.mapId ?? this.roomColorMapId, sameMap ? mode : null);
       return `<span class="schedule-room-chip${appearance.colors.length === 2 ? ' has-phase-dots' : ''}" role="listitem" style="--room-color:${appearance.color}">${this.phaseDotsHtml(appearance.colors)}<span>${escapeHtml(name)}</span></span>`;
-    }).join('')}</span>`;
+    }).join('')}${note ? `<span role="listitem">${this.ht(note)}</span>` : ''}</span>`;
   },
   scheduleMenuHtml(state) {
     if (this.scheduleMenu == null || this.scheduleDialog || this.consumablesOpen || !state.writable
