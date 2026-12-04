@@ -1,8 +1,8 @@
-# Testing v1.9.1
+# Testing v1.9.2
 
-## Current validation status - 3 December 2026
+## Current validation status - 4 December 2026
 
-Current card version is **1.9.1** on `fix/hass-dyson-scheduler-roomlist`. Latest full card checks: **279 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.9.2** on `fix/room-chips-storage`. Latest full card checks: **280 unit tests**, rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -12,6 +12,7 @@ describe the original test runs, not current installation requirements.
 | --- | --- |
 | hass-dyson selected schedule rooms | Four additional unit cases cover per-entry complete/partial/empty/legacy metadata, invalid optional fields, escaped reported names, unchanged write payloads and colour isolation when schedule map identity is unknown. The schedule browser flow passed in Edge, including new chips at 375/900px and partial/empty fallback states. Source contract follows hass-dyson v0.40.1-beta.3. Maintainer live testing confirmed selected rooms display correctly in Lovelace |
 | Planning estimates and session countdown | Unit checks cover supported modes, mixed plans, missing data, timer transitions and reload guards. Browser checks cover ticking, pause/resume, four languages, responsive layout, overrun, end/external starts and an actual uncached reload. Maintainer confirmed estimates closely match MyDyson and Ctrl+F5 retains the active countdown |
+| Room-chip reload recovery | Unit checks cover optional estimates, invalid stored rooms, map/session mismatch and legacy snapshots. Browser checks cover uncached disconnect/reload with one and two passes, retained order, hidden unsupported countdown, end cleanup and external-start isolation. Maintainer confirmed room chips remain after reloading in live Home Assistant on 4 December 2026 |
 | Zone automation YAML export | One additional unit case checks exact start/export data across all modes, repetitions and rotations. Browser checks cover Modern/Classic at 320/375/900px, four languages, clipboard success/fallback/failure, retained drafts, keyboard access, readiness independence and map/session invalidation. Screenshots visually reviewed; live HA acceptance pending |
 | v1.8.0 preview integration colour controls | Backend regression and public-page browser checks passed for live path colours, retained planner/schedule drafts, reset, offline/map persistence and adapter gating at mobile/desktop widths in light/dark appearance. Prepared locally; publication is separate |
 | Vacuum then Mop two-colour markers | Three additional unit cases and the dedicated browser suite passed for ordered phase colours, flat accent averaging, split rings/neutral centres, paired dots, Classic indicators and whole-marker fallback/recovery. Reproduces the maintainer's 04:00 bedroom/11:00 kitchen examples in both themes at 320/900px in light/dark appearance. Maintainer confirmed the expected appearance with planner/schedule screenshots |

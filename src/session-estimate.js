@@ -1,7 +1,23 @@
-// Browser-local estimate, never robot-reported progress or a completion signal.
-export function createSessionEstimate(minutes, context, telemetry, now = Date.now()) {
-  if (!Number.isFinite(minutes) || minutes <= 0) return null;
-  return {version:1, context, totalMs:minutes * 60000, elapsedMs:0, updatedAt:now,
+// Browser-local room request with an optional estimate, never robot-reported progress.
+function storedRequestRooms(rooms) {
+  if (!Array.isArray(rooms) || !rooms.length || rooms.length > 200) return null;
+  const ids = new Set();
+  const result = [];
+  for (const room of rooms) {
+    if (!room || typeof room.name !== 'string' || !room.name.trim()
+        || room.name.length > 1000 || typeof room.room_id !== 'string' || !room.room_id
+        || ids.has(room.room_id)) return null;
+    ids.add(room.room_id);
+    result.push({room_id:room.room_id, name:room.name,
+      ...(typeof room.entity_id === 'string' ? {entity_id:room.entity_id} : {})});
+  }
+  return result;
+}
+export function createSessionEstimate(minutes, context, telemetry, now = Date.now(), rooms = null) {
+  const requestRooms = storedRequestRooms(rooms);
+  const totalMs = Number.isFinite(minutes) && minutes > 0 ? minutes * 60000 : null;
+  if (totalMs === null && !requestRooms) return null;
+  return {version:1, context, totalMs, rooms:requestRooms, elapsedMs:0, updatedAt:now,
     phase:telemetry.phase, signature:telemetry.signature};
 }
 export function advanceSessionEstimate(record, telemetry, now = Date.now()) {
@@ -27,15 +43,16 @@ function normalizedEstimateSignature(signature) {
   } catch { return signature; }
 }
 export function restoreSessionEstimate(raw, context, telemetry, now = Date.now()) {
+  const rooms = storedRequestRooms(raw?.rooms);
   const phase = raw?.disconnected === true && raw.phase === 'waiting' ? raw.resumePhase : raw?.phase;
   if (!raw || raw.version !== 1 || raw.context !== context || !telemetry.signature
       || normalizedEstimateSignature(raw.signature) !== normalizedEstimateSignature(telemetry.signature) || phase !== telemetry.phase
       || !['running','paused'].includes(phase)
-      || !Number.isFinite(raw.totalMs) || raw.totalMs <= 0
+      || !(Number.isFinite(raw.totalMs) && raw.totalMs > 0 || raw.totalMs === null && rooms)
       || !Number.isFinite(raw.elapsedMs) || raw.elapsedMs < 0
       || !Number.isFinite(raw.updatedAt) || raw.updatedAt > now
       || now - raw.updatedAt > 24 * 60 * 60000) return null;
-  return advanceSessionEstimate({...raw,signature:telemetry.signature},telemetry,now);
+  return advanceSessionEstimate({...raw,rooms,signature:telemetry.signature},telemetry,now);
 }
 export function sessionEstimateDisplay(record) {
   const remaining = Math.max(0, record.totalMs - record.elapsedMs);
@@ -61,7 +78,7 @@ export const sessionEstimateCardMethods = {
     if (!telemetry || this._previewDialog) return;
     const context = this.estimateContext();
     this._cleaningEstimateKey = `dyson-planner:estimate:${context}`;
-    this._cleaningEstimate = createSessionEstimate(minutes,context,telemetry);
+    this._cleaningEstimate = createSessionEstimate(minutes,context,telemetry,Date.now(),this.requestedPlan?.rooms);
     this._estimateRestoreKey = this._cleaningEstimateKey;
     this.updateCleaningEstimate();
   },
@@ -94,14 +111,22 @@ export const sessionEstimateCardMethods = {
         || this.adapter.mapId?.(this._hass,this.config.entity) == null)) return;
     const context = this.estimateContext();
     const key = `dyson-planner:estimate:${context}`;
-    if (this._cleaningEstimate && this._cleaningEstimate.context !== context) this.clearCleaningEstimate();
+    if (this._cleaningEstimate && this._cleaningEstimate.context !== context) {
+      if (this._cleaningEstimate.rooms) this.requestedPlan = null;
+      this.clearCleaningEstimate();
+    }
     if (!telemetry) { this.clearCleaningEstimate(); return; }
     if (!this._cleaningEstimate && this._estimateRestoreKey !== key) {
       try {
         this._cleaningEstimate = restoreSessionEstimate(JSON.parse(sessionStorage.getItem(key)),context,telemetry);
         // Startup snapshots may be incomplete. Retry without deleting the saved
         // record; restore still requires the exact robot, map and state signature.
-        if (this._cleaningEstimate) this._estimateRestoreKey = key;
+        if (this._cleaningEstimate) {
+          this._estimateRestoreKey = key;
+          if (!this.requestedPlan && this._cleaningEstimate.rooms) {
+            this.requestedPlan = {rooms:this._cleaningEstimate.rooms.map(room => ({...room}))};
+          }
+        }
       } catch { /* A missing/corrupt snapshot must not affect robot controls. */ }
     }
     this._cleaningEstimateKey = key;
@@ -122,7 +147,7 @@ export const sessionEstimateCardMethods = {
   paintCleaningEstimate() {
     const element = this.shadowRoot.querySelector('.cleaning-estimate');
     if (!element) return;
-    const record = this._cleaningEstimate;
+    const record = this._cleaningEstimate?.totalMs > 0 ? this._cleaningEstimate : null;
     element.hidden = !record;
     const section = element.closest('.session');
     section.classList.toggle('has-countdown',!!record);
