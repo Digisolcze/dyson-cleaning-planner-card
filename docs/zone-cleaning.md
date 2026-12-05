@@ -138,6 +138,11 @@ wrong-map/non-ready execution guards, entity-ID renames and reload/restart
 persistence still need separate live checks. See the [live acceptance
 record](../TESTING.md#saved-zone-live-acceptance---5-december-2026).
 
+In follow-up live testing, the maintainer reported no unexpected behavior across
+the saved-zone template combinations exercised and explicitly confirmed starting
+a template with an extended description directly from the card. See the
+[description-note validation](../TESTING.md#saved-zone-description-note-validation---5-december-2026).
+
 ### Export an automation action
 
 At the bottom of the zone settings, **YAML for automation** opens a second view

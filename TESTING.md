@@ -10,7 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. Live acceptance of this extension is pending |
+| Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. The maintainer confirmed successful live testing across the saved-zone combinations exercised, with no unexpected behavior, including starting a template with an extended description directly from the card |
 | HA schedule description notes and diagnostics | Eleven unit cases cover v1/v2 room/zone descriptions, notes before/after marked metadata, quoted/nested JSON, note preservation through edits/toggles, stale-note conflicts, strict executable/metadata checks, named and escaped diagnostics with HA editor links, failure recovery and minimum/exact counts. Edge browser coverage passes Modern/Classic at 320/900 px in four languages, including edit/remount, same/other-map failures, separate diagnostic reasons and count recovery. Screenshots reviewed. The maintainer subsequently confirmed successful live testing across the room and zone schedule combinations exercised, with no unexpected behavior |
 | HA schedule reliability | Nineteen simulated HA cases cover stable draft IDs, lost POST responses, failed readback followed by manual retry, rejected writes, conflicts, strict 404 handling, context changes and disabled-state preservation, plus room/zone confirmation alongside customized plans on the same map, another map or another robot. Target read failures and stale entities still block confirmation; unrelated failures retain only the list warning. The dedicated reliability browser suite passes in Edge with Modern/Classic at 320/900 px, as do the existing HA room/zone, naming and saved-zone suites. Maintainer live testing confirmed normal workflows, independent operation alongside an unrecognized description and creation after reconnect; exact lost-response recovery remains covered by simulation |
 | PR #55 review corrections | Four unit cases cover source-isolated native creation confirmation, rejection before draft mutation, exact supported values with mode-specific capability checks, and capability loss during a camera read. Edge browser regression passes Modern/Classic at 320/900 px for external-start Pause/Home controls, modal closing, cancelled late loads, missing saved options, exact supported settings, capability loss during/after image loading, tab persistence and explicit replacement/recovery. Existing saved-zone, naming, native schedule, HA zone and zone-planning browser regressions also pass. These are simulated HA checks; separate live edge-case confirmation is pending |
@@ -70,7 +70,12 @@ Restoring the valid sequence automatically restores the entry and clears the
 warning without a forced read or page reload. The HA schedule description browser
 suite also passes. `npm run check` passes all **355 unit tests**, regenerates the
 bundle and passes its standalone smoke check. Version remains **1.10.0**.
-Live acceptance of saved-zone note support is pending.
+
+The maintainer subsequently confirmed successful live testing across the
+saved-zone template combinations exercised, with no unexpected behavior.
+Starting a zone template with an extended description directly from the card
+was explicitly confirmed. This is maintainer-reported live acceptance of the
+description-note extension, separate from the automated simulations above.
 
 ## HA description notes and diagnostic validation - 5 December 2026
 
@@ -103,7 +108,8 @@ then-unchanged saved-zone script format, appending `test` still hid that templat
 and raised a warning while other templates remained visible. Removing the word
 automatically restored the template and cleared the warning without manually
 reloading. The saved-zone extension recorded above addresses that separate case;
-its live acceptance remains pending.
+its successful live acceptance is recorded in the
+[saved-zone note validation](#saved-zone-description-note-validation---5-december-2026).
 
 ## HA schedule reliability live acceptance - 5 December 2026
 
