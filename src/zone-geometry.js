@@ -19,6 +19,24 @@ export function zoneRobotRectangle(rect, calibration, rotation = 0) {
     Math.max(...points.map(p => p[0])), Math.max(...points.map(p => p[1]))];
 }
 
+// Reproject saved robot metres onto the current verified image. Image bounds,
+// dimensions and display rotation are not persistent zone coordinates.
+export function zoneImageRectangle(rectangle, c, rotation = 0) {
+  if (!validZoneCalibration(c) || ![0,90,180,270].includes(rotation)
+      || !Array.isArray(rectangle) || rectangle.length !== 4 || rectangle.some(v => !Number.isFinite(v))
+      || rectangle[0] >= rectangle[2] || rectangle[1] >= rectangle[3]) throw new Error('Invalid zone geometry');
+  const points = [[rectangle[0],rectangle[1]],[rectangle[0],rectangle[3]],
+    [rectangle[2],rectangle[1]],[rectangle[2],rectangle[3]]].map(([x,y]) => {
+    const u = ((x-c.min_x)*c.pixels_per_metre+c.padding)/c.image_width;
+    const v = ((c.max_y-y)*c.pixels_per_metre+c.padding)/c.image_height;
+    return rotation === 90 ? [1-v,u] : rotation === 180 ? [1-u,1-v] : rotation === 270 ? [v,1-u] : [u,v];
+  });
+  const rect = [Math.min(...points.map(p => p[0])),Math.min(...points.map(p => p[1])),
+    Math.max(...points.map(p => p[0])),Math.max(...points.map(p => p[1]))];
+  if (rect.some(v => v < -1e-8 || v > 1+1e-8)) throw new Error('The saved zone is outside the current map image.');
+  return rect.map(v => Math.max(0,Math.min(1,v)));
+}
+
 // SHA-256 fallback for HA served over plain HTTP, where crypto.subtle is absent.
 // The hash binds a camera snapshot to its calibration; it is not authentication.
 export function zoneSha256(bytes) {

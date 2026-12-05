@@ -171,3 +171,33 @@ test('sequential schedule chips show exactly two phase dots and remove them on f
   assert.equal(fallback.includes('has-phase-dots'),false);
   assert.deepEqual(chipColours(fallback),[ROOM_COLORS[0],ROOM_COLORS[1]]);
 });
+
+test('HA zone name chips use their stored cleaning mode, including ordered phase dots and safe fallback', () => {
+  const f=withPalette(spotSchedulesFixture()),card=makeCard(f),state=card.getScheduleState();
+  const schedule={id:'ha-zone',source:'ha',name:'Under the table',mapId:'123',settings:{clean_type:'vacuum'}};
+  card.settingDraft={'10':{cleaning_mode:'Mop'}};
+  f.hass.states[f.entity].attributes.full_clean_action='MOPPING';
+  for(const [mode,color]of [['vacuum',palette.VACUUMING],['mop',palette.MOPPING],['vacuumAndMop',palette.VACUUMING_AND_MOPPING]]) {
+    schedule.settings.clean_type=mode;
+    const html=card.scheduleRoomChipsHtml(schedule,state);
+    assert.deepEqual(chipColours(html),[color]);
+    assert.equal(html.includes('has-phase-dots'),false);
+    assert.match(html,/Under the table/);
+  }
+  schedule.settings.clean_type='vacuumThenMop';
+  const sequential=card.scheduleRoomChipsHtml(schedule,state);
+  assert.equal((sequential.match(/has-phase-dots/g)??[]).length,1);
+  assert.deepEqual([...sequential.matchAll(/<i style="background:([^"]+)"><\/i>/g)].map(match=>match[1]),[palette.VACUUMING,palette.MOPPING]);
+  delete f.hass.states[f.camera].attributes.cleaning_path_colors.MOPPING;
+  const fallback=card.scheduleRoomChipsHtml(schedule,state);
+  assert.deepEqual(chipColours(fallback),[ROOM_COLORS[0]]);
+  assert.equal(fallback.includes('has-phase-dots'),false);
+  f.hass.states[f.camera].attributes.cleaning_path_colors=structuredClone(palette);
+  schedule.mapId='456';
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,state)),[ROOM_COLORS[0]]);
+  schedule.mapId='123';schedule.settings.clean_type='unknown';
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,state)),[ROOM_COLORS[0]]);
+  schedule.settings.clean_type='mop';card.config.room_color_mode='default';
+  assert.deepEqual(chipColours(card.scheduleRoomChipsHtml(schedule,state)),[ROOM_COLORS[0]]);
+  assert.deepEqual(f.calls,[],'colour rendering does not change settings or send commands');
+});

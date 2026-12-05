@@ -8,7 +8,7 @@ The current card requires [UNsync3D Dyson Spot+Scrub v2.3.0 or newer](https://gi
 - Attributes: `schedules`, `known`, `on`, `in_sync`, `unknown` and `can_change`.
 - Each schedule provides `schedule_id`, `enabled`, `days`, `time`, `repeat`, `map_id`, ordered `room_ids`, corresponding `rooms`, and optional `room_settings` keyed by selected room ID. Saved settings use the labels accepted by `set_schedule`; unknown values are omitted by the integration.
 - The integration filters schedule room rows by selection flag `[8]` and orders them by `[10]`. The card displays these selected room names, not every room's stored preferences.
-- `can_change: true` is required for writes. Integration v2.3.0 enables writes for RB05; other models can expose a read-only list. Missing/disabled/ambiguous sensors do not expose schedule controls. Older integration builds without the sensor retain their previous UI.
+- `can_change: true` is required for native writes. Integration v2.3.0 enables writes for RB05; other models can expose a read-only list. Missing/disabled/ambiguous sensors do not expose native schedule controls. HA room schedules use separate capability detection below.
 - `set_schedule` and `delete_schedule` are the only schedule actions used. Each call explicitly targets one vacuum with `entity_id`; no entities or actions are borrowed from hass-dyson.
 
 The sensor can retain known schedules while the robot is offline. Those rows remain readable but cannot authorize a write. An incomplete list (`in_sync: false`) displays the existing explanation to save or toggle schedules in MyDyson while HA is connected. No unknown schedule entries are invented.
@@ -28,10 +28,12 @@ Offline regressions cover A with five schedules / empty B, plans on both maps, e
 ## Creating a schedule from room planning
 
 1. Select at least one room in the room planner and set the desired room options locally.
-2. Click the calendar-plus button beside Save.
+2. Click the calendar-plus button beside Save. **Dyson** is selected by default;
+   administrators can choose **Home Assistant** to save an HA room automation
+   instead (see [HA room schedules](#home-assistant-room-schedules)).
 3. Review or adjust the numbered room selection and cleaning settings, choose weekdays and a local start time, and confirm.
 
-Creation sends a single `dyson_spot_scrub.set_schedule` call:
+Creating a **Dyson** plan sends a single `dyson_spot_scrub.set_schedule` call:
 
 ```yaml
 entity_id: vacuum.your_dyson
@@ -69,9 +71,231 @@ Schedule feedback is shared by both adapters. Toggle requests show a local loadi
 
 The schedule editor and room summaries follow the selected cleaning mode: Vacuum hides water level, Mop hides vacuum power, and combined modes show both. Repetitions remain available in either mode. `always_show_all_settings: true` shows all supported settings, as in room planning. Hidden settings are retained; hidden local overrides are omitted from schedule writes and reappear if the user switches back before saving. If the mode is unreported, all supported fields remain available.
 
-All mutations share the adapter's room-action lock. State changes wait for HA; errors, including backend time conflicts, are shown without automatic retries. Editor previews send no schedule actions. Time is interpreted in HA's time zone; execution across daylight-saving changes remains unverified.
+Native mutations share the adapter's room-action lock. State changes wait for HA; errors, including backend time conflicts, are shown without automatic retries. Editor previews send no schedule actions. Time is interpreted in HA's time zone; execution across daylight-saving changes remains unverified.
 
-## Validation
+## Automatic HA schedule names and zone labels
+
+New HA room and zone schedules prefill **Name in Home Assistant**, for example
+`clean-mo-1600-flur-küche` or `clean-mo-1600-zone-180x120cm`. The common `clean-`
+prefix groups them in HA. Days use fixed `mo/di/mi/do/fr/sa/so` abbreviations in
+weekday order, independently of the card language; time uses `HHmm`. Room names
+follow the selected cleaning order. Spaces/punctuation become hyphens, Unicode
+letters such as umlauts are retained, and names are limited to 100 characters.
+
+Automatic names follow days, time and target changes in the editor. Typing in
+the name field switches that field to manual mode. A restore icon with **Use
+automatic name** returns it to the currently applicable generated name, including
+any changes made since creation. Empty manual names still require correction or
+reset before saving. Changing between Dyson and HA during creation retains the
+local HA name choice; it never creates or renames an automation until Save.
+
+HA zone schedules additionally have an independent **Zone name** for their chip.
+It defaults to the metric rectangle's side lengths, rounded to whole centimetres,
+such as **180 × 120 cm**. Moving the zone keeps those dimensions; resizing updates
+them while this field is automatic. A custom label such as **Flur-Entrance**
+remains unchanged when the rectangle changes. **Use zone dimensions** restores
+the current size. An automatic HA name incorporates that label, for example
+`clean-mo-1600-zone-flur-entrance`; a manual HA name stays fixed. Room schedules
+retain their usual room-name chips. Saved-zone scripts keep their existing
+single-name interface and are not given schedule names.
+
+Naming modes and the independent zone label are stored in the version-2 managed
+description metadata. Automation IDs and entity IDs are retained when names
+change. External HA alias changes are recognized as manual names and preserve
+the independent v2 zone label. Discovery performs no background rename or
+migration. Version-1 entries remain readable with their existing alias and chip
+text treated as manual; their first edit/save writes v2 naming metadata while
+preserving both values. The restore controls also let existing entries opt in.
+Readback confirmation checks the saved naming modes and zone label as well as
+the execution plan. The scheduled actions and map/readiness checks are unchanged.
+
+`tests/ha-schedule-names.test.mjs` covers formatting, Unicode/length limits,
+dimensions, v1/v2 recognition, external aliases, strict metadata handling,
+editor modes, room order, independent label confirmation and script isolation.
+`tests/ha-schedule-names-browser.mjs` checks Modern/Classic at 320/900 px:
+prefilled names, independent labels, manual overrides, current-value resets,
+geometry, room order, external HA renames, stable IDs, v1 preservation/remount
+and retained keyboard focus. These are simulated HA checks. Maintainer live
+testing on **5 December 2026** additionally confirmed creation, renaming,
+switching back and forth during the naming workflow, and starting, with no
+incorrect behavior observed. See the [live validation record](../TESTING.md#automatic-ha-naming-validation---5-december-2026)
+for the scope of that report.
+
+## Home Assistant room schedules
+
+For Spot+Scrub, the room schedule creation dialog offers **Dyson / Home Assistant**
+above the existing controls. Dyson remains the default when native creation is
+available. HA adds a prefilled, editable name (up to 100 characters), while preserving room
+selection/order, cleaning settings, weekdays and time. Switching this choice
+only changes the local creation draft. Existing plans retain their storage type
+while editing. Other adapters keep their existing native schedule interface.
+
+HA room schedules require administrator access to HA's automation configuration
+API, `dyson_spot_scrub.start_rooms_with_settings`, stable room IDs and a known
+active map. This capability is independent of native schedule write permission
+and zone support; if only HA creation is available, HA is selected and Dyson is
+disabled. The card validates current room identities and offered settings before
+saving. Missing rooms, invalid settings or unavailable configuration access
+cannot silently become another plan or fall back to a native write.
+
+Each plan is a real HA automation, stored through
+`GET`/`POST`/`DELETE config/automation/config/<id>`. IDs use
+`dyson_planner_rooms_` plus a random 128-bit value; a versioned description records
+the robot, map, ordered room IDs/names and cleaning settings. This is a separate
+format from zone schedules. Only recognized configurations are managed by the
+card. Adding custom actions or conditions in HA takes the automation outside
+the card's supported format; it remains in HA and is not overwritten.
+Discovery, stale-write checks, strict handling of manual customizations,
+same-session locking and readback use the existing HA schedule infrastructure.
+Name changes in the HA alias are reflected in the card, and editing retains the
+automation's enabled state. Deletion waits for configuration and entity removal.
+
+HA room plans appear in the shared active-map overview, enabled badge and
+next-clean countdown. They use **HA** above the unchanged selection circle and
+normal room-name chips, including colours from each room's saved mode. Toggle,
+Edit and Delete behave like other schedules. Their name identifies the HA
+automation; it does not replace the room chips. They do not appear in MyDyson.
+
+Saving captures all relevant displayed settings for each selected room, including
+values the user did not change. Later general room-preference changes therefore
+do not alter the stored plan. A scheduled HA run calls
+`dyson_spot_scrub.start_rooms_with_settings` once with explicit `entity_id`,
+ordered `room_ids` and the complete relevant `room_settings` snapshot. The robot
+may choose its actual execution order. This service writes the robot's general
+room preferences before starting, unlike native schedules' independent settings;
+the HA editor explains this difference. Saving/editing/deleting the automation
+does not itself change room preferences or start cleaning.
+
+HA executes the time trigger and weekday condition in its configured time zone.
+The saved map and literal `ready_to_start: true` are checked both in the top-level
+conditions and immediately before the action, including manual runs that skip
+top-level conditions. A non-ready robot or wrong map skips the run, without map
+switching, catch-up, queue or retry. HA must be running; the dashboard may be closed.
+
+The current room service has no expected `map_id` input. It checks readiness,
+fresh room IDs and that its map remains unchanged during its own request, but
+cannot compare that map with the automation's saved map. Consequently a map
+change between HA's last condition and the integration capturing its active map
+cannot be made atomic by this card. An expected-map parameter and corresponding
+backend check would be needed to close that boundary completely. The card uses
+the existing API without sending unsupported fields. Relevant integration source:
+[service schema](https://github.com/UNsync3D/ha-dyson-spot-scrub/blob/main/custom_components/dyson_spot_scrub/services.yaml),
+[room start](https://github.com/UNsync3D/ha-dyson-spot-scrub/blob/main/custom_components/dyson_spot_scrub/dyson_mqtt.py).
+
+`tests/ha-room-schedules.test.mjs` covers persistence, complete snapshots, strict
+ownership, validation, permissions/context/concurrency, mixed map/robot discovery,
+native defaults, stored-versus-live values, capability separation and confirmed
+deletion. `tests/ha-room-schedules-browser.mjs` covers Modern/Classic at 320/900 px:
+storage choice, fixed edit types, required name, settings/order, colour chips,
+bidirectional toggles, alias changes, edit/delete, map filtering, remount,
+external-map editor cancellation and rejected writes. It also dispatches the
+persisted service action in the simulation. These checks do not execute HA's
+time/Jinja engine. Actual timed HA room execution, preference effects, wrong-map/
+non-ready skips and reload/restart persistence remain live acceptance checks.
+
+## Home Assistant zone schedules
+
+The Spot+Scrub zone settings provide **Save zone** above the YAML export; select
+**Schedule** at the top of the shared creation dialog.
+The existing schedule dialog keeps its weekdays, time picker, footer and
+confirmation behavior. HA zone plans add a prefilled, editable HA name (up to 100 characters)
+and a separate zone-name field for the chip,
+and **Zone** replaces selectable rooms with the calibrated map, movable/resizable
+rectangle and cleaning settings. The editor has no Start action or map selector.
+Creating, saving or deleting a plan does not send robot commands.
+
+The alternative **Saved zone** creates an on-demand HA script without days/time.
+It belongs to the Zone tab's folder library, outside this schedule overview,
+enabled count and countdown. Existing entries cannot change type during editing.
+See [saved zones](zone-cleaning.md#saved-zones).
+
+The Schedules overview combines native Dyson room plans, HA room plans and HA zone
+plans for the **currently active map**, using stable map IDs. The source label
+HA/Dyson is independently positioned above the existing centered selection
+circle, preserving the click target and menu behavior. HA zone entries contain one
+zone-name chip, independently of their automation alias. In cleaning-mode colour mode, its marker uses the schedule's saved
+zone cleaning mode and the same trusted palette as Dyson room chips. Vacuum
+then Mop displays the ordered vacuum/mop pair; missing or incomplete colour
+metadata uses the same standard-colour fallback. Planner drafts and the current
+robot activity do not change a saved plan's mode. Counts and next-clean predictions include both sources when their
+metadata is complete. An HA plan hidden by another map remains enabled in HA;
+visibility is not an activation condition.
+
+### Persistence, execution and permissions
+
+Plans are real HA automations, saved through the same configuration API used by
+the HA automation editor (`GET`/`POST`/`DELETE config/automation/config/<id>`).
+The automation integration and writable UI-managed automation configuration must
+be available. HA enforces administrator access to this API; this first version
+also requires an administrator in the card for discovery and all HA schedule
+controls. Non-administrators see an explanatory notice, while Dyson capabilities
+remain independently determined by their integration. No separate token or
+browser-local schedule database is used. Automation IDs use the
+`dyson_planner_zone_` prefix plus a random 128-bit value; a versioned description
+records robot, map and zone metadata. Only these recognized configurations are
+managed by the card, and they remain visible in HA's regular automation editor.
+
+The overview reads authoritative automation configuration and actual entity
+on/off state. Toggling uses `automation.turn_on`/`automation.turn_off`; turning
+off also cancels a currently preparing automation run, without issuing a vacuum
+Stop command. Editing retains the current enabled state. Discovery repeats on
+entity updates, reconnection/remount and a 30-second read-only refresh. Failed or
+uncertain writes are not retried automatically. Missing confirmation is reported
+after ten seconds. A pre-write configuration read rejects stale or manually
+customized configurations; unsupported managed automations produce a notice
+rather than having their extra actions/conditions removed. Same-session writes
+to one automation are mutually exclusive. The HA config API has no compare-and-
+swap contract, so edits from separate clients cannot be made fully atomic.
+
+HA executes the time trigger in its configured time zone with the saved weekday
+condition, even while the dashboard is closed. It checks the vacuum's active
+`map_id` and literal `ready_to_start: true`, then calls
+`dyson_spot_scrub.clean_zone` once with that explicit map and rectangle. The
+integration revalidates readiness and map identity. A wrong map or non-ready
+robot skips that occurrence; there is no map switch, catch-up, queue or retry.
+The card does not install a separate per-robot scheduler. Runtime arbitration
+with other HA/native jobs remains the integration's responsibility.
+
+Zones are stored in robot metres and reprojected onto the currently verified
+camera image, accounting for changed image bounds and display rotation. No
+camera token, PNG or pixel coordinates are persisted. An out-of-image zone is
+rejected rather than silently moved. Remapping requires reviewing/recreating
+the plan even if a map ID is reused. An external map change closes the editor
+without saving and immediately filters the list to the new map. A physically
+correct robot location is still required; map selection is not localization.
+
+### Validation
+
+`tests/ha-zone-schedules.test.mjs` covers persistent payloads, strict ownership,
+invalid inputs, stale/concurrent changes, permission/context checks, map/robot
+scope, metric reprojection and authoritative confirmation. The browser suite
+`node tests/ha-zone-schedules-browser.mjs` exercises Modern/Classic at 375/900 px:
+creation, editing, geometry/settings changes, required fields, source/circle
+placement, name chips and saved-mode colours (including two phase dots and
+palette updates), toggle/delete, remount discovery, config failures,
+external map changes and lost admin permissions. The preview simulates the HA
+configuration API; these checks never access a real HA instance.
+
+Maintainer live acceptance on **5 December 2026** confirmed:
+
+- Creating a zone schedule in the card creates the corresponding HA automation.
+- The new zone schedule appears in the shared Schedules overview.
+- The robot cleans the zone at the configured time.
+- Enabled-state changes synchronize in both directions: HA automation to card,
+  and card to HA automation.
+- Editing a schedule with a changed zone works.
+- Deleting the schedule in the card also deletes its HA automation.
+- Switching maps shows only schedules and saved-zone scripts belonging to the
+  active map.
+
+These are maintainer-reported live results, separate from the simulated tests.
+The schedule workflow was reconfirmed after adding saved-zone scripts. Map
+filtering in the UI is confirmed independently of the runtime wrong-map guard.
+Remaining live checks: skips for a different active map and a non-ready robot,
+external map changes during editing, disabled-state persistence and discovery
+after dashboard reload/HA restart, and execution around clock changes.
+
+## Native schedule validation
 
 `tests/spot-schedules.test.mjs` checks source-shaped metadata, selected IDs/order, exact action payloads, draft isolation, identity/map validation, read-only models, missing services and shared locking. `node tests/spot-schedules-browser.mjs` checks both themes at 375/900 px, all three planning tabs, selected-room display, creation, edit/toggle/delete, numbered selection/reselection, explicit setting overrides, saved-value display and preselection, readback after reopening, legacy/partial metadata and unknown-setting placeholders, map mismatch, empty-plan prevention, header dismissal, sync warnings, scroll limits, errors and offline/read-only states. These use simulated HA and send no real commands.
 
