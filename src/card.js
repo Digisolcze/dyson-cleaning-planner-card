@@ -6,6 +6,7 @@ import { roomKey, switchSettingConfirmed, mapRotation } from './shared.js';
 import { getIntegrationAdapter, integrationVacuumEntries, defaultIntegrationEntity } from './integration.js';
 import { scheduleStyles, scheduleCardMethods } from './schedules.js';
 import { haScheduleCardMethods } from './ha-schedules-ui.js';
+import { savedZoneCardMethods, savedZoneStyles } from './saved-zones-ui.js';
 import { mapSelectionStyles, mapSelectionCardMethods } from './map-selection.js';
 import { roomColorKey, resolveRoomColors } from './shared.js';
 
@@ -50,6 +51,7 @@ function stationIndicator(field, refillStatus, language = 'en') {
 
 const styles = `
 ${scheduleStyles}
+${savedZoneStyles}
 ${mapSelectionStyles}
 .planning-tabs{display:flex;margin:0 var(--dp-padding) 14px;border-bottom:1px solid var(--dp-line)}.planning-tabs button{flex:1;min-width:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--dp-muted);padding:9px 8px;min-height:42px;white-space:nowrap}.planning-tabs button[aria-selected=true]{color:var(--primary-text-color);border-bottom-color:var(--dp-accent)}
 .planning-tab-label{position:relative;display:inline-block;white-space:nowrap}
@@ -376,6 +378,11 @@ class DysonRegistryElement extends HTMLElement {
       if (menuOverlay && incomingMenu) menuOverlay.replaceWith(incomingMenu);
       else if (incomingMenu) this.shadowRoot.querySelector('ha-card').append(incomingMenu);
       else menuOverlay?.remove();
+      const savedOverlay=this.shadowRoot.querySelector('.saved-zones-overlay');
+      const incomingSaved=template.content.querySelector('.saved-zones-overlay');
+      if(savedOverlay && incomingSaved){const top=savedOverlay.scrollTop;savedOverlay.replaceWith(incomingSaved);incomingSaved.scrollTop=top;}
+      else if(incomingSaved)this.shadowRoot.querySelector('ha-card').append(incomingSaved);
+      else savedOverlay?.remove();
     } else {
       // Keep the original rendering path for the session, editor and view transitions.
       this.shadowRoot.innerHTML = html;
@@ -416,6 +423,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.shadowRoot.addEventListener('planner-notice', () => this.updateHeaderNotice());
     this.shadowRoot.addEventListener('zone-started', event => this.zoneStarted(event.detail));
     this.shadowRoot.addEventListener('zone-schedule-create', event => this.openHaZoneSchedule(undefined,event.detail));
+    this.shadowRoot.addEventListener('zone-library-open',()=>this.openSavedZones());
     this.shadowRoot.addEventListener('zone-editor-change', event => {
       if (!event.target.matches('[data-schedule-zone]') || this.scheduleDialog?.source !== 'ha') return;
       this.scheduleDialog.zoneReady=!!event.detail;
@@ -427,6 +435,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.shadowRoot.addEventListener('click', event => this.onClick(event));
     this.shadowRoot.addEventListener('keydown', event => {
       if (this.mapKeydown(event)) return;
+      if (this.savedZonesKeydown(event)) return;
       if (this.scheduleKeydown(event)) return;
       if (!this.consumablesOpen && event.target.matches('.planning-tabs [role="tab"]')
           && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
@@ -508,7 +517,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
           && this.shadowRoot.querySelector('.activity-remaining:not([hidden])')) this.updateStatus();
       if (this.schedulesView) this.updateScheduleCountdown();
       if (Date.now()-(this._haZoneRefreshAt ?? 0)>30000) {
-        this._haZoneRefreshAt=Date.now();this.refreshHaZoneSchedules(true);
+        this._haZoneRefreshAt=Date.now();this.refreshHaZoneSchedules(true);this.refreshSavedZones(true);
       }
       this.updateCleaningEstimate();
     }, 1000);
@@ -666,6 +675,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this.resetDraft(false); this.initialized = true;
     }
     this.refreshHaZoneSchedules();
+    this.refreshSavedZones();
+    this.reconcileSavedZones();
     this.reconcileScheduleConfirmation();
     this.reconcileSettingSwitch();
     this.reconcileMapSwitch();
@@ -719,6 +730,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
   onClick(event) {
     if (this.mapClick(event) || this._mapRequest) return;
+    if (this.savedZonesClick(event)) return;
     if (this.scheduleClick(event)) return;
     if (event.target.matches?.('input[type=range][data-setting]')
       && this.model.rooms.find(room => room.roomId === event.target.dataset.roomId)?.settings?.[event.target.dataset.setting]?.alwaysWrite) {
@@ -923,7 +935,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     button.title = this.t(warning ? 'Consumables: replacement needed soon' : 'Robot information');
     button.setAttribute('aria-expanded', String(!!this.consumablesOpen));
     root.querySelector('.consumables-overlay').hidden = !this.consumablesOpen;
-    root.querySelector('.planner-content').inert = !!this.consumablesOpen || !!this.scheduleDialog;
+    root.querySelector('.planner-content').inert = !!this.consumablesOpen || !!this.scheduleDialog || !!this.savedZonesOpen;
     const content = rows.map(row => {
       if (row.type === 'cleaningSolution') {
         const ready = row.text === 'Ready to use', refill = row.text === 'Refill required';
@@ -1358,7 +1370,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     }).join('')}</nav>`;
   }
   renderZone() {
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms" hidden></div><dyson-planner-zone id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones"></dyson-planner-zone></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'zone');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms" hidden></div><dyson-planner-zone id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones"></dyson-planner-zone></div>${this.consumablesHtml()}${this.savedZonesOverlayHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'zone');
     const title = this.shadowRoot.querySelector('.header-title h2');
     if (title.textContent !== this.t('Zone cleaning')) title.textContent = this.t('Zone cleaning');
     this.updateBattery(); this.updateConsumables(); this.updateStatus('');
@@ -1438,7 +1450,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
 }
 
-Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, haScheduleCardMethods, mapSelectionCardMethods, sessionEstimateCardMethods);
+Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, haScheduleCardMethods, savedZoneCardMethods, mapSelectionCardMethods, sessionEstimateCardMethods);
 
 if (!customElements.get('dyson-cleaning-planner-card')) customElements.define('dyson-cleaning-planner-card', DysonCleaningPlannerCard);
 window.customCards = window.customCards || [];

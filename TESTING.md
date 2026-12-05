@@ -2,7 +2,7 @@
 
 ## Current validation status - 5 December 2026
 
-Current card version is **1.10.0**. HA zone schedules add nine unit cases, including saved-mode chip colours, bringing the full suite to **289 unit tests**, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.0**. The full suite passes **298 unit tests**, including nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,7 +10,8 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| HA zone schedules (v1.10.0) | Nine unit cases, including saved-mode name-chip colours, and Edge browser coverage exercise persisted automations, ownership, permissions, concurrent/stale changes, map filtering, metric reprojection and shared Modern/Classic controls at 375/900 px. Screenshots reviewed. Maintainer live testing on 5 December confirmed creation of the HA automation, zone cleaning at the configured time, bidirectional enabled-state synchronization, editing with a changed zone, and deletion of the HA automation. Wrong-map/non-ready skips, external map changes during editing, reload/restart persistence and clock changes remain separate live checks. See [live acceptance](#ha-zone-schedule-live-acceptance---5-december-2026) and [HA schedule contract](docs/spot-scrub-schedules.md#home-assistant-zone-schedules) |
+| Saved zones as HA scripts (v1.10.0) | Eight unit cases cover persisted scripts, strict ownership, stable entity identity, map/readiness checks, permissions, stale/context/concurrent changes, schedule isolation and confirmed deletion. Edge browser coverage exercises Modern/Classic at 320/900 px: creation type selection, required names, geometry/settings, load versus direct script start, local draft isolation, edit/delete, fixed edit types and map filtering, with additional remount, external-map and rejected-deletion checks. Screenshots reviewed. Maintainer live testing on 5 December confirmed script creation, direct starts via Play, bidirectional name synchronization, editing, deletion including the HA script, and filtering to the active map. Remaining edge cases need separate live checks; see [live acceptance](#saved-zone-live-acceptance---5-december-2026) and [saved zones](docs/zone-cleaning.md#saved-zones) |
+| HA zone schedules (v1.10.0) | Nine unit cases, including saved-mode name-chip colours, and Edge browser coverage exercise persisted automations, ownership, permissions, concurrent/stale changes, map filtering, metric reprojection and shared Modern/Classic controls at 375/900 px. Screenshots reviewed. Maintainer live testing on 5 December confirmed creation of the HA automation, display in Schedules, zone cleaning at the configured time, bidirectional enabled-state synchronization, editing with a changed zone, deletion of the HA automation, and filtering to the active map. Wrong-map/non-ready execution skips, external map changes during editing, reload/restart persistence and clock changes remain separate live checks. See [live acceptance](#ha-zone-schedule-live-acceptance---5-december-2026) and [HA schedule contract](docs/spot-scrub-schedules.md#home-assistant-zone-schedules) |
 | hass-dyson selected schedule rooms | Four additional unit cases cover per-entry complete/partial/empty/legacy metadata, invalid optional fields, escaped reported names, unchanged write payloads and colour isolation when schedule map identity is unknown. The schedule browser flow passed in Edge, including new chips at 375/900px and partial/empty fallback states. Source contract follows hass-dyson v0.40.1-beta.3. Maintainer live testing confirmed selected rooms display correctly in Lovelace |
 | Planning estimates and session countdown | Unit checks cover supported modes, mixed plans, missing data, timer transitions and reload guards. Browser checks cover ticking, pause/resume, four languages, responsive layout, overrun, end/external starts and an actual uncached reload. Maintainer confirmed estimates closely match MyDyson and Ctrl+F5 retains the active countdown |
 | Room-chip reload recovery | Unit checks cover optional estimates, invalid stored rooms, map/session mismatch and legacy snapshots. Browser checks cover uncached disconnect/reload with one and two passes, retained order, hidden unsupported countdown, end cleanup and external-start isolation. Maintainer confirmed room chips remain after reloading in live Home Assistant on 4 December 2026 |
@@ -49,14 +50,42 @@ Additional integration/map checks are listed in [the map notes](docs/spot-scrub-
 
 Package metadata, lockfile, README, current contract/adapter guides, changelog,
 testing header and generated bundle are aligned to **v1.10.0**. The release
-contains HA zone schedules and their saved-mode name-chip colours. Earlier
+contains HA zone schedules, saved-mode name-chip colours and saved-zone scripts. Earlier
 validation records retain the versions of the builds that were actually tested.
 The existing UI has no separate version badge.
 
-`npm run check` passes all **289 unit tests**, rebuilds the v1.10.0 bundle and
-passes its standalone smoke check. The preceding browser and maintainer live
-checks cover this feature implementation; version alignment changes no runtime
-behavior. Remaining live edge cases are recorded below.
+`npm run check` passes all **298 unit tests**, rebuilds the v1.10.0 bundle and
+passes its standalone smoke check. Saved-zone, HA schedule, native Spot+Scrub
+schedule, Zone, zone YAML and zone map-switching browser regressions pass in
+Edge. The Zone footer now uses an icon-only folder instead of permanent Reload;
+its browser check covers automatic tab reload and error-only retry with draft
+retention. The version remains unchanged. Maintainer live testing now confirms
+saved-zone script management and map filtering as well as the HA schedule
+workflow. The exact confirmed behaviors and remaining checks are recorded below.
+
+## Saved-zone live acceptance - 5 December 2026
+
+The maintainer confirmed the following in live Home Assistant testing:
+
+- Saving a zone creates the corresponding HA script.
+- Starting a saved zone directly with its Play button works.
+- Renaming in the card updates the HA script name, and renaming in HA updates
+  the name shown in the card.
+- Editing and deleting saved zones work; deletion also removes the HA script.
+- Switching maps shows only the schedules and saved-zone scripts belonging to
+  the active map.
+
+These are maintainer-reported observations, separate from the simulated tests.
+The direct Play start was confirmed in a follow-up live test. Remaining live checks:
+
+- Load it through the folder library without starting; adjust the local rectangle
+  and confirm the stored script is unchanged until explicitly edited.
+- Call the same script from another HA automation/button and confirm execution.
+- Try a wrong active map and a non-ready robot through an external script caller;
+  confirm the cleaning action is skipped without a map switch or retry.
+- Change the script entity ID in HA, reload the dashboard and restart HA; verify
+  discovery and stable script targeting. Name synchronization is already confirmed.
+- Verify rejected/uncertain operations are reported without automatic retries.
 
 ## HA zone schedule live acceptance - 5 December 2026
 
@@ -70,6 +99,11 @@ identified itself as **1.9.2**:
   updated the automation's enabled state.
 - Editing with a changed zone worked.
 - Deleting the schedule also removed the HA automation.
+
+After adding saved-zone scripts, the maintainer repeated the zone schedule
+workflow: creation, display in Schedules, automatic start, bidirectional
+enabled-state synchronization, editing and deletion all worked. Switching maps
+also correctly filtered both schedules and saved-zone scripts to the active map.
 
 These observations validate the core workflow on the maintainer's installation;
 they do not extend the simulated coverage to other HA versions or robot models.

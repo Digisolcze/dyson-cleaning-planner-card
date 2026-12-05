@@ -17,8 +17,10 @@ which provides `dyson_spot_scrub.clean_zone`, the vacuum's `map_id` and
 5. Press **Start clean** to send the local zone settings without saving or changing
    room settings. The normal cleaning-session view follows.
 
-**Rooms** returns to the room planner. **Reload map** fetches a new snapshot
-and preserves the rectangle only if its map and transform still match. The camera selected in the card editor is used even
+**Rooms** returns to the room planner. Returning to **Zone** verifies a fresh
+snapshot and preserves the rectangle only if its map and transform still match.
+The folder icon at the bottom left opens saved zones; **Try again** appears only
+after a map-loading failure. The camera selected in the card editor is used even
 if the session camera display is hidden. Its configured 0/90/180/270° rotation
 also applies to zone selection. The camera must belong to the selected robot.
 
@@ -31,8 +33,8 @@ leaves the editor and opens the normal session view.
 
 ### Create a Home Assistant zone schedule
 
-Administrators can use **Create HA schedule**, above **YAML for automation** in
-the zone settings. A verified map and valid zone are required. The shared
+Administrators can use **Save zone**, above **YAML for automation** in
+the zone settings, then choose **Schedule** at the top. A verified map and valid zone are required. The shared
 schedule dialog adds a required name, weekdays and start time, and displays the
 zone's map with an editable rectangle and cleaning settings. Drag or resize the
 rectangle, or use its keyboard arrow controls. Changes are local until Save;
@@ -43,6 +45,70 @@ selection; an external map change closes it without saving. Create a new plan
 on another map instead. The shared Schedules tab shows only the active map's
 entries, with an HA/Dyson source label above each unchanged selection circle.
 See [HA zone schedules](spot-scrub-schedules.md#home-assistant-zone-schedules).
+
+### Saved zones
+
+Choose **Save zone → Saved zone** in the zone settings to save a named rectangle
+and cleaning settings without weekdays or a start time. The shared editor shows
+the calibrated map and allows moving/resizing the rectangle. A name is required.
+Saving sends no cleaning command. Existing entries retain their type while editing.
+
+The icon-only **folder button at the bottom left** opens the saved zones for the
+configured robot's active map. Select a name to load its rectangle and settings
+into the main planner, then adjust them or use **Start clean**. Loading and local
+changes do not overwrite the stored script. Each row also has a **play button**
+for starting the stored zone directly and a three-dot **Edit/Delete** menu.
+Deletion asks for confirmation and removes the HA script and its entity.
+Saved zones are separate from Schedules and never enter its enabled count or
+next-clean countdown.
+
+Saved zones are real HA scripts, persisted through
+`GET`/`POST`/`DELETE config/script/config/<key>`. The script integration and writable
+UI-managed script configuration must be available. The card requires administrator
+access to discover and manage them. Script keys use `dyson_planner_zone_` plus a
+random 128-bit value; a versioned description records robot, map, metric rectangle
+and cleaning settings. This namespace is independent of automation IDs. Discovery
+uses the script entity registry's stable `unique_id`, including after entity
+renames, and the script alias supplies the displayed name. It runs on entity
+updates, remount/reconnect and a 30-second read-only refresh. No camera image,
+access token or browser-local saved-zone database is stored.
+
+The direct play button calls `script.turn_on` on the saved script. Its sequence
+checks the robot's saved map and literal `ready_to_start: true` before calling
+`dyson_spot_scrub.clean_zone` once. These checks also apply when the script is
+called from other automations, dashboard buttons or hardware buttons. The card
+additionally checks current readiness and that the script is available and idle.
+Scripts run independently of the dashboard. Successful script transport does not
+confirm robot execution; normal robot telemetry remains authoritative. There is
+no automatic map switch, queue or retry, and the robot must be physically located
+on the correct floor.
+
+Editing/deleting/starting first reads and validates the stored configuration.
+Concurrent external edits or unsupported extra actions/conditions are rejected
+instead of being overwritten. Same-session writes are mutually exclusive;
+separate-client changes cannot be fully atomic because HA offers no compare-and-
+swap contract. Uncertain writes are not retried automatically. Saving waits for
+configuration/entity readback; deleting waits for both removals. A missing
+confirmation is reported after ten seconds. An external map change closes the
+editor without saving. Stored coordinates are reprojected onto verified images;
+an out-of-image zone is rejected, and remapping requires reviewing/recreating it.
+
+`tests/saved-zones.test.mjs` covers script contracts, strict ownership, stable
+identity, readiness, permissions, stale/context/concurrent changes, map filtering,
+schedule isolation and authoritative deletion. `tests/saved-zones-browser.mjs`
+exercises Modern/Classic at 320/900 px, creation, load versus direct start,
+editing/deletion, fixed edit types, local draft isolation and map filtering, with
+additional remount, external-map and rejected-deletion checks. These are simulated
+HA checks.
+
+Maintainer live testing on **5 December 2026** confirmed script creation,
+direct starts through the saved zone's Play button,
+bidirectional name synchronization between the card and HA, editing, deletion
+including the HA script, and map switching that shows only the active map's
+schedules and scripts. External script callers,
+wrong-map/non-ready execution guards, entity-ID renames and reload/restart
+persistence still need separate live checks. See the [live acceptance
+record](../TESTING.md#saved-zone-live-acceptance---5-december-2026).
 
 ### Export an automation action
 
@@ -139,4 +205,4 @@ Mop. Requesting `dry_passes: 2` produced no second vacuum pass in either mode.
 The card therefore does not offer an independent vacuum-pass selector.
 Other robot models still need owner confirmation. Settings stay local until Start.
 
-Rooms and Zone tabs switch between planning views and retain local selections and all zone settings. Returning to Zone verifies a fresh image and restores the rectangle only for the same robot, camera, rotation, map and transform. The bottom bar contains Reload and Settings in its left half and Start in its right half. Only loading, readiness and error notices are shown. Tabs disappear during a cleaning session.
+Rooms and Zone tabs switch between planning views and retain local selections and all zone settings. Returning to Zone verifies a fresh image and restores the rectangle only for the same robot, camera, rotation, map and transform. The bottom bar contains Load saved zones and Settings in its left half and Start in its right half. Only loading, readiness and error notices are shown. Tabs disappear during a cleaning session.

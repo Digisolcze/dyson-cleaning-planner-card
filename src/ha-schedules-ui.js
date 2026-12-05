@@ -10,7 +10,8 @@ export const haScheduleCardMethods = {
   },
   resetHaZoneSchedules() {
     if(this.scheduleDialog?.source==='ha'){this.scheduleDialog=null;this.scheduleMenu=null;}
-    if(this.scheduleSending?.request?.source==='ha')this.cancelScheduleFeedback();
+    if(['ha','ha_saved'].includes(this.scheduleSending?.request?.source))this.cancelScheduleFeedback();
+    this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
     this._haZoneLoaded = false; this._haZoneError = false; this._haZonePendingIds = new Set();
@@ -81,22 +82,25 @@ export const haScheduleCardMethods = {
     return {supported,writable,available:supported && this._haZoneLoaded && this._hass.connected !== false,
       complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id)};
   },
-  scheduleByToken(token) { return this.getScheduleState().schedules.find(row => String(row.id) === String(token)); },
+  scheduleByToken(token) {
+    return this.scheduleDialog?.zoneKind==='saved' ? this.savedZoneById(token)
+      : this.getScheduleState().schedules.find(row => String(row.id) === String(token));
+  },
   scheduleCanWrite(schedule) { return schedule?.source === 'ha' ? !!schedule.writable : !!this.nativeScheduleState().writable; },
   scheduleCanEdit(schedule) { return schedule?.source === 'ha' ? !!schedule.editable : !!this.nativeScheduleState().writable; },
   scheduleCanDelete(schedule) { return schedule?.source === 'ha' ? !!schedule.deleteSupported : !!this.nativeScheduleState().deleteSupported && !!this.nativeScheduleState().writable; },
   scheduleDialogWritable() {
     return this.scheduleDialog?.source === 'ha' ? this.haZoneScheduleWritable() : !!this.nativeScheduleState().writable;
   },
-  openHaZoneSchedule(id, zonePlan, mode = 'edit') {
+  openHaZoneSchedule(id, zonePlan, mode = 'edit', zoneKind = 'schedule') {
     if (!this.haZoneScheduleWritable() || this.busy || this._mapRequest || this.scheduleSending || this.view.active || !this.isConnected) return;
-    const schedule = id ? this.scheduleByToken(id) : null;
+    const schedule = id ? zoneKind==='saved' ? this.savedZoneById(id) : this.scheduleByToken(id) : null;
     if (id && (!schedule || schedule.source !== 'ha' || !this.scheduleCanEdit(schedule))) return;
     const plan = schedule ?? zonePlan;
     if (!plan || plan.mapId !== String(this.adapter.mapId(this._hass,this.config.entity))) return;
     const context = this.adapter.roomContext(this._hass,this.config.entity,this.registry);
     this.closeScheduleMenu();
-    this.scheduleDialog = {id,source:'ha',mode,name:schedule?.name ?? '',days:schedule ? [...schedule.days] : [],
+    this.scheduleDialog = {id,source:'ha',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
       time:schedule?.time ?? '',zonePlan:structuredClone({mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings}),
       zoneReady:false,baseline:schedule?.raw,entity:schedule?.entity,config:this.config,context};
     this.render();

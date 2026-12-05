@@ -409,7 +409,35 @@ const en = {
   "This schedule runs only when its saved map is active and the robot is ready.": "This schedule runs only when its saved map is active and the robot is ready.",
   "The saved zone is outside the current map image.": "The saved zone is outside the current map image.",
   "HA schedule request failed. Check the automation before trying again. {error}": "HA schedule request failed. Check the automation before trying again. {error}",
-  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "The change has not been confirmed by Home Assistant. Check the automation before trying again."
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "The change has not been confirmed by Home Assistant. Check the automation before trying again.",
+  "Save zone": "Save zone",
+  "Saved zone": "Saved zone",
+  "Saved zones": "Saved zones",
+  "Save as": "Save as",
+  "Schedule": "Schedule",
+  "Zone name": "Zone name",
+  "Load saved zones": "Load saved zones",
+  "Loading saved zones …": "Loading saved zones …",
+  "No saved zones for this map.": "No saved zones for this map.",
+  "Select a name to load its zone. Use the play button to start it directly.": "Select a name to load its zone. Use the play button to start it directly.",
+  "Start {name}": "Start {name}",
+  "Load {name}": "Load {name}",
+  "Edit saved zone": "Edit saved zone",
+  "Delete saved zone": "Delete saved zone",
+  "Delete saved zone {name}?": "Delete saved zone {name}?",
+  "This also removes its script from Home Assistant.": "This also removes its script from Home Assistant.",
+  "This zone can start only when its saved map is active and the robot is ready.": "This zone can start only when its saved map is active and the robot is ready.",
+  "Administrator access is required to manage saved zones.": "Administrator access is required to manage saved zones.",
+  "Choose a name and a valid zone.": "Choose a name and a valid zone.",
+  "This saved zone changed outside the card. Reopen it or use the HA script editor.": "This saved zone changed outside the card. Reopen it or use the HA script editor.",
+  "Some saved zones could not be read. Check the scripts and permissions in Home Assistant.": "Some saved zones could not be read. Check the scripts and permissions in Home Assistant.",
+  "Saved zone deleted.": "Saved zone deleted.",
+  "Zone saved.": "Zone saved.",
+  "Deleting saved zone …": "Deleting saved zone …",
+  "Saving zone …": "Saving zone …",
+  "The change has not been confirmed by Home Assistant. Check the script before trying again.": "The change has not been confirmed by Home Assistant. Check the script before trying again.",
+  "Saved zone request failed. Check the script before trying again. {error}": "Saved zone request failed. Check the script before trying again. {error}",
+  "Try again": "Try again"
 };
 
 // German display text. Entity names and protocol values are never rewritten.
@@ -822,7 +850,35 @@ const de = {
   "This schedule runs only when its saved map is active and the robot is ready.": "Dieser Zeitplan wird nur ausgeführt, wenn seine gespeicherte Karte aktiv und der Roboter startbereit ist.",
   "The saved zone is outside the current map image.": "Die gespeicherte Zone liegt außerhalb des aktuellen Kartenbilds.",
   "HA schedule request failed. Check the automation before trying again. {error}": "HA-Zeitplananfrage fehlgeschlagen. Vor einem erneuten Versuch die Automation prüfen. {error}",
-  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "Die Änderung wurde von Home Assistant nicht bestätigt. Vor einem erneuten Versuch die Automation prüfen."
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "Die Änderung wurde von Home Assistant nicht bestätigt. Vor einem erneuten Versuch die Automation prüfen.",
+  "Save zone": "Zone speichern",
+  "Saved zone": "Gespeicherte Zone",
+  "Saved zones": "Gespeicherte Zonen",
+  "Save as": "Speichern als",
+  "Schedule": "Zeitplan",
+  "Zone name": "Name der Zone",
+  "Load saved zones": "Gespeicherte Zonen laden",
+  "Loading saved zones …": "Gespeicherte Zonen werden geladen …",
+  "No saved zones for this map.": "Keine gespeicherten Zonen für diese Karte.",
+  "Select a name to load its zone. Use the play button to start it directly.": "Zum Laden den Namen wählen. Die Play-Taste startet die Zone direkt.",
+  "Start {name}": "{name} starten",
+  "Load {name}": "{name} laden",
+  "Edit saved zone": "Gespeicherte Zone bearbeiten",
+  "Delete saved zone": "Gespeicherte Zone löschen",
+  "Delete saved zone {name}?": "Gespeicherte Zone {name} löschen?",
+  "This also removes its script from Home Assistant.": "Dadurch wird auch das zugehörige Skript aus Home Assistant entfernt.",
+  "This zone can start only when its saved map is active and the robot is ready.": "Diese Zone kann nur starten, wenn ihre gespeicherte Karte aktiv und der Roboter startbereit ist.",
+  "Administrator access is required to manage saved zones.": "Zum Verwalten gespeicherter Zonen sind Administratorrechte erforderlich.",
+  "Choose a name and a valid zone.": "Einen Namen und eine gültige Zone festlegen.",
+  "This saved zone changed outside the card. Reopen it or use the HA script editor.": "Diese gespeicherte Zone wurde außerhalb der Karte geändert. Erneut öffnen oder den HA-Skripteditor verwenden.",
+  "Some saved zones could not be read. Check the scripts and permissions in Home Assistant.": "Einige gespeicherte Zonen konnten nicht gelesen werden. Skripte und Berechtigungen in Home Assistant prüfen.",
+  "Saved zone deleted.": "Gespeicherte Zone gelöscht.",
+  "Zone saved.": "Zone gespeichert.",
+  "Deleting saved zone …": "Gespeicherte Zone wird gelöscht …",
+  "Saving zone …": "Zone wird gespeichert …",
+  "The change has not been confirmed by Home Assistant. Check the script before trying again.": "Die Änderung wurde von Home Assistant nicht bestätigt. Vor einem erneuten Versuch das Skript prüfen.",
+  "Saved zone request failed. Check the script before trying again. {error}": "Anfrage für gespeicherte Zone fehlgeschlagen. Vor einem erneuten Versuch das Skript prüfen. {error}",
+  "Try again": "Erneut versuchen"
 };
 
 // Dutch UI text. Protocol values and entity names remain unchanged.
@@ -1235,7 +1291,35 @@ const nl = {
   "This schedule runs only when its saved map is active and the robot is ready.": "Dit schema wordt alleen uitgevoerd als de opgeslagen plattegrond actief is en de robot gereed is.",
   "The saved zone is outside the current map image.": "De opgeslagen zone valt buiten de huidige plattegrondafbeelding.",
   "HA schedule request failed. Check the automation before trying again. {error}": "HA-schema-aanvraag mislukt. Controleer de automatisering voordat u het opnieuw probeert. {error}",
-  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer de automatisering voordat u het opnieuw probeert."
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer de automatisering voordat u het opnieuw probeert.",
+  "Save zone": "Zone opslaan",
+  "Saved zone": "Opgeslagen zone",
+  "Saved zones": "Opgeslagen zones",
+  "Save as": "Opslaan als",
+  "Schedule": "Schema",
+  "Zone name": "Zonenaam",
+  "Load saved zones": "Opgeslagen zones laden",
+  "Loading saved zones …": "Opgeslagen zones laden …",
+  "No saved zones for this map.": "Geen opgeslagen zones voor deze plattegrond.",
+  "Select a name to load its zone. Use the play button to start it directly.": "Selecteer een naam om de zone te laden. De afspeelknop start de zone direct.",
+  "Start {name}": "{name} starten",
+  "Load {name}": "{name} laden",
+  "Edit saved zone": "Opgeslagen zone bewerken",
+  "Delete saved zone": "Opgeslagen zone verwijderen",
+  "Delete saved zone {name}?": "Opgeslagen zone {name} verwijderen?",
+  "This also removes its script from Home Assistant.": "Hiermee wordt ook het bijbehorende script uit Home Assistant verwijderd.",
+  "This zone can start only when its saved map is active and the robot is ready.": "Deze zone kan alleen starten als de opgeslagen plattegrond actief is en de robot gereed is.",
+  "Administrator access is required to manage saved zones.": "Beheerdersrechten zijn vereist om opgeslagen zones te beheren.",
+  "Choose a name and a valid zone.": "Kies een naam en een geldige zone.",
+  "This saved zone changed outside the card. Reopen it or use the HA script editor.": "Deze opgeslagen zone is buiten de kaart gewijzigd. Open deze opnieuw of gebruik de HA-scripteditor.",
+  "Some saved zones could not be read. Check the scripts and permissions in Home Assistant.": "Sommige opgeslagen zones konden niet worden gelezen. Controleer de scripts en rechten in Home Assistant.",
+  "Saved zone deleted.": "Opgeslagen zone verwijderd.",
+  "Zone saved.": "Zone opgeslagen.",
+  "Deleting saved zone …": "Opgeslagen zone verwijderen …",
+  "Saving zone …": "Zone opslaan …",
+  "The change has not been confirmed by Home Assistant. Check the script before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer het script voordat u het opnieuw probeert.",
+  "Saved zone request failed. Check the script before trying again. {error}": "Aanvraag voor opgeslagen zone mislukt. Controleer het script voordat u het opnieuw probeert. {error}",
+  "Try again": "Opnieuw proberen"
 };
 
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
@@ -1648,7 +1732,35 @@ const fr = {
   "This schedule runs only when its saved map is active and the robot is ready.": "Ce programme s'exécute uniquement si son plan enregistré est actif et si le robot est prêt.",
   "The saved zone is outside the current map image.": "La zone enregistrée se trouve hors de l'image du plan actuel.",
   "HA schedule request failed. Check the automation before trying again. {error}": "Échec de la demande de programme HA. Vérifiez l'automatisation avant de réessayer. {error}",
-  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "La modification n'a pas été confirmée par Home Assistant. Vérifiez l'automatisation avant de réessayer."
+  "The change has not been confirmed by Home Assistant. Check the automation before trying again.": "La modification n'a pas été confirmée par Home Assistant. Vérifiez l'automatisation avant de réessayer.",
+  "Save zone": "Enregistrer la zone",
+  "Saved zone": "Zone enregistrée",
+  "Saved zones": "Zones enregistrées",
+  "Save as": "Enregistrer comme",
+  "Schedule": "Programme",
+  "Zone name": "Nom de la zone",
+  "Load saved zones": "Charger les zones enregistrées",
+  "Loading saved zones …": "Chargement des zones enregistrées …",
+  "No saved zones for this map.": "Aucune zone enregistrée pour ce plan.",
+  "Select a name to load its zone. Use the play button to start it directly.": "Sélectionnez un nom pour charger la zone. Le bouton de lecture la démarre directement.",
+  "Start {name}": "Démarrer {name}",
+  "Load {name}": "Charger {name}",
+  "Edit saved zone": "Modifier la zone enregistrée",
+  "Delete saved zone": "Supprimer la zone enregistrée",
+  "Delete saved zone {name}?": "Supprimer la zone enregistrée {name} ?",
+  "This also removes its script from Home Assistant.": "Cela supprime également son script de Home Assistant.",
+  "This zone can start only when its saved map is active and the robot is ready.": "Cette zone ne peut démarrer que si son plan enregistré est actif et si le robot est prêt.",
+  "Administrator access is required to manage saved zones.": "Des droits administrateur sont nécessaires pour gérer les zones enregistrées.",
+  "Choose a name and a valid zone.": "Choisissez un nom et une zone valide.",
+  "This saved zone changed outside the card. Reopen it or use the HA script editor.": "Cette zone enregistrée a été modifiée hors de la carte. Rouvrez-la ou utilisez l’éditeur de scripts HA.",
+  "Some saved zones could not be read. Check the scripts and permissions in Home Assistant.": "Certaines zones enregistrées n’ont pas pu être lues. Vérifiez les scripts et les autorisations dans Home Assistant.",
+  "Saved zone deleted.": "Zone enregistrée supprimée.",
+  "Zone saved.": "Zone enregistrée.",
+  "Deleting saved zone …": "Suppression de la zone enregistrée …",
+  "Saving zone …": "Enregistrement de la zone …",
+  "The change has not been confirmed by Home Assistant. Check the script before trying again.": "La modification n’a pas été confirmée par Home Assistant. Vérifiez le script avant de réessayer.",
+  "Saved zone request failed. Check the script before trying again. {error}": "Échec de la demande de zone enregistrée. Vérifiez le script avant de réessayer. {error}",
+  "Try again": "Réessayer"
 };
 
 
@@ -3763,7 +3875,8 @@ class DysonPlannerZone extends HTMLElement {
       [tabindex]:focus{outline:none;stroke:white;stroke-width:3}.hint{fill:none;pointer-events:none;font:22px sans-serif}
       .settings-overlay{position:absolute;inset:0;z-index:5;background:#0005;padding:12px;display:flex;align-items:flex-start}
       :host([editor-only]) .actions .start,:host([editor-only]) .zone-settings-open,:host([editor-only]) .settings-panel header,:host([editor-only]) .yaml-export,:host([editor-only]) .settings-note{display:none}
-      :host([editor-only]) .actions{display:flex;justify-content:flex-end;margin:0 12px 10px;padding:0;border:0}
+      :host([editor-only]) .actions{display:none}
+      .zone-retry{display:block;margin:10px var(--dp-padding,20px)}
       :host([editor-only]) .secondary-actions{flex:0 0 38px}
       .editor-message{font-size:13px;line-height:1.5;color:var(--dp-muted);margin:0 12px 10px}
       :host([editor-only]) .settings-overlay{position:static;background:transparent;padding:0;display:block}
@@ -3780,7 +3893,7 @@ class DysonPlannerZone extends HTMLElement {
       .unavailable{opacity:.5}.settings-note{font-size:12px;color:var(--dp-muted);margin:6px 0 10px}
       .segments{background:var(--dp-modern-control,var(--dp-bg));border-color:var(--dp-modern-control-border,var(--dp-line))}
       .actions{margin:14px var(--dp-padding,20px) 0;padding:12px 0 14px;border-top:1px solid var(--dp-line);gap:10px;flex-wrap:nowrap}
-      .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.secondary-actions{display:flex;gap:8px;min-width:0}.actions .reload{flex:0 0 38px;padding:6px;display:flex;align-items:center;justify-content:center}.actions button{flex:1;min-width:0;min-height:38px;padding:6px 12px;border-radius:13px;font-size:13px}.back{background:var(--dp-modern-surface,var(--dp-bg))}
+      .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.secondary-actions{display:flex;gap:8px;min-width:0}.actions .library{flex:0 0 38px;padding:6px;display:flex;align-items:center;justify-content:center}.actions button{flex:1;min-width:0;min-height:38px;padding:6px 12px;border-radius:13px;font-size:13px}.back{background:var(--dp-modern-surface,var(--dp-bg))}
 .stepped-slider{position:relative;height:24px}
 .slider-ticks{position:absolute;inset:0 10px;pointer-events:none;color:var(--dp-muted)}
 .slider-ticks::before{content:"";position:absolute;left:0;right:0;top:10.5px;height:3px;border-radius:2px;background:currentColor;opacity:.65}
@@ -3817,7 +3930,7 @@ class DysonPlannerZone extends HTMLElement {
       [hidden]{display:none!important}
     </style>
     <div class="map-frame"><svg hidden aria-label="Zone selection"><image/><rect class="area" tabindex="0" role="button"/><g class="zone-size" pointer-events="none"><rect fill="#10252de6"/><text fill="white" dominant-baseline="central" text-anchor="middle"></text></g><circle class="handle-hit" tabindex="0" role="button"/><circle class="handle"/><path class="hint" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M-5 -5 L5 5 M0 5 H5 V0 M-5 0 V-5 H0"/></svg></div>
-    <p class="editor-message" role="status" hidden></p><div class="actions"><div class="secondary-actions"><button class="reload" data-do="refresh"><ha-icon icon="mdi:reload" aria-hidden="true"></ha-icon></button><button class="zone-settings-open" data-do="settings" aria-haspopup="dialog"><span class="zone-mode-label"></span><ha-icon icon="mdi:cog" aria-hidden="true"></ha-icon></button></div><button class="start" data-do="start"></button></div>
+    <p class="editor-message" role="status" hidden></p><button class="zone-retry" data-do="refresh" hidden></button><div class="actions"><div class="secondary-actions"><button class="library" data-do="saved-zones" aria-haspopup="dialog" hidden><ha-icon icon="mdi:folder-open-outline" aria-hidden="true"></ha-icon></button><button class="zone-settings-open" data-do="settings" aria-haspopup="dialog"><span class="zone-mode-label"></span><ha-icon icon="mdi:cog" aria-hidden="true"></ha-icon></button></div><button class="start" data-do="start"></button></div>
     <div class="settings-overlay" hidden><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="zone-settings-title"><header><button data-do="back-settings" hidden><ha-icon icon="mdi:chevron-left" aria-hidden="true"></ha-icon></button><h3 id="zone-settings-title" data-i18n="Settings"></h3><button data-do="close-settings" aria-label="Close"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header><div class="settings-content"><div class="settings-fields">
       <label for="zone-mode" data-i18n="Cleaning mode"></label><select id="zone-mode"><option value="vacuum" data-i18n="Vacuum"></option><option value="vacuumAndMop" data-i18n="Vacuum and Mop"></option><option value="mop" data-i18n="Mop"></option><option value="vacuumThenMop" data-i18n="Vacuum then Mop"></option></select>
       <div class="power-setting">
@@ -3828,7 +3941,7 @@ class DysonPlannerZone extends HTMLElement {
       <div class="slider-options">${['Very Low','Low','Medium','High'].map((name,i)=>`<button type="button" data-water="${i}" style="--stop:${i/3}" data-i18n="${name}"></button>`).join('')}</div></div>
       <label class="repetitions-label"></label><div class="segments"><button type="button" data-passes="1" aria-pressed="true">1×</button><button type="button" data-passes="2" aria-pressed="false">2×</button></div>
       <p class="settings-note" data-i18n="Settings are sent only when you start the zone clean."></p>
-    </div><div class="yaml-export"><button class="yaml-button ha-schedule-create" data-do="create-ha-schedule" disabled hidden><ha-icon icon="mdi:calendar-plus" aria-hidden="true"></ha-icon><span data-i18n="Create HA schedule"></span></button><button class="yaml-button" data-do="export-yaml" disabled><ha-icon icon="mdi:xml" aria-hidden="true"></ha-icon><span data-i18n="YAML for automation"></span></button><p class="settings-note export-unavailable" data-i18n="Select a valid zone on a calibrated map to export YAML."></p></div></div>
+    </div><div class="yaml-export"><button class="yaml-button ha-schedule-create" data-do="create-ha-schedule" disabled hidden><ha-icon icon="mdi:content-save-outline" aria-hidden="true"></ha-icon><span data-i18n="Save zone"></span></button><button class="yaml-button" data-do="export-yaml" disabled><ha-icon icon="mdi:xml" aria-hidden="true"></ha-icon><span data-i18n="YAML for automation"></span></button><p class="settings-note export-unavailable" data-i18n="Select a valid zone on a calibrated map to export YAML."></p></div></div>
     <div class="yaml-view" hidden><p class="yaml-summary"><strong></strong><span></span></p><textarea class="yaml-code" readonly spellcheck="false" autocapitalize="off"></textarea><p class="settings-note" data-i18n="Add this action to an automation or script."></p><button class="yaml-button yaml-copy" data-do="copy-yaml"><ha-icon icon="mdi:content-copy" aria-hidden="true"></ha-icon><span></span></button><p class="yaml-status" role="status" aria-live="polite"></p></div></section></div>`;
     this.dialog = this.shadowRoot.querySelector('.settings-overlay');
     this.dialog.addEventListener('keydown', event => {
@@ -3877,6 +3990,9 @@ class DysonPlannerZone extends HTMLElement {
         return;
       }
       if (action === 'refresh') this.load();
+      if(action==='saved-zones' && this.haSchedules && this.haScheduleWritable && !this.editorOnly){
+        this.dispatchEvent(new CustomEvent('zone-library-open',{bubbles:true,composed:true}));return;
+      }
       if (action === 'settings') { this.setDialogView(false); this.dialog.hidden=false; this.shadowRoot.querySelector('[data-do="close-settings"]').focus({preventScroll:true}); }
       if (action === 'close-settings') this.closeSettings();
       if (action === 'export-yaml') this.openYaml();
@@ -3902,6 +4018,13 @@ class DysonPlannerZone extends HTMLElement {
   scheduleZonePlan() {
     return {mapId:String(this.calibration.map_id),rectangle:zoneRobotRectangle(this.rect,this.calibration,this.rotation),
       settings:this.adapter.zoneSettingsPayload(this.mode,this.strategy,this.water,this.passes)};
+  }
+  async loadSavedPlan(plan) {
+    if(this.editorOnly || this.sending || String(this.adapter.mapId(this.hass,this.vacuum))!==plan.mapId)return false;
+    this._savedEditorPlan=structuredClone(plan);
+    this.mode=plan.settings.clean_type;this.strategy=plan.settings.cleaning_strategy;this.water=plan.settings.water_level;this.passes=plan.settings.mop_passes;
+    this.labels();await this.load();
+    return this.exportReady();
   }
   closeSettings(focus = true) {
     this.dialog.hidden=true;
@@ -4030,7 +4153,7 @@ class DysonPlannerZone extends HTMLElement {
     }
     if (mapChanged) {
       this.controller?.abort(); this.controller = null; this.attempted = false;
-      this.clear(); this.restoreDraft = null; this.closeSettings(false);
+      this.clear(); this.restoreDraft = null; this._savedEditorPlan=null;this.closeSettings(false);
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       this.note = 'Loading calibrated map …';
     }
@@ -4095,8 +4218,9 @@ class DysonPlannerZone extends HTMLElement {
     for (const [action, label] of Object.entries({start:'Start clean'})) {
       this.shadowRoot.querySelector(`[data-do="${action}"]`).textContent = this.t(label);
     }
-    this.shadowRoot.querySelector('[data-do="refresh"]').setAttribute('aria-label',this.t('Reload map'));
-    this.shadowRoot.querySelector('[data-do="refresh"]').title=this.t('Reload map');
+    this.shadowRoot.querySelector('[data-do="refresh"]').textContent=this.t('Try again');
+    const library=this.shadowRoot.querySelector('[data-do="saved-zones"]');
+    library.setAttribute('aria-label',this.t('Load saved zones'));library.title=this.t('Load saved zones');
     const modeLabel=this.t({vacuum:'Vacuum',vacuumAndMop:'Vacuum and Mop',mop:'Mop',vacuumThenMop:'Vacuum then Mop'}[this.mode]);
     this.shadowRoot.querySelector('.zone-mode-label').textContent=modeLabel;
     const settingsButton=this.shadowRoot.querySelector('[data-do="settings"]');
@@ -4116,7 +4240,7 @@ class DysonPlannerZone extends HTMLElement {
     if (this.sending) return;
     const previous = this.calibration && this.rect ? { calibration: this.calibration, rect: [...this.rect] } : this.restoreDraft;
     this.restoreDraft = null;
-    this.controller?.abort(); this.clear(); this.attempted = true;
+    this.controller?.abort(); this.clear(); this.attempted = true;this.loadFailed=false;
     const controller = new AbortController(); this.controller = controller;
     const timeout = setTimeout(() => controller.abort(), 12000);
     this.note = 'Loading calibrated map …'; this.draw();
@@ -4168,7 +4292,8 @@ class DysonPlannerZone extends HTMLElement {
       }
       throw new Error('Image and calibration do not match. Reload the map.');
     } catch (error) {
-      if (this.editorOnly && this._savedEditorPlan) this.rect=null;
+      if (this._savedEditorPlan) this.rect=null;
+      if(this.controller===controller){this.loadFailed=true;this.restoreDraft=previous;}
       if (this.controller === controller) this.note = controller.signal.aborted ? 'Map loading timed out. Reload the map.' : error.message;
     } finally {
       clearTimeout(timeout);
@@ -4227,6 +4352,9 @@ class DysonPlannerZone extends HTMLElement {
     create.hidden = !this.haSchedules;
     create.disabled = !exportReady || !this.haScheduleWritable;
     create.title = this.haScheduleWritable ? '' : this.t('Administrator access is required to manage HA zone schedules.');
+    const library=this.shadowRoot.querySelector('[data-do="saved-zones"]');
+    library.hidden=this.editorOnly || !this.haSchedules;library.disabled=!!this.sending || !this.haScheduleWritable;
+    this.shadowRoot.querySelector('[data-do="refresh"]').hidden=!this.loadFailed || !!this.controller;
     if (this.editorOnly) {
       const plan = exportReady ? this.scheduleZonePlan() : null;
       const signature = JSON.stringify(plan);
@@ -4310,12 +4438,14 @@ const orderedJson = value => JSON.stringify(value && typeof value === 'object'
   ? Array.isArray(value) ? value.map(item => JSON.parse(orderedJson(item)))
     : Object.fromEntries(Object.keys(value).sort().map(key => [key,JSON.parse(orderedJson(value[key]))])) : value);
 
-function validateHaZonePlan(plan) {
+const haZoneConfigEqual = (a,b) => orderedJson(a)===orderedJson(b);
+
+function validateHaZonePlan(plan, timed = true) {
   if (!plan || typeof plan.vacuum !== 'string' || !/^vacuum\.[a-z0-9_]+$/.test(plan.vacuum)
       || typeof plan.mapId !== 'string' || !/^[1-9]\d*$/.test(plan.mapId)
       || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.trim().length > 100
-      || !Array.isArray(plan.days) || !plan.days.length || new Set(plan.days).size !== plan.days.length
-      || plan.days.some(day => !haZoneDays.includes(day)) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(plan.time)
+      || (timed && (!Array.isArray(plan.days) || !plan.days.length || new Set(plan.days).size !== plan.days.length
+        || plan.days.some(day => !haZoneDays.includes(day)) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(plan.time)))
       || !Array.isArray(plan.rectangle) || plan.rectangle.length !== 4
       || plan.rectangle.some(value => typeof value !== 'number' || !Number.isFinite(value))
       || plan.rectangle[0] >= plan.rectangle[2] || plan.rectangle[1] >= plan.rectangle[3]
@@ -4323,11 +4453,15 @@ function validateHaZonePlan(plan) {
       || !['auto','boost','quiet','quick'].includes(plan.settings.cleaning_strategy)
       || !['veryLow','low','medium','high'].includes(plan.settings.water_level)
       || ![1,2].includes(plan.settings.mop_passes) || plan.settings.dry_passes !== 1) {
-    throw new UiError('Choose a name, weekdays, time and a valid zone.');
+    throw new UiError(timed ? 'Choose a name, weekdays, time and a valid zone.' : 'Choose a name and a valid zone.');
   }
   return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),
-    days:haZoneDays.filter(day => plan.days.includes(day)),time:plan.time,rectangle:[...plan.rectangle],
+    ...(timed ? {days:haZoneDays.filter(day => plan.days.includes(day)),time:plan.time} : {}),rectangle:[...plan.rectangle],
     settings:Object.fromEntries(['clean_type','cleaning_strategy','water_level','mop_passes','dry_passes'].map(key => [key,plan.settings[key]]))};
+}
+
+function haZoneReadinessTemplate(plan) {
+  return `{{ states('${plan.vacuum}') in ['docked', 'idle', 'error'] and state_attr('${plan.vacuum}', 'map_id') | string == '${plan.mapId}' and state_attr('${plan.vacuum}', 'ready_to_start') == true }}`;
 }
 
 function haZoneAutomation(id, input) {
@@ -4340,7 +4474,7 @@ function haZoneAutomation(id, input) {
   return {id,alias:plan.name,description:HA_ZONE_MARKER + JSON.stringify(metadata),
     triggers:[{trigger:'time',at:plan.time+':00'}],
     conditions:[{condition:'time',weekday:plan.days},
-      {condition:'template',value_template:`{{ states('${plan.vacuum}') in ['docked', 'idle', 'error'] and state_attr('${plan.vacuum}', 'map_id') | string == '${plan.mapId}' and state_attr('${plan.vacuum}', 'ready_to_start') == true }}`}],
+      {condition:'template',value_template:haZoneReadinessTemplate(plan)}],
     actions:[{action:'dyson_spot_scrub.clean_zone',data:{entity_id:plan.vacuum,map_id:plan.mapId,rectangle:plan.rectangle,...plan.settings}}],
     mode:'single'};
 }
@@ -4363,12 +4497,16 @@ function haZoneCandidates(hass) {
 }
 
 async function writeHaZoneAutomation(hass, {kind,id,plan,baseline,entity}, current = () => true) {
+  return withHaZoneWrite(hass,id,()=>performHaZoneWrite(hass,{kind,id,plan,baseline,entity},current));
+}
+
+async function withHaZoneWrite(hass, key, action) {
   const owner=hass.connection ?? hass;
   const writes=haZoneWrites.get(owner) ?? new Set();
-  if (writes.has(id)) throw new UiError('An action for this Dyson is already running in this browser.');
-  haZoneWrites.set(owner,writes);writes.add(id);
-  try { return await performHaZoneWrite(hass,{kind,id,plan,baseline,entity},current); }
-  finally { writes.delete(id); }
+  if (writes.has(key)) throw new UiError('An action for this Dyson is already running in this browser.');
+  haZoneWrites.set(owner,writes);writes.add(key);
+  try { return await action(); }
+  finally { writes.delete(key); }
 }
 
 async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current) {
@@ -4401,6 +4539,88 @@ function newHaZoneId() {
 }
 
 
+const HA_SAVED_ZONE_MARKER = 'Dyson Cleaning Planner Card saved zone v1\n';
+
+function haZoneScript(id, input) {
+  if(!haZoneId(id))throw new Error('Invalid saved zone ID');
+  const plan=validateHaZonePlan(input,false);
+  const metadata={vacuum:plan.vacuum,mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings};
+  // Conditions are sequence steps: every caller, including a hardware button,
+  // must pass them. Script completion only means the start request completed.
+  return {alias:plan.name,description:HA_SAVED_ZONE_MARKER+JSON.stringify(metadata),mode:'single',
+    sequence:[{condition:'template',value_template:haZoneReadinessTemplate(plan)},
+      {action:'dyson_spot_scrub.clean_zone',data:{entity_id:plan.vacuum,map_id:plan.mapId,rectangle:plan.rectangle,...plan.settings}}]};
+}
+
+function readHaZoneScript(id,raw) {
+  try {
+    if(!haZoneId(id) || !raw?.description?.startsWith(HA_SAVED_ZONE_MARKER))return null;
+    const plan=validateHaZonePlan({...JSON.parse(raw.description.slice(HA_SAVED_ZONE_MARKER.length)),name:raw.alias},false);
+    if(!haZoneConfigEqual(raw,haZoneScript(id,plan)))return null;
+    return {...plan,id,source:'ha',zoneKind:'saved',raw:structuredClone(raw)};
+  } catch{return null;}
+}
+
+function haZoneScriptCandidates(hass,registry=[]) {
+  return Object.entries(hass?.states ?? {}).flatMap(([entity,state])=>{
+    if(!entity.startsWith('script.'))return [];
+    const matches=registry.filter(row=>row.entity_id===entity);
+    const entry=matches.length===1 ? matches[0] : null;
+    // The registry unique_id is HA's script configuration key and survives an
+    // entity rename. New scripts can appear in states before the registry refresh.
+    const id=entry && entry.platform==='script' && !entry.disabled_by ? entry.unique_id
+      : matches.length===0 ? entity.slice(7) : null;
+    return haZoneId(id) ? [{entity,id,state:state.state,updated:state.last_updated}] : [];
+  });
+}
+
+function haSavedZoneReady(hass,plan) {
+  const vacuum=hass?.states?.[plan?.vacuum];
+  return !!(hass?.connected!==false && ['docked','idle','error'].includes(vacuum?.state)
+    && vacuum.attributes?.ready_to_start===true && String(vacuum.attributes?.map_id)===plan.mapId
+    && hass.services?.dyson_spot_scrub?.clean_zone && hass.services?.script?.turn_on);
+}
+
+async function writeHaZoneScript(hass,{kind,id,plan,baseline},current=()=>true,getHass=()=>hass) {
+  return withHaZoneWrite(hass,'script:'+id,async()=>{
+    if(hass?.user?.is_admin!==true || hass.connected===false || typeof hass.callApi!=='function') {
+      throw new UiError('Administrator access is required to manage saved zones.');
+    }
+    if(!haZoneId(id) || !current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+    let existing;
+    if(kind!=='create') {
+      const raw=await hass.callApi('GET',`config/script/config/${id}`);
+      existing=readHaZoneScript(id,raw);
+      if(!existing || !haZoneConfigEqual(raw,baseline))throw new UiError('This saved zone changed outside the card. Reopen it or use the HA script editor.');
+      if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+    }
+    if(kind==='start') {
+      const registry=await hass.callWS({type:'config/entity_registry/list'});
+      const live=getHass();
+      const matches=haZoneScriptCandidates(live,Array.isArray(registry)?registry:[]).filter(row=>row.id===id);
+      const entry=matches.length===1 ? matches[0] : null;
+      if(!Array.isArray(registry) || !registry.some(row=>row.entity_id===entry?.entity && row.platform==='script' && row.unique_id===id && !row.disabled_by)
+        || entry?.state!=='off' || !haSavedZoneReady(live,existing) || !current()) {
+        throw new UiError('This action is not available for the current robot state.');
+      }
+      return live.callService('script','turn_on',{entity_id:entry.entity});
+    }
+    if(kind==='delete')return hass.callApi('DELETE',`config/script/config/${id}`);
+    const config=haZoneScript(id,plan);
+    if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+    return hass.callApi('POST',`config/script/config/${id}`,config);
+  });
+}
+
+function savedZoneRequestConfirmed(state,request) {
+  if(!state.available || !state.complete)return false;
+  const row=state.zones.find(zone=>zone.id===request.id);
+  if(request.kind==='delete')return !row && !state.entities.includes(request.id);
+  return !!row?.editable && row.name===request.plan.name && row.mapId===request.plan.mapId
+    && haZoneConfigEqual(row.rectangle,request.plan.rectangle) && haZoneConfigEqual(row.settings,request.plan.settings);
+}
+
+
 const haScheduleCardMethods = {
   haZoneScheduleSupport() {
     return typeof this._hass?.callApi === 'function' && this.adapter.id === 'dyson_spot_scrub' && !!this.supportsZone;
@@ -4410,7 +4630,8 @@ const haScheduleCardMethods = {
   },
   resetHaZoneSchedules() {
     if(this.scheduleDialog?.source==='ha'){this.scheduleDialog=null;this.scheduleMenu=null;}
-    if(this.scheduleSending?.request?.source==='ha')this.cancelScheduleFeedback();
+    if(['ha','ha_saved'].includes(this.scheduleSending?.request?.source))this.cancelScheduleFeedback();
+    this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
     this._haZoneLoaded = false; this._haZoneError = false; this._haZonePendingIds = new Set();
@@ -4481,22 +4702,25 @@ const haScheduleCardMethods = {
     return {supported,writable,available:supported && this._haZoneLoaded && this._hass.connected !== false,
       complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id)};
   },
-  scheduleByToken(token) { return this.getScheduleState().schedules.find(row => String(row.id) === String(token)); },
+  scheduleByToken(token) {
+    return this.scheduleDialog?.zoneKind==='saved' ? this.savedZoneById(token)
+      : this.getScheduleState().schedules.find(row => String(row.id) === String(token));
+  },
   scheduleCanWrite(schedule) { return schedule?.source === 'ha' ? !!schedule.writable : !!this.nativeScheduleState().writable; },
   scheduleCanEdit(schedule) { return schedule?.source === 'ha' ? !!schedule.editable : !!this.nativeScheduleState().writable; },
   scheduleCanDelete(schedule) { return schedule?.source === 'ha' ? !!schedule.deleteSupported : !!this.nativeScheduleState().deleteSupported && !!this.nativeScheduleState().writable; },
   scheduleDialogWritable() {
     return this.scheduleDialog?.source === 'ha' ? this.haZoneScheduleWritable() : !!this.nativeScheduleState().writable;
   },
-  openHaZoneSchedule(id, zonePlan, mode = 'edit') {
+  openHaZoneSchedule(id, zonePlan, mode = 'edit', zoneKind = 'schedule') {
     if (!this.haZoneScheduleWritable() || this.busy || this._mapRequest || this.scheduleSending || this.view.active || !this.isConnected) return;
-    const schedule = id ? this.scheduleByToken(id) : null;
+    const schedule = id ? zoneKind==='saved' ? this.savedZoneById(id) : this.scheduleByToken(id) : null;
     if (id && (!schedule || schedule.source !== 'ha' || !this.scheduleCanEdit(schedule))) return;
     const plan = schedule ?? zonePlan;
     if (!plan || plan.mapId !== String(this.adapter.mapId(this._hass,this.config.entity))) return;
     const context = this.adapter.roomContext(this._hass,this.config.entity,this.registry);
     this.closeScheduleMenu();
-    this.scheduleDialog = {id,source:'ha',mode,name:schedule?.name ?? '',days:schedule ? [...schedule.days] : [],
+    this.scheduleDialog = {id,source:'ha',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
       time:schedule?.time ?? '',zonePlan:structuredClone({mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings}),
       zoneReady:false,baseline:schedule?.raw,entity:schedule?.entity,config:this.config,context};
     this.render();
@@ -4562,6 +4786,216 @@ const haScheduleCardMethods = {
     } finally {
       if(this.scheduleSending===operation){this.scheduleSending=null;if(this.isConnected && this.config===config)this.render();}
     }
+  },
+};
+
+
+const savedZoneStyles = `
+.saved-zones-overlay{position:absolute;inset:0;z-index:18;padding:12px;background:#0007;overflow:auto;overscroll-behavior:contain;border-radius:inherit}
+.saved-zone-panel{max-width:none}.saved-zone-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.saved-zone-row{display:flex;align-items:center;gap:6px;min-width:0;border:1px solid var(--dp-line);border-radius:12px;background:var(--dp-modern-surface,var(--dp-bg));padding:6px;position:relative}
+.saved-zone-start,.saved-zone-more{display:flex;align-items:center;justify-content:center;flex:0 0 40px;min-height:44px;padding:6px}
+.saved-zone-load{flex:1;min-width:0;min-height:44px;text-align:left;background:transparent;border:0;padding:5px}
+.saved-zone-load .schedule-room-selection{margin:0}.saved-zone-menu{position:absolute;inset-inline-end:6px;top:calc(100% - 4px);z-index:2;min-width:170px;padding:5px;background:var(--dp-bg);border:1px solid var(--dp-line);border-radius:10px;box-shadow:0 5px 16px #0004}
+.saved-zone-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:transparent;text-align:left;padding:8px}
+.zone-kind-picker{display:flex;gap:4px;padding:4px;margin:12px 0;border:1px solid var(--dp-line);border-radius:12px;background:var(--dp-bg)}
+.zone-kind-picker button{flex:1;min-width:0;font:inherit;font-size:13px;border:0;padding:8px 5px;background:transparent}
+.zone-kind-picker button[aria-pressed=true]{background:var(--dp-accent);color:var(--text-primary-color,#fff)}
+`;
+
+const savedZoneCardMethods = {
+  resetSavedZones() {
+    this._savedRevision=(this._savedRevision??0)+1;this._savedConfigs=new Map();
+    this._savedSignature=null;this._savedRead=null;this._savedLoaded=false;this._savedReadError=false;
+    this._savedPending=new Set();this._savedDeleted=new Set();this._savedReadAgain=false;
+    this.savedZonesOpen=false;this.savedZoneMenu=null;this.savedZoneError='';this.savedZoneLoading=null;this.savedZoneStarting=null;
+  },
+  async refreshSavedZones(force=false) {
+    if(!this.haZoneScheduleSupport() || !this.isConnected || this._previewDialog)return;
+    const hass=this._hass,config=this.config,connection=hass.connection;
+    const access=`${config.entity}:${hass.user?.id}:${hass.user?.is_admin}`;
+    if(this._savedAccess!==access || this._savedConnection!==connection){this.resetSavedZones();this._savedAccess=access;this._savedConnection=connection;}
+    if(hass.user?.is_admin!==true || hass.connected===false)return;
+    if(this._savedRead){if(force)this._savedReadAgain=true;return this._savedRead;}
+    const candidates=haZoneScriptCandidates(hass,this.registry);
+    const signature=JSON.stringify(candidates);
+    if(!force && signature===this._savedSignature)return;
+    this._savedSignature=signature;
+    for(const row of candidates)this._savedPending.delete(row.id);
+    for(const id of this._savedDeleted)if(!candidates.some(row=>row.id===id))this._savedDeleted.delete(id);
+    const ids=[...new Set([...candidates.map(row=>row.id),...this._savedPending])].filter(id=>!this._savedDeleted.has(id));
+    const revision=this._savedRevision;
+    const current=()=>this.isConnected && this.config===config && this._hass.connection===connection && this._savedRevision===revision;
+    this._savedRead=(async()=>{
+      const configs=new Map();let failed=false;
+      for(let offset=0;offset<ids.length;offset+=4){
+        const results=await Promise.allSettled(ids.slice(offset,offset+4).map(async id=>{
+          const raw=await hass.callApi('GET',`config/script/config/${id}`),zone=readHaZoneScript(id,raw);
+          if(!zone)throw new Error('Unsupported saved zone');return zone;
+        }));
+        if(!current())return;
+        for(const result of results){if(result.status==='fulfilled')configs.set(result.value.id,result.value);else failed=true;}
+      }
+      if(!current())return;
+      // Keep a pending deletion visible until HA also removes the script entity.
+      for(const id of this._savedDeleted)if(candidates.some(row=>row.id===id) && this._savedConfigs.has(id))configs.set(id,this._savedConfigs.get(id));
+      this._savedConfigs=configs;this._savedLoaded=true;this._savedReadError=failed;
+    })();
+    try{await this._savedRead;}finally{if(current()){
+      this._savedRead=null;if(this._savedReadAgain){this._savedReadAgain=false;this._savedSignature=null;}this.update();
+    }}
+  },
+  savedZoneState() {
+    const candidates=haZoneScriptCandidates(this._hass,this.registry),mapId=String(this.adapter.mapId?.(this._hass,this.config.entity)??'');
+    const visible=this._hass?.user?.is_admin===true && this._savedConnection===this._hass.connection && this._savedAccess?.startsWith(this.config.entity+':');
+    const zones=[];
+    if(visible)for(const plan of this._savedConfigs?.values()??[]){
+      if(plan.vacuum!==this.config.entity || plan.mapId!==mapId)continue;
+      const matches=candidates.filter(row=>row.id===plan.id),entity=matches.length===1 ? matches[0] : null;
+      const deleting=!!this._savedDeleted?.has(plan.id);
+      zones.push({...plan,entity:entity?.entity,deleting,
+        editable:this.haZoneScheduleWritable() && !!entity && !deleting,
+        writable:this.haZoneScheduleWritable() && !!entity && !deleting,
+        deleteSupported:this.haZoneScheduleWritable() && !deleting,
+        canStart:this.haZoneScheduleWritable() && entity?.state==='off' && !deleting && haSavedZoneReady(this._hass,plan)});
+    }
+    return {available:visible && this._savedLoaded && this._hass.connected!==false,complete:this._savedLoaded && !this._savedReadError,
+      context:this.adapter.roomContext(this._hass,this.config.entity,this.registry),zones,entities:candidates.map(row=>row.id)};
+  },
+  savedZoneById(id){return this.savedZoneState().zones.find(zone=>zone.id===id);},
+  openSavedZones() {
+    if(!this.haZoneScheduleWritable() || !this.zoneView || this.scheduleDialog || this.scheduleSending || this.view.active || this._mapRequest)return;
+    this.savedZonesOpen=true;this.savedZoneMenu=null;this.savedZoneError='';
+    this._savedListContext=this.savedZoneState().context;this.refreshSavedZones(true);this.render();
+    this.shadowRoot.querySelector('[data-saved-zone-close]')?.focus({preventScroll:true});
+  },
+  closeSavedZones() {
+    if(this.savedZoneLoading || this.savedZoneStarting)return;
+    this.savedZonesOpen=false;this.savedZoneMenu=null;this.render();
+    this.shadowRoot.querySelector('#planning-panel-zones')?.shadowRoot.querySelector('[data-do="saved-zones"]')?.focus({preventScroll:true});
+  },
+  reconcileSavedZones() {
+    if(this.savedZonesOpen && this._savedListContext!==this.savedZoneState().context){this.savedZonesOpen=false;this.savedZoneMenu=null;this.savedZoneError='';}
+  },
+  savedZonesOverlayHtml() {
+    if(!this.savedZonesOpen)return '';
+    const state=this.savedZoneState(),busy=!!this.savedZoneLoading || !!this.savedZoneStarting || !!this.scheduleSending;
+    return `<div class="saved-zones-overlay"><section class="schedule-dialog saved-zone-panel" role="dialog" aria-modal="true" aria-labelledby="saved-zones-title" tabindex="-1">
+      <header><h3 id="saved-zones-title">${this.ht('Saved zones')}</h3><button data-saved-zone-close data-focus="saved-zones-close" aria-label="${this.ht('Close')}" ${busy?'disabled':''}><ha-icon icon="mdi:close"></ha-icon></button></header>
+      <p class="schedule-note">${this.ht('Select a name to load its zone. Use the play button to start it directly.')}</p>
+      ${!state.available?`<p class="schedule-note">${this.ht('Loading saved zones …')}</p>`:''}
+      ${this._savedReadError?`<p class="schedule-note error">${this.ht('Some saved zones could not be read. Check the scripts and permissions in Home Assistant.')}</p>`:''}
+      ${state.available && !state.zones.length?`<p class="schedule-note">${this.ht('No saved zones for this map.')}</p>`:''}
+      <div class="saved-zone-list">${state.zones.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(zone=>`<div class="saved-zone-row" data-saved-zone-id="${zone.id}">
+        <button class="saved-zone-start" data-saved-zone-start="${zone.id}" data-focus="saved-start-${zone.id}" aria-label="${this.ht('Start {name}',{name:zone.name})}" ${busy||!zone.canStart?'disabled':''}><ha-icon icon="${this.savedZoneStarting===zone.id?'mdi:loading':'mdi:play'}"></ha-icon></button>
+        <button class="saved-zone-load" data-saved-zone-load="${zone.id}" data-focus="saved-load-${zone.id}" aria-label="${this.ht('Load {name}',{name:zone.name})}" ${busy||!zone.editable?'disabled':''}>${this.scheduleRoomChipsHtml(zone,{})}</button>
+        <button class="saved-zone-more" data-saved-zone-menu="${zone.id}" data-focus="saved-menu-${zone.id}" aria-haspopup="menu" aria-label="${this.ht('Settings for {name}',{name:zone.name})}" aria-expanded="${this.savedZoneMenu===zone.id}" ${busy||!zone.editable?'disabled':''}><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
+        ${this.savedZoneMenu===zone.id?`<div class="saved-zone-menu" role="menu"><button role="menuitem" data-saved-zone-edit="${zone.id}" data-focus="saved-edit-${zone.id}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${this.ht('Edit saved zone')}</button><button role="menuitem" class="schedule-delete" data-saved-zone-delete="${zone.id}" data-focus="saved-delete-${zone.id}"><ha-icon icon="mdi:trash-can-outline"></ha-icon>${this.ht('Delete saved zone')}</button></div>`:''}</div>`).join('')}</div>
+      <p class="schedule-note error" role="status">${this.ht(this.savedZoneError)}</p>
+    </section></div>`;
+  },
+  savedZonesClick(event) {
+    if(!this.savedZonesOpen)return false;
+    if(event.target.classList?.contains('saved-zones-overlay')){this.closeSavedZones();return true;}
+    const el=event.target.closest('button');if(!el || el.disabled)return false;
+    const d=el.dataset;
+    if('savedZoneClose' in d){this.closeSavedZones();return true;}
+    if(d.savedZoneMenu){this.savedZoneMenu=this.savedZoneMenu===d.savedZoneMenu?null:d.savedZoneMenu;this.render();this.shadowRoot.querySelector('.saved-zone-menu button')?.focus();return true;}
+    if(d.savedZoneLoad){this.loadSavedZone(d.savedZoneLoad);return true;}
+    if(d.savedZoneStart){this.startSavedZone(d.savedZoneStart);return true;}
+    if(d.savedZoneEdit || d.savedZoneDelete){
+      const id=d.savedZoneEdit??d.savedZoneDelete;
+      this.savedZonesOpen=false;this.savedZoneMenu=null;this.openHaZoneSchedule(id,undefined,d.savedZoneDelete?'delete':'edit','saved');return true;
+    }
+    return event.target.closest('.saved-zones-overlay')!=null;
+  },
+  savedZonesKeydown(event) {
+    if(!this.savedZonesOpen || this.scheduleDialog)return false;
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(this.savedZoneMenu){const id=this.savedZoneMenu;this.savedZoneMenu=null;this.render();this.shadowRoot.querySelector(`[data-saved-zone-menu="${id}"]`)?.focus();}else this.closeSavedZones();return true;}
+    if(this.savedZoneMenu && ['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
+      const items=[...this.shadowRoot.querySelectorAll('.saved-zone-menu button:not(:disabled)')];
+      const index=items.indexOf(this.shadowRoot.activeElement);
+      event.preventDefault();items[event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();return true;
+    }
+    if(event.key==='Tab'){
+      const panel=this.shadowRoot.querySelector('.saved-zone-panel'),items=[...panel.querySelectorAll('button:not(:disabled)')].filter(el=>el.getClientRects().length);
+      const active=this.shadowRoot.activeElement;
+      if(event.shiftKey && active===items[0]){event.preventDefault();items.at(-1)?.focus();}
+      else if(!event.shiftKey && active===items.at(-1)){event.preventDefault();items[0]?.focus();}
+    }
+    return true;
+  },
+  async loadSavedZone(id) {
+    const selected=this.savedZoneById(id);
+    if(!selected?.editable || this.savedZoneLoading || this.savedZoneStarting)return;
+    const config=this.config,context=this.savedZoneState().context,detach=this._detachRevision;
+    const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && this.haZoneScheduleWritable() && this.savedZoneState().context===context;
+    this.savedZoneLoading=id;this.savedZoneError='';this.render();
+    try{
+      const raw=await this._hass.callApi('GET',`config/script/config/${id}`),plan=readHaZoneScript(id,raw);
+      if(!current())return;
+      if(!plan || plan.vacuum!==config.entity || plan.mapId!==String(this.adapter.mapId(this._hass,config.entity)))throw new UiError('This saved zone changed outside the card. Reopen it or use the HA script editor.');
+      this._savedConfigs.set(id,plan);this.savedZonesOpen=false;this.savedZoneMenu=null;this.render();
+      const zone=this.shadowRoot.querySelector('#planning-panel-zones');
+      if(zone && await zone.loadSavedPlan(plan) && current())this.zoneDraft=zone.snapshot();
+    }catch(error){if(current()){this.savedZoneError=error;this.message=error;this.error=true;}}
+    finally{if(this.savedZoneLoading===id){this.savedZoneLoading=null;if(this.isConnected)this.render();}}
+  },
+  async startSavedZone(id) {
+    const plan=this.savedZoneById(id);
+    if(!plan?.canStart || this.savedZoneStarting || this.savedZoneLoading || this.scheduleSending || this.view.active || this._mapRequest)return;
+    const config=this.config,context=this.savedZoneState().context,detach=this._detachRevision;
+    const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && this.haZoneScheduleWritable() && this.savedZoneState().context===context;
+    this.savedZoneStarting=id;this.savedZoneError='';this.render();
+    try{
+      await writeHaZoneScript(this._hass,{kind:'start',id,baseline:plan.raw},current,()=>this._hass);
+      if(current()){
+        this.savedZonesOpen=false;this.zoneStarted({widthCm:(plan.rectangle[2]-plan.rectangle[0])*100,heightCm:(plan.rectangle[3]-plan.rectangle[1])*100});
+      }
+    }catch(error){if(current()){this.savedZoneError=error;this.error=true;}}
+    finally{if(this.savedZoneStarting===id){this.savedZoneStarting=null;if(this.isConnected)this.render();}}
+  },
+  showSavedZoneSuccess(kind) {
+    this.clearScheduleNotice();
+    const notice=uiMessage(kind==='delete'?'Saved zone deleted.':'Zone saved.');
+    this._scheduleNotice=notice;this.message=notice;this.error=false;this._dismissedNotice='';
+    this._scheduleNoticeTimer=setTimeout(()=>{if(this.message===notice){this.message='';this._scheduleNotice=null;if(this.isConnected)this.updateHeaderNotice();}},3000);
+    this.updateHeaderNotice();
+  },
+  async submitSavedZone() {
+    const dialog=this.scheduleDialog;
+    if(dialog?.source!=='ha' || dialog.zoneKind!=='saved' || !this.haZoneScheduleWritable() || this.scheduleSending || this.busy || this._mapRequest || this.view.active)return;
+    const config=this.config,context=this.savedZoneState().context,detach=this._detachRevision;
+    if(dialog.config!==config || dialog.context!==context)return;
+    const kind=dialog.mode==='delete'?'delete':dialog.id?'edit':'create';
+    let plan;
+    try{
+      if(kind!=='delete'){this.updateScheduleZoneEditor();if(!dialog.zoneReady)return;plan=validateHaZonePlan({...dialog.zonePlan,vacuum:config.entity,name:dialog.name},false);}
+    }catch(error){dialog.error=error;this.render();return;}
+    const request={source:'ha_saved',kind,id:dialog.id??newHaZoneId(),context,plan};
+    const operation={request,config,detach,progress:uiMessage(kind==='delete'?'Deleting saved zone …':'Saving zone …'),
+      confirmed:()=>savedZoneRequestConfirmed(this.savedZoneState(),request)};
+    const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && !operation.cancelled && this.haZoneScheduleWritable() && this.savedZoneState().context===context;
+    this.clearScheduleNotice();this._scheduleUnconfirmed=null;this.scheduleSending=operation;this.message=operation.progress;this.error=false;this._dismissedNotice='';dialog.error='';this.render();
+    try{
+      await writeHaZoneScript(this._hass,{kind,id:request.id,plan,baseline:dialog.baseline},current);
+      if(!current())return;
+      if(kind==='delete')this._savedDeleted.add(request.id);else this._savedPending.add(request.id);
+      await this.refreshSavedZones(true);
+      if(!current())return;
+      this.scheduleDialog=null;this.savedZonesOpen=true;this._savedListContext=context;this.render();
+      const result=await this.waitForScheduleConfirmation(operation);
+      if(!current() || result==='cancelled')return;
+      if(result==='confirmed')this.showSavedZoneSuccess(kind);
+      else{
+        const notice=uiMessage('The change has not been confirmed by Home Assistant. Check the script before trying again.');
+        this._scheduleUnconfirmed={request,config,detach,notice,confirmed:operation.confirmed};this.message=notice;this.error=true;
+      }
+    }catch(error){if(current()){
+      const detail=error instanceof Error?error:new Error(error?.body?.message??error?.message??'Home Assistant rejected the request.');
+      const message=uiMessage('Saved zone request failed. Check the script before trying again. {error}',{error:detail});
+      dialog.error=message;this.message=message;this.error=true;
+    }}finally{if(this.scheduleSending===operation){this.scheduleSending=null;if(this.isConnected && this.config===config)this.render();}}
   },
 };
 
@@ -4876,11 +5310,11 @@ const scheduleCardMethods = {
   },
   scheduleDeleteOverlayHtml(dialog) {
     return `<div class="schedule-overlay"><section class="schedule-dialog" role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" aria-describedby="schedule-delete-description" tabindex="-1">
-      <header><h3 id="schedule-dialog-title">${this.ht('Delete schedule')}</h3><button data-schedule-action="close" data-focus="schedule-close" aria-label="${this.ht('Close')}" ${this.scheduleSending ? 'disabled' : ''}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header>
-      <p class="schedule-note">${this.ht('Delete schedule {time} ({days})?', {time:dialog.time, days:this.scheduleDaysText(dialog.days)})}</p>
-      <p class="schedule-note" id="schedule-delete-description">${this.ht(dialog.source === 'ha' ? 'This removes the schedule automation from Home Assistant.' : 'This removes the schedule from the robot and MyDyson.')}</p>
+      <header><h3 id="schedule-dialog-title">${this.ht(dialog.zoneKind==='saved'?'Delete saved zone':'Delete schedule')}</h3><button data-schedule-action="close" data-focus="schedule-close" aria-label="${this.ht('Close')}" ${this.scheduleSending ? 'disabled' : ''}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header>
+      <p class="schedule-note">${dialog.zoneKind==='saved'?this.ht('Delete saved zone {name}?',{name:dialog.name}):this.ht('Delete schedule {time} ({days})?', {time:dialog.time, days:this.scheduleDaysText(dialog.days)})}</p>
+      <p class="schedule-note" id="schedule-delete-description">${this.ht(dialog.zoneKind==='saved'?'This also removes its script from Home Assistant.':dialog.source === 'ha' ? 'This removes the schedule automation from Home Assistant.' : 'This removes the schedule from the robot and MyDyson.')}</p>
       <p class="schedule-note error schedule-dialog-message" role="status" aria-live="polite">${this.ht(dialog.error ?? '')}</p>
-      <div class="actions"><button data-schedule-action="close" data-focus="schedule-cancel" ${this.scheduleSending ? 'disabled' : ''}>${this.ht('Cancel')}</button><button class="schedule-delete-confirm" data-schedule-action="confirm" data-focus="schedule-confirm">${this.ht(this.scheduleSending ? 'Deleting schedule …' : 'Delete schedule')}</button></div>
+      <div class="actions"><button data-schedule-action="close" data-focus="schedule-cancel" ${this.scheduleSending ? 'disabled' : ''}>${this.ht('Cancel')}</button><button class="schedule-delete-confirm" data-schedule-action="confirm" data-focus="schedule-confirm">${this.ht(dialog.zoneKind==='saved'?(this.scheduleSending?'Deleting saved zone …':'Delete saved zone'):this.scheduleSending ? 'Deleting schedule …' : 'Delete schedule')}</button></div>
     </section></div>`;
   },
   scheduleSettingVisible(key, mode) {
@@ -4960,26 +5394,27 @@ const scheduleCardMethods = {
     if (dialog.mode === 'delete') return this.scheduleDeleteOverlayHtml(dialog);
     const state = this.nativeScheduleState();
     return `<div class="schedule-overlay"><section class="schedule-dialog ${dialog.roomPlan || dialog.source === 'ha' ? 'schedule-room-editor' : ''}" role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" tabindex="-1">
-      <header><h3 id="schedule-dialog-title">${this.ht(dialog.id === undefined ? 'Create schedule' : 'Edit schedule')}</h3><button data-schedule-action="close" data-focus="schedule-close" aria-label="${this.ht('Close')}" ${this.scheduleSending ? 'disabled' : ''}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header>
-      ${dialog.source === 'ha' ? `<label class="schedule-name"><span>${this.ht('Schedule name')}</span><input type="text" data-schedule-name data-focus="schedule-name" maxlength="100" required value="${escapeHtml(dialog.name)}" ${this.scheduleSending ? 'disabled' : ''}></label>` : ''}
+      <header><h3 id="schedule-dialog-title">${this.ht(dialog.source==='ha' && !dialog.id?'Save zone':dialog.zoneKind==='saved'?'Edit saved zone':dialog.id === undefined ? 'Create schedule' : 'Edit schedule')}</h3><button data-schedule-action="close" data-focus="schedule-close" aria-label="${this.ht('Close')}" ${this.scheduleSending ? 'disabled' : ''}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header>
+      ${dialog.source==='ha' && !dialog.id?`<div class="zone-kind-picker" role="group" aria-label="${this.ht('Save as')}">${[['schedule','Schedule'],['saved','Saved zone']].map(([kind,label])=>`<button data-zone-kind="${kind}" aria-pressed="${dialog.zoneKind===kind}" ${this.scheduleSending?'disabled':''}>${this.ht(label)}</button>`).join('')}</div>`:''}
+      ${dialog.source === 'ha' ? `<label class="schedule-name"><span>${this.ht(dialog.zoneKind==='saved'?'Zone name':'Schedule name')}</span><input type="text" data-schedule-name data-focus="schedule-name" maxlength="100" required value="${escapeHtml(dialog.name)}" ${this.scheduleSending ? 'disabled' : ''}></label>` : ''}
       ${dialog.source !== 'ha' && dialog.id === undefined && state.creationUsesStoredRooms ? `<p class="schedule-note schedule-warning">${this.ht("The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.")}</p>` : ''}
       ${dialog.source !== 'ha' && dialog.id === undefined && state.creationUsesSelectedRooms && !dialog.roomPlan ? `<p class="schedule-note">${this.ht('Selected rooms: {rooms}', {rooms:dialog.rooms.join(', ')})}</p>` : ''}
-      <fieldset aria-label="${this.ht('Weekdays')}" ${this.scheduleSending ? 'disabled' : ''}><div class="schedule-days">${weekdays.map(day => `<label><span>${escapeHtml(this.scheduleDaysText([day]))}</span><input type="checkbox" data-schedule-day="${day}" data-focus="schedule-${day}" ${dialog.days.includes(day) ? 'checked' : ''}></label>`).join('')}</div></fieldset>
+      ${dialog.zoneKind!=='saved'?`<fieldset aria-label="${this.ht('Weekdays')}" ${this.scheduleSending ? 'disabled' : ''}><div class="schedule-days">${weekdays.map(day => `<label><span>${escapeHtml(this.scheduleDaysText([day]))}</span><input type="checkbox" data-schedule-day="${day}" data-focus="schedule-${day}" ${dialog.days.includes(day) ? 'checked' : ''}></label>`).join('')}</div></fieldset>
       <div class="schedule-time"><span id="schedule-start-time-label">${this.ht('Start time')}</span><button data-schedule-time data-schedule-action="time-open" data-focus="schedule-time" aria-labelledby="schedule-start-time-label schedule-time-value" aria-expanded="${!!dialog.timePicker}" aria-controls="schedule-time-selection" ${this.scheduleSending ? 'disabled' : ''}><span id="schedule-time-value">${dialog.time ? escapeHtml(dialog.time) : this.ht('Choose time')}</span><ha-icon icon="mdi:clock-outline" aria-hidden="true"></ha-icon></button></div>
       <div id="schedule-time-selection">${this.scheduleTimePickerHtml()}</div>
-      <p class="schedule-note">${this.ht('Times use the Home Assistant time zone: {zone}.', {zone:this._hass.config?.time_zone ?? this.t('Unavailable')})}</p>
-      ${dialog.source === 'ha' ? `<h4 class="schedule-zone-heading">${this.ht('Zone')}</h4><p class="schedule-note schedule-zone-note">${this.ht('This schedule runs only when its saved map is active and the robot is ready.')}</p><dyson-planner-zone data-schedule-zone></dyson-planner-zone>` : this.scheduleRoomsHtml()}
+      <p class="schedule-note">${this.ht('Times use the Home Assistant time zone: {zone}.', {zone:this._hass.config?.time_zone ?? this.t('Unavailable')})}</p>`:''}
+      ${dialog.source === 'ha' ? `<h4 class="schedule-zone-heading">${this.ht('Zone')}</h4><p class="schedule-note schedule-zone-note">${this.ht(dialog.zoneKind==='saved'?'This zone can start only when its saved map is active and the robot is ready.':'This schedule runs only when its saved map is active and the robot is ready.')}</p><dyson-planner-zone data-schedule-zone></dyson-planner-zone>` : this.scheduleRoomsHtml()}
       <p class="schedule-note error schedule-dialog-message" role="status" aria-live="polite">${this.ht(dialog.error ?? '')}</p>
-      <footer class="schedule-footer"><div class="actions"><button data-schedule-action="close" data-focus="schedule-cancel" ${this.scheduleSending ? 'disabled' : ''}>${this.ht('Discard')}</button><button class="start" data-schedule-action="confirm" data-focus="schedule-confirm">${this.ht(this.scheduleSending ? 'Sending schedule …' : dialog.id === undefined ? 'Create schedule' : 'Save schedule')}</button></div></footer>
+      <footer class="schedule-footer"><div class="actions"><button data-schedule-action="close" data-focus="schedule-cancel" ${this.scheduleSending ? 'disabled' : ''}>${this.ht('Discard')}</button><button class="start" data-schedule-action="confirm" data-focus="schedule-confirm">${this.ht(dialog.zoneKind==='saved'?(this.scheduleSending?'Saving zone …':'Save zone'):this.scheduleSending ? 'Sending schedule …' : dialog.id === undefined ? 'Create schedule' : 'Save schedule')}</button></div></footer>
     </section></div>`;
   },
   updateScheduleDialog() {
     this.updateScheduleZoneEditor?.();
-    this.shadowRoot.querySelector('.planner-content')?.toggleAttribute('inert', !!this.scheduleDialog || !!this.consumablesOpen);
+    this.shadowRoot.querySelector('.planner-content')?.toggleAttribute('inert', !!this.scheduleDialog || !!this.consumablesOpen || !!this.savedZonesOpen);
     const confirm = this.shadowRoot.querySelector('[data-schedule-action="confirm"]');
     if (confirm) confirm.disabled = !!this._previewDialog || !!this.scheduleSending || !this.scheduleDialogWritable()
       || (this.scheduleDialog.mode === 'delete' ? !this.scheduleCanDelete(this.scheduleByToken(this.scheduleDialog.id))
-        : !!this.scheduleDialog.timePicker || !this.scheduleDialog.days.length || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(this.scheduleDialog.time)
+        : (this.scheduleDialog.zoneKind!=='saved' && (!!this.scheduleDialog.timePicker || !this.scheduleDialog.days.length || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(this.scheduleDialog.time)))
           || (this.scheduleDialog.source === 'ha' && (!this.scheduleDialog.name.trim() || !this.scheduleDialog.zoneReady))
           || (this.scheduleDialog.roomPlan && !this.scheduleDialog.roomPlan.roomIds.length)
           || ((this.scheduleDialog.roomsChanged || this.scheduleDialog.id === undefined) && this.scheduleDialog.roomPlan && !this.adapter.scheduleRoomOptions?.(this._hass,this.registry,this.config,this.scheduleDialog.schedule)));
@@ -5052,8 +5487,11 @@ const scheduleCardMethods = {
   closeSchedule() {
     if (this.scheduleSending) return;
     const id = this.scheduleDialog?.id;
-    this.scheduleDialog = null; this.render();
-    this.shadowRoot.querySelector(id === undefined ? '[data-action="schedule-create"]' : `[data-schedule-menu="${id}"]`)?.focus({preventScroll:true});
+    const saved=this.scheduleDialog?.zoneKind==='saved' && id;
+    this.scheduleDialog = null;
+    if(saved){this.savedZonesOpen=true;this._savedListContext=this.savedZoneState().context;}
+    this.render();
+    this.shadowRoot.querySelector(saved ? `[data-saved-zone-menu="${id}"]` : id === undefined ? '[data-action="schedule-create"]' : `[data-schedule-menu="${id}"]`)?.focus({preventScroll:true});
   },
   scheduleKeydown(event) {
     const menuTrigger = event.target.closest('[data-schedule-menu]');
@@ -5105,6 +5543,12 @@ const scheduleCardMethods = {
     if (event.target.classList?.contains('schedule-menu-overlay')) { this.closeScheduleMenu(true); return true; }
     if (event.target.classList?.contains('schedule-overlay')) { this.closeSchedule(); return true; }
     const el = event.target.closest('button');
+    if(el?.dataset.zoneKind && this.scheduleDialog?.source==='ha' && !this.scheduleDialog.id){
+      if(!el.disabled && !this.scheduleSending && ['schedule','saved'].includes(el.dataset.zoneKind)){
+        this.scheduleDialog.zoneKind=el.dataset.zoneKind;this.scheduleDialog.timePicker=null;this.scheduleDialog.error='';this.render();
+      }
+      return true;
+    }
     if (el?.dataset.scheduleMenu !== undefined) {
       if (!el.disabled) {
         const id = this.scheduleByToken(el.dataset.scheduleMenu)?.id;
@@ -5171,16 +5615,16 @@ const scheduleCardMethods = {
     }
     if (this._scheduleUnconfirmed && !belongsHere(this._scheduleUnconfirmed.request)) this.cancelScheduleFeedback();
     const operation = this._scheduleConfirmation;
-    if (operation && !operation.cancelled && scheduleRequestConfirmed(this.getScheduleState(),operation.request)) operation.confirm?.('confirmed');
+    if (operation && !operation.cancelled && (operation.confirmed?.() ?? scheduleRequestConfirmed(this.getScheduleState(),operation.request))) operation.confirm?.('confirmed');
     const late = this._scheduleUnconfirmed;
     if (late && this.config === late.config && this._detachRevision === late.detach
-        && this.message === late.notice && scheduleRequestConfirmed(this.getScheduleState(),late.request)) {
+        && this.message === late.notice && (late.confirmed?.() ?? scheduleRequestConfirmed(this.getScheduleState(),late.request))) {
       this._scheduleUnconfirmed = null; this.message = ''; this.error = false;
-      this.showScheduleSuccess(late.request.kind);
+      if(late.request.source==='ha_saved')this.showSavedZoneSuccess(late.request.kind);else this.showScheduleSuccess(late.request.kind);
     }
   },
   waitForScheduleConfirmation(operation) {
-    if (scheduleRequestConfirmed(this.getScheduleState(),operation.request)) return Promise.resolve('confirmed');
+    if (operation.confirmed?.() ?? scheduleRequestConfirmed(this.getScheduleState(),operation.request)) return Promise.resolve('confirmed');
     return new Promise(resolve => {
       this._scheduleConfirmation = operation;
       operation.confirm = result => {
@@ -5192,6 +5636,7 @@ const scheduleCardMethods = {
     });
   },
   async submitSchedule(id, enabled) {
+    if(this.scheduleDialog?.zoneKind==='saved')return this.submitSavedZone();
     if (this.scheduleDialog?.source === 'ha' || this.scheduleByToken(id)?.source === 'ha') return this.submitHaZoneSchedule(id,enabled);
     if (this._previewDialog || this.busy || this._mapRequest || this.scheduleSending || this.view.active || !this.isConnected) return;
     const dialog = enabled === undefined ? this.scheduleDialog : null;
@@ -5504,6 +5949,7 @@ function stationIndicator(field, refillStatus, language = 'en') {
 
 const styles = `
 ${scheduleStyles}
+${savedZoneStyles}
 ${mapSelectionStyles}
 .planning-tabs{display:flex;margin:0 var(--dp-padding) 14px;border-bottom:1px solid var(--dp-line)}.planning-tabs button{flex:1;min-width:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--dp-muted);padding:9px 8px;min-height:42px;white-space:nowrap}.planning-tabs button[aria-selected=true]{color:var(--primary-text-color);border-bottom-color:var(--dp-accent)}
 .planning-tab-label{position:relative;display:inline-block;white-space:nowrap}
@@ -5830,6 +6276,11 @@ class DysonRegistryElement extends HTMLElement {
       if (menuOverlay && incomingMenu) menuOverlay.replaceWith(incomingMenu);
       else if (incomingMenu) this.shadowRoot.querySelector('ha-card').append(incomingMenu);
       else menuOverlay?.remove();
+      const savedOverlay=this.shadowRoot.querySelector('.saved-zones-overlay');
+      const incomingSaved=template.content.querySelector('.saved-zones-overlay');
+      if(savedOverlay && incomingSaved){const top=savedOverlay.scrollTop;savedOverlay.replaceWith(incomingSaved);incomingSaved.scrollTop=top;}
+      else if(incomingSaved)this.shadowRoot.querySelector('ha-card').append(incomingSaved);
+      else savedOverlay?.remove();
     } else {
       // Keep the original rendering path for the session, editor and view transitions.
       this.shadowRoot.innerHTML = html;
@@ -5870,6 +6321,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.shadowRoot.addEventListener('planner-notice', () => this.updateHeaderNotice());
     this.shadowRoot.addEventListener('zone-started', event => this.zoneStarted(event.detail));
     this.shadowRoot.addEventListener('zone-schedule-create', event => this.openHaZoneSchedule(undefined,event.detail));
+    this.shadowRoot.addEventListener('zone-library-open',()=>this.openSavedZones());
     this.shadowRoot.addEventListener('zone-editor-change', event => {
       if (!event.target.matches('[data-schedule-zone]') || this.scheduleDialog?.source !== 'ha') return;
       this.scheduleDialog.zoneReady=!!event.detail;
@@ -5881,6 +6333,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     this.shadowRoot.addEventListener('click', event => this.onClick(event));
     this.shadowRoot.addEventListener('keydown', event => {
       if (this.mapKeydown(event)) return;
+      if (this.savedZonesKeydown(event)) return;
       if (this.scheduleKeydown(event)) return;
       if (!this.consumablesOpen && event.target.matches('.planning-tabs [role="tab"]')
           && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
@@ -5962,7 +6415,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
           && this.shadowRoot.querySelector('.activity-remaining:not([hidden])')) this.updateStatus();
       if (this.schedulesView) this.updateScheduleCountdown();
       if (Date.now()-(this._haZoneRefreshAt ?? 0)>30000) {
-        this._haZoneRefreshAt=Date.now();this.refreshHaZoneSchedules(true);
+        this._haZoneRefreshAt=Date.now();this.refreshHaZoneSchedules(true);this.refreshSavedZones(true);
       }
       this.updateCleaningEstimate();
     }, 1000);
@@ -6120,6 +6573,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
       this.resetDraft(false); this.initialized = true;
     }
     this.refreshHaZoneSchedules();
+    this.refreshSavedZones();
+    this.reconcileSavedZones();
     this.reconcileScheduleConfirmation();
     this.reconcileSettingSwitch();
     this.reconcileMapSwitch();
@@ -6173,6 +6628,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
   onClick(event) {
     if (this.mapClick(event) || this._mapRequest) return;
+    if (this.savedZonesClick(event)) return;
     if (this.scheduleClick(event)) return;
     if (event.target.matches?.('input[type=range][data-setting]')
       && this.model.rooms.find(room => room.roomId === event.target.dataset.roomId)?.settings?.[event.target.dataset.setting]?.alwaysWrite) {
@@ -6377,7 +6833,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     button.title = this.t(warning ? 'Consumables: replacement needed soon' : 'Robot information');
     button.setAttribute('aria-expanded', String(!!this.consumablesOpen));
     root.querySelector('.consumables-overlay').hidden = !this.consumablesOpen;
-    root.querySelector('.planner-content').inert = !!this.consumablesOpen || !!this.scheduleDialog;
+    root.querySelector('.planner-content').inert = !!this.consumablesOpen || !!this.scheduleDialog || !!this.savedZonesOpen;
     const content = rows.map(row => {
       if (row.type === 'cleaningSolution') {
         const ready = row.text === 'Ready to use', refill = row.text === 'Refill required';
@@ -6812,7 +7268,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     }).join('')}</nav>`;
   }
   renderZone() {
-    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms" hidden></div><dyson-planner-zone id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones"></dyson-planner-zone></div>${this.consumablesHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'zone');
+    this.paint(`<style>${styles}</style><ha-card><div class="planner-content">${this.headerHtml()}${this.statusHtml()}${this.planningTabsHtml()}${this.getScheduleState().supported ? '<div id="planning-panel-schedules" role="tabpanel" aria-labelledby="planning-tab-schedules" hidden></div>' : ''}<div id="planning-panel-rooms" role="tabpanel" aria-labelledby="planning-tab-rooms" hidden></div><dyson-planner-zone id="planning-panel-zones" role="tabpanel" aria-labelledby="planning-tab-zones"></dyson-planner-zone></div>${this.consumablesHtml()}${this.savedZonesOverlayHtml()}${this.scheduleOverlayHtml()}</ha-card>`, 'zone');
     const title = this.shadowRoot.querySelector('.header-title h2');
     if (title.textContent !== this.t('Zone cleaning')) title.textContent = this.t('Zone cleaning');
     this.updateBattery(); this.updateConsumables(); this.updateStatus('');
@@ -6892,7 +7348,7 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
   }
 }
 
-Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, haScheduleCardMethods, mapSelectionCardMethods, sessionEstimateCardMethods);
+Object.assign(DysonCleaningPlannerCard.prototype, scheduleCardMethods, haScheduleCardMethods, savedZoneCardMethods, mapSelectionCardMethods, sessionEstimateCardMethods);
 
 if (!customElements.get('dyson-cleaning-planner-card')) customElements.define('dyson-cleaning-planner-card', DysonCleaningPlannerCard);
 window.customCards = window.customCards || [];

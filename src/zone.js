@@ -22,7 +22,8 @@ class DysonPlannerZone extends HTMLElement {
       [tabindex]:focus{outline:none;stroke:white;stroke-width:3}.hint{fill:none;pointer-events:none;font:22px sans-serif}
       .settings-overlay{position:absolute;inset:0;z-index:5;background:#0005;padding:12px;display:flex;align-items:flex-start}
       :host([editor-only]) .actions .start,:host([editor-only]) .zone-settings-open,:host([editor-only]) .settings-panel header,:host([editor-only]) .yaml-export,:host([editor-only]) .settings-note{display:none}
-      :host([editor-only]) .actions{display:flex;justify-content:flex-end;margin:0 12px 10px;padding:0;border:0}
+      :host([editor-only]) .actions{display:none}
+      .zone-retry{display:block;margin:10px var(--dp-padding,20px)}
       :host([editor-only]) .secondary-actions{flex:0 0 38px}
       .editor-message{font-size:13px;line-height:1.5;color:var(--dp-muted);margin:0 12px 10px}
       :host([editor-only]) .settings-overlay{position:static;background:transparent;padding:0;display:block}
@@ -39,7 +40,7 @@ class DysonPlannerZone extends HTMLElement {
       .unavailable{opacity:.5}.settings-note{font-size:12px;color:var(--dp-muted);margin:6px 0 10px}
       .segments{background:var(--dp-modern-control,var(--dp-bg));border-color:var(--dp-modern-control-border,var(--dp-line))}
       .actions{margin:14px var(--dp-padding,20px) 0;padding:12px 0 14px;border-top:1px solid var(--dp-line);gap:10px;flex-wrap:nowrap}
-      .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.secondary-actions{display:flex;gap:8px;min-width:0}.actions .reload{flex:0 0 38px;padding:6px;display:flex;align-items:center;justify-content:center}.actions button{flex:1;min-width:0;min-height:38px;padding:6px 12px;border-radius:13px;font-size:13px}.back{background:var(--dp-modern-surface,var(--dp-bg))}
+      .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.secondary-actions{display:flex;gap:8px;min-width:0}.actions .library{flex:0 0 38px;padding:6px;display:flex;align-items:center;justify-content:center}.actions button{flex:1;min-width:0;min-height:38px;padding:6px 12px;border-radius:13px;font-size:13px}.back{background:var(--dp-modern-surface,var(--dp-bg))}
 .stepped-slider{position:relative;height:24px}
 .slider-ticks{position:absolute;inset:0 10px;pointer-events:none;color:var(--dp-muted)}
 .slider-ticks::before{content:"";position:absolute;left:0;right:0;top:10.5px;height:3px;border-radius:2px;background:currentColor;opacity:.65}
@@ -76,7 +77,7 @@ class DysonPlannerZone extends HTMLElement {
       [hidden]{display:none!important}
     </style>
     <div class="map-frame"><svg hidden aria-label="Zone selection"><image/><rect class="area" tabindex="0" role="button"/><g class="zone-size" pointer-events="none"><rect fill="#10252de6"/><text fill="white" dominant-baseline="central" text-anchor="middle"></text></g><circle class="handle-hit" tabindex="0" role="button"/><circle class="handle"/><path class="hint" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M-5 -5 L5 5 M0 5 H5 V0 M-5 0 V-5 H0"/></svg></div>
-    <p class="editor-message" role="status" hidden></p><div class="actions"><div class="secondary-actions"><button class="reload" data-do="refresh"><ha-icon icon="mdi:reload" aria-hidden="true"></ha-icon></button><button class="zone-settings-open" data-do="settings" aria-haspopup="dialog"><span class="zone-mode-label"></span><ha-icon icon="mdi:cog" aria-hidden="true"></ha-icon></button></div><button class="start" data-do="start"></button></div>
+    <p class="editor-message" role="status" hidden></p><button class="zone-retry" data-do="refresh" hidden></button><div class="actions"><div class="secondary-actions"><button class="library" data-do="saved-zones" aria-haspopup="dialog" hidden><ha-icon icon="mdi:folder-open-outline" aria-hidden="true"></ha-icon></button><button class="zone-settings-open" data-do="settings" aria-haspopup="dialog"><span class="zone-mode-label"></span><ha-icon icon="mdi:cog" aria-hidden="true"></ha-icon></button></div><button class="start" data-do="start"></button></div>
     <div class="settings-overlay" hidden><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="zone-settings-title"><header><button data-do="back-settings" hidden><ha-icon icon="mdi:chevron-left" aria-hidden="true"></ha-icon></button><h3 id="zone-settings-title" data-i18n="Settings"></h3><button data-do="close-settings" aria-label="Close"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header><div class="settings-content"><div class="settings-fields">
       <label for="zone-mode" data-i18n="Cleaning mode"></label><select id="zone-mode"><option value="vacuum" data-i18n="Vacuum"></option><option value="vacuumAndMop" data-i18n="Vacuum and Mop"></option><option value="mop" data-i18n="Mop"></option><option value="vacuumThenMop" data-i18n="Vacuum then Mop"></option></select>
       <div class="power-setting">
@@ -87,7 +88,7 @@ class DysonPlannerZone extends HTMLElement {
       <div class="slider-options">${['Very Low','Low','Medium','High'].map((name,i)=>`<button type="button" data-water="${i}" style="--stop:${i/3}" data-i18n="${name}"></button>`).join('')}</div></div>
       <label class="repetitions-label"></label><div class="segments"><button type="button" data-passes="1" aria-pressed="true">1×</button><button type="button" data-passes="2" aria-pressed="false">2×</button></div>
       <p class="settings-note" data-i18n="Settings are sent only when you start the zone clean."></p>
-    </div><div class="yaml-export"><button class="yaml-button ha-schedule-create" data-do="create-ha-schedule" disabled hidden><ha-icon icon="mdi:calendar-plus" aria-hidden="true"></ha-icon><span data-i18n="Create HA schedule"></span></button><button class="yaml-button" data-do="export-yaml" disabled><ha-icon icon="mdi:xml" aria-hidden="true"></ha-icon><span data-i18n="YAML for automation"></span></button><p class="settings-note export-unavailable" data-i18n="Select a valid zone on a calibrated map to export YAML."></p></div></div>
+    </div><div class="yaml-export"><button class="yaml-button ha-schedule-create" data-do="create-ha-schedule" disabled hidden><ha-icon icon="mdi:content-save-outline" aria-hidden="true"></ha-icon><span data-i18n="Save zone"></span></button><button class="yaml-button" data-do="export-yaml" disabled><ha-icon icon="mdi:xml" aria-hidden="true"></ha-icon><span data-i18n="YAML for automation"></span></button><p class="settings-note export-unavailable" data-i18n="Select a valid zone on a calibrated map to export YAML."></p></div></div>
     <div class="yaml-view" hidden><p class="yaml-summary"><strong></strong><span></span></p><textarea class="yaml-code" readonly spellcheck="false" autocapitalize="off"></textarea><p class="settings-note" data-i18n="Add this action to an automation or script."></p><button class="yaml-button yaml-copy" data-do="copy-yaml"><ha-icon icon="mdi:content-copy" aria-hidden="true"></ha-icon><span></span></button><p class="yaml-status" role="status" aria-live="polite"></p></div></section></div>`;
     this.dialog = this.shadowRoot.querySelector('.settings-overlay');
     this.dialog.addEventListener('keydown', event => {
@@ -136,6 +137,9 @@ class DysonPlannerZone extends HTMLElement {
         return;
       }
       if (action === 'refresh') this.load();
+      if(action==='saved-zones' && this.haSchedules && this.haScheduleWritable && !this.editorOnly){
+        this.dispatchEvent(new CustomEvent('zone-library-open',{bubbles:true,composed:true}));return;
+      }
       if (action === 'settings') { this.setDialogView(false); this.dialog.hidden=false; this.shadowRoot.querySelector('[data-do="close-settings"]').focus({preventScroll:true}); }
       if (action === 'close-settings') this.closeSettings();
       if (action === 'export-yaml') this.openYaml();
@@ -161,6 +165,13 @@ class DysonPlannerZone extends HTMLElement {
   scheduleZonePlan() {
     return {mapId:String(this.calibration.map_id),rectangle:zoneRobotRectangle(this.rect,this.calibration,this.rotation),
       settings:this.adapter.zoneSettingsPayload(this.mode,this.strategy,this.water,this.passes)};
+  }
+  async loadSavedPlan(plan) {
+    if(this.editorOnly || this.sending || String(this.adapter.mapId(this.hass,this.vacuum))!==plan.mapId)return false;
+    this._savedEditorPlan=structuredClone(plan);
+    this.mode=plan.settings.clean_type;this.strategy=plan.settings.cleaning_strategy;this.water=plan.settings.water_level;this.passes=plan.settings.mop_passes;
+    this.labels();await this.load();
+    return this.exportReady();
   }
   closeSettings(focus = true) {
     this.dialog.hidden=true;
@@ -289,7 +300,7 @@ class DysonPlannerZone extends HTMLElement {
     }
     if (mapChanged) {
       this.controller?.abort(); this.controller = null; this.attempted = false;
-      this.clear(); this.restoreDraft = null; this.closeSettings(false);
+      this.clear(); this.restoreDraft = null; this._savedEditorPlan=null;this.closeSettings(false);
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       this.note = 'Loading calibrated map …';
     }
@@ -354,8 +365,9 @@ class DysonPlannerZone extends HTMLElement {
     for (const [action, label] of Object.entries({start:'Start clean'})) {
       this.shadowRoot.querySelector(`[data-do="${action}"]`).textContent = this.t(label);
     }
-    this.shadowRoot.querySelector('[data-do="refresh"]').setAttribute('aria-label',this.t('Reload map'));
-    this.shadowRoot.querySelector('[data-do="refresh"]').title=this.t('Reload map');
+    this.shadowRoot.querySelector('[data-do="refresh"]').textContent=this.t('Try again');
+    const library=this.shadowRoot.querySelector('[data-do="saved-zones"]');
+    library.setAttribute('aria-label',this.t('Load saved zones'));library.title=this.t('Load saved zones');
     const modeLabel=this.t({vacuum:'Vacuum',vacuumAndMop:'Vacuum and Mop',mop:'Mop',vacuumThenMop:'Vacuum then Mop'}[this.mode]);
     this.shadowRoot.querySelector('.zone-mode-label').textContent=modeLabel;
     const settingsButton=this.shadowRoot.querySelector('[data-do="settings"]');
@@ -375,7 +387,7 @@ class DysonPlannerZone extends HTMLElement {
     if (this.sending) return;
     const previous = this.calibration && this.rect ? { calibration: this.calibration, rect: [...this.rect] } : this.restoreDraft;
     this.restoreDraft = null;
-    this.controller?.abort(); this.clear(); this.attempted = true;
+    this.controller?.abort(); this.clear(); this.attempted = true;this.loadFailed=false;
     const controller = new AbortController(); this.controller = controller;
     const timeout = setTimeout(() => controller.abort(), 12000);
     this.note = 'Loading calibrated map …'; this.draw();
@@ -427,7 +439,8 @@ class DysonPlannerZone extends HTMLElement {
       }
       throw new Error('Image and calibration do not match. Reload the map.');
     } catch (error) {
-      if (this.editorOnly && this._savedEditorPlan) this.rect=null;
+      if (this._savedEditorPlan) this.rect=null;
+      if(this.controller===controller){this.loadFailed=true;this.restoreDraft=previous;}
       if (this.controller === controller) this.note = controller.signal.aborted ? 'Map loading timed out. Reload the map.' : error.message;
     } finally {
       clearTimeout(timeout);
@@ -486,6 +499,9 @@ class DysonPlannerZone extends HTMLElement {
     create.hidden = !this.haSchedules;
     create.disabled = !exportReady || !this.haScheduleWritable;
     create.title = this.haScheduleWritable ? '' : this.t('Administrator access is required to manage HA zone schedules.');
+    const library=this.shadowRoot.querySelector('[data-do="saved-zones"]');
+    library.hidden=this.editorOnly || !this.haSchedules;library.disabled=!!this.sending || !this.haScheduleWritable;
+    this.shadowRoot.querySelector('[data-do="refresh"]').hidden=!this.loadFailed || !!this.controller;
     if (this.editorOnly) {
       const plan = exportReady ? this.scheduleZonePlan() : null;
       const signature = JSON.stringify(plan);

@@ -105,7 +105,9 @@ try {
     await zone.locator('.handle-hit').focus(); await page.keyboard.press('ArrowRight');
     assert.equal(await zone.locator('[data-do="start"]').isEnabled(),true);
     const beforeReload=await zone.evaluate(el=>[...el.rect]);
-    await zone.locator('[data-do="refresh"]').click();
+    assert.equal(await zone.locator('[data-do="refresh"]').isVisible(),false);
+    await page.locator('.planning-tabs [data-action="rooms"]').click();
+    await page.locator('.planning-tabs [data-action="zones"]').click();
     await zone.locator('.area').waitFor({state:'visible'});
     assert.deepEqual(await zone.evaluate(el=>el.rect),beforeReload);
     await page.locator('.planning-tabs [data-action="rooms"]').click();
@@ -172,11 +174,11 @@ try {
   assert.equal(await zone.locator('.toolbar').count(),0);
   assert.equal(await page.locator('#card .header-notice').isHidden(),true);
   const layout=await zone.evaluate(el=>{
-    const a=el.shadowRoot.querySelector('.secondary-actions').getBoundingClientRect(),b=el.shadowRoot.querySelector('.start').getBoundingClientRect(),r=el.shadowRoot.querySelector('.reload').getBoundingClientRect();
-    return {left:a.width,right:b.width,reloadHeight:r.height,startHeight:b.height};
+    const a=el.shadowRoot.querySelector('.secondary-actions').getBoundingClientRect(),b=el.shadowRoot.querySelector('.start').getBoundingClientRect(),r=el.shadowRoot.querySelector('.library').getBoundingClientRect();
+    return {left:a.width,right:b.width,libraryHeight:r.height,startHeight:b.height};
   });
   assert.ok(Math.abs(layout.left-layout.right)<1);
-  assert.ok(Math.abs(layout.reloadHeight-layout.startHeight)<1);
+  assert.ok(Math.abs(layout.libraryHeight-layout.startHeight)<1);
   const originalRect=await zone.evaluate(el=>[...el.rect]);
   // Independent 270-degree inverse: (u,v) -> (1-v,u), then calibration.
   const expectedRectangle=[
@@ -242,10 +244,21 @@ try {
     demo.hass.states[demo.camera].attributes.map_calibration.image_sha256='0'.repeat(64);
     demo.card.hass={...demo.hass};
   });
-  await zone.locator('[data-do="refresh"]').click();
   await page.locator('#card .header-notice').filter({hasText:'Image and calibration do not match'}).waitFor();
   assert.equal(await zone.locator('[data-do="start"]').isDisabled(),true);
   assert.equal(await zone.evaluate(el=>el.rect),null);
+  const retry=zone.locator('[data-do="refresh"]');await retry.waitFor({state:'visible'});
+  await page.evaluate(hash=>{demo.hass.states[demo.camera].attributes.map_calibration.image_sha256=hash;},hash);
+  await retry.click();await zone.locator('.area').waitFor({state:'visible'});
+  assert.equal(await retry.isVisible(),false);assert.equal(await zone.locator('[data-do="start"]').isEnabled(),true);
+  const recovered=await zone.evaluate(el=>[...el.rect]);
+  // A transient camera failure exposes retry and preserves the same-map draft.
+  await page.route('**/api/camera_proxy/**',route=>route.fulfill({status:503,body:'Unavailable'}));
+  await zone.evaluate(el=>el.load());await retry.waitFor({state:'visible'});
+  await page.unroute('**/api/camera_proxy/**');
+  await page.route('**/api/camera_proxy/**',route=>route.fulfill({body:png,contentType:'image/jpeg'}));
+  await retry.click();await zone.locator('.area').waitFor({state:'visible'});
+  assert.deepEqual(await zone.evaluate(el=>el.rect),recovered);
   const zoneRequests=imageRequests.filter(url=>url.searchParams.has('_zone'));
   assert.ok(zoneRequests.length>0);
   assert.ok(zoneRequests.every(url=>!url.searchParams.has('width')&&!url.searchParams.has('height')&&url.searchParams.get('token')==='test'));

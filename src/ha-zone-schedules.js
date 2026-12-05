@@ -4,18 +4,20 @@ import { UiError } from './localize.js';
 export const HA_ZONE_PREFIX = 'dyson_planner_zone_';
 const HA_ZONE_MARKER = 'Dyson Cleaning Planner Card zone v1\n';
 const haZoneDays = ['mon','tue','wed','thu','fri','sat','sun'];
-const haZoneId = id => typeof id === 'string' && /^dyson_planner_zone_[a-f0-9]{32}$/.test(id);
+export const haZoneId = id => typeof id === 'string' && /^dyson_planner_zone_[a-f0-9]{32}$/.test(id);
 const haZoneWrites = new WeakMap();
 const orderedJson = value => JSON.stringify(value && typeof value === 'object'
   ? Array.isArray(value) ? value.map(item => JSON.parse(orderedJson(item)))
     : Object.fromEntries(Object.keys(value).sort().map(key => [key,JSON.parse(orderedJson(value[key]))])) : value);
 
-export function validateHaZonePlan(plan) {
+export const haZoneConfigEqual = (a,b) => orderedJson(a)===orderedJson(b);
+
+export function validateHaZonePlan(plan, timed = true) {
   if (!plan || typeof plan.vacuum !== 'string' || !/^vacuum\.[a-z0-9_]+$/.test(plan.vacuum)
       || typeof plan.mapId !== 'string' || !/^[1-9]\d*$/.test(plan.mapId)
       || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.trim().length > 100
-      || !Array.isArray(plan.days) || !plan.days.length || new Set(plan.days).size !== plan.days.length
-      || plan.days.some(day => !haZoneDays.includes(day)) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(plan.time)
+      || (timed && (!Array.isArray(plan.days) || !plan.days.length || new Set(plan.days).size !== plan.days.length
+        || plan.days.some(day => !haZoneDays.includes(day)) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(plan.time)))
       || !Array.isArray(plan.rectangle) || plan.rectangle.length !== 4
       || plan.rectangle.some(value => typeof value !== 'number' || !Number.isFinite(value))
       || plan.rectangle[0] >= plan.rectangle[2] || plan.rectangle[1] >= plan.rectangle[3]
@@ -23,11 +25,15 @@ export function validateHaZonePlan(plan) {
       || !['auto','boost','quiet','quick'].includes(plan.settings.cleaning_strategy)
       || !['veryLow','low','medium','high'].includes(plan.settings.water_level)
       || ![1,2].includes(plan.settings.mop_passes) || plan.settings.dry_passes !== 1) {
-    throw new UiError('Choose a name, weekdays, time and a valid zone.');
+    throw new UiError(timed ? 'Choose a name, weekdays, time and a valid zone.' : 'Choose a name and a valid zone.');
   }
   return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),
-    days:haZoneDays.filter(day => plan.days.includes(day)),time:plan.time,rectangle:[...plan.rectangle],
+    ...(timed ? {days:haZoneDays.filter(day => plan.days.includes(day)),time:plan.time} : {}),rectangle:[...plan.rectangle],
     settings:Object.fromEntries(['clean_type','cleaning_strategy','water_level','mop_passes','dry_passes'].map(key => [key,plan.settings[key]]))};
+}
+
+export function haZoneReadinessTemplate(plan) {
+  return `{{ states('${plan.vacuum}') in ['docked', 'idle', 'error'] and state_attr('${plan.vacuum}', 'map_id') | string == '${plan.mapId}' and state_attr('${plan.vacuum}', 'ready_to_start') == true }}`;
 }
 
 export function haZoneAutomation(id, input) {
@@ -40,7 +46,7 @@ export function haZoneAutomation(id, input) {
   return {id,alias:plan.name,description:HA_ZONE_MARKER + JSON.stringify(metadata),
     triggers:[{trigger:'time',at:plan.time+':00'}],
     conditions:[{condition:'time',weekday:plan.days},
-      {condition:'template',value_template:`{{ states('${plan.vacuum}') in ['docked', 'idle', 'error'] and state_attr('${plan.vacuum}', 'map_id') | string == '${plan.mapId}' and state_attr('${plan.vacuum}', 'ready_to_start') == true }}`}],
+      {condition:'template',value_template:haZoneReadinessTemplate(plan)}],
     actions:[{action:'dyson_spot_scrub.clean_zone',data:{entity_id:plan.vacuum,map_id:plan.mapId,rectangle:plan.rectangle,...plan.settings}}],
     mode:'single'};
 }
@@ -63,12 +69,16 @@ export function haZoneCandidates(hass) {
 }
 
 export async function writeHaZoneAutomation(hass, {kind,id,plan,baseline,entity}, current = () => true) {
+  return withHaZoneWrite(hass,id,()=>performHaZoneWrite(hass,{kind,id,plan,baseline,entity},current));
+}
+
+export async function withHaZoneWrite(hass, key, action) {
   const owner=hass.connection ?? hass;
   const writes=haZoneWrites.get(owner) ?? new Set();
-  if (writes.has(id)) throw new UiError('An action for this Dyson is already running in this browser.');
-  haZoneWrites.set(owner,writes);writes.add(id);
-  try { return await performHaZoneWrite(hass,{kind,id,plan,baseline,entity},current); }
-  finally { writes.delete(id); }
+  if (writes.has(key)) throw new UiError('An action for this Dyson is already running in this browser.');
+  haZoneWrites.set(owner,writes);writes.add(key);
+  try { return await action(); }
+  finally { writes.delete(key); }
 }
 
 async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current) {

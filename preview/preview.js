@@ -17,6 +17,14 @@ if(!customElements.get('ha-icon')) customElements.define('ha-icon',class extends
       'mdi:chevron-left':'<path d="m15 5-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/>',
       'mdi:content-copy':'<rect x="8" y="7" width="12" height="14" rx="2"/><path d="M16 3H5a2 2 0 0 0-2 2v12" stroke-linecap="round"/>',
       'mdi:check':'<path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/>',
+      'mdi:folder-open-outline':'<path d="M3 9V5h6l2 2h10v3M3 9h18l-3 11H3z" stroke-linejoin="round"/>',
+      'mdi:play':'<path d="m8 4 12 8-12 8z" fill="currentColor" stroke="none"/>',
+      'mdi:dots-vertical':'<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>',
+      'mdi:close':'<path d="m6 6 12 12M6 18 18 6" stroke-linecap="round"/>',
+      'mdi:content-save-outline':'<path d="M3 3h15l3 3v15H3zM7 3v6h10V3M7 21v-8h10v8" stroke-linejoin="round"/>',
+      'mdi:pencil-outline':'<path d="m4 16 12-12 4 4L8 20H4zM13 7l4 4" stroke-linejoin="round"/>',
+      'mdi:trash-can-outline':'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" stroke-linejoin="round"/>',
+      'mdi:loading':'<path d="M12 3a9 9 0 1 1-9 9" stroke-linecap="round"/>',
     };
     const glyph=this.getAttribute('icon')==='mdi:skip-next'
       ? '<path d="M6 6v12l8.5-6zM16 6h2v12h-2z" fill="currentColor" stroke="none"/>'

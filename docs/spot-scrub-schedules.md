@@ -75,12 +75,18 @@ All mutations share the adapter's room-action lock. State changes wait for HA; e
 
 ## Home Assistant zone schedules
 
-The Spot+Scrub zone settings provide **Create HA schedule** above the YAML export.
+The Spot+Scrub zone settings provide **Save zone** above the YAML export; select
+**Schedule** at the top of the shared creation dialog.
 The existing schedule dialog keeps its weekdays, time picker, footer and
 confirmation behavior. HA zone plans add a required name (up to 100 characters),
 and **Zone** replaces selectable rooms with the calibrated map, movable/resizable
 rectangle and cleaning settings. The editor has no Start action or map selector.
 Creating, saving or deleting a plan does not send robot commands.
+
+The alternative **Saved zone** creates an on-demand HA script without days/time.
+It belongs to the Zone tab's folder library, outside this schedule overview,
+enabled count and countdown. Existing entries cannot change type during editing.
+See [saved zones](zone-cleaning.md#saved-zones).
 
 The Schedules overview combines native Dyson room plans and the card's HA zone
 plans for the **currently active map**, using stable map IDs. The source label
@@ -152,13 +158,18 @@ configuration API; these checks never access a real HA instance.
 Maintainer live acceptance on **5 December 2026** confirmed:
 
 - Creating a zone schedule in the card creates the corresponding HA automation.
+- The new zone schedule appears in the shared Schedules overview.
 - The robot cleans the zone at the configured time.
 - Enabled-state changes synchronize in both directions: HA automation to card,
   and card to HA automation.
 - Editing a schedule with a changed zone works.
 - Deleting the schedule in the card also deletes its HA automation.
+- Switching maps shows only schedules and saved-zone scripts belonging to the
+  active map.
 
 These are maintainer-reported live results, separate from the simulated tests.
+The schedule workflow was reconfirmed after adding saved-zone scripts. Map
+filtering in the UI is confirmed independently of the runtime wrong-map guard.
 Remaining live checks: skips for a different active map and a non-ready robot,
 external map changes during editing, disabled-state persistence and discovery
 after dashboard reload/HA restart, and execution around clock changes.
