@@ -101,6 +101,13 @@ template unreadable while other recognized templates remain visible. Normal
 entity updates and periodic reads restore a corrected template and clear the
 warning automatically; reloading the page is unnecessary.
 
+A new template keeps the ID reserved when its editor opens. Creation first checks
+that script key, and a failed POST checks it again: an identical supported script
+confirms the saved draft without another POST. If readback also fails, a manual
+retry uses the same ID. Only an explicit 404 permits creation; other read failures
+and conflicting configurations stop the request. Rediscovery does not start the
+script or overwrite changed settings, notes or sequence actions.
+
 The direct play button calls `script.turn_on` on the saved script. Its sequence
 checks the robot's saved map and literal `ready_to_start: true` before calling
 `dyson_spot_scrub.clean_zone` once. These checks also apply when the script is
@@ -116,10 +123,13 @@ Concurrent external edits or unsupported extra actions/conditions are rejected
 instead of being overwritten. Same-session writes are mutually exclusive;
 separate-client changes cannot be fully atomic because HA offers no compare-and-
 swap contract. Uncertain writes are not retried automatically. Saving waits for
-configuration/entity readback; deleting waits for both removals. A missing
-confirmation is reported after ten seconds. An external map change closes the
-editor without saving. Stored coordinates are reprojected onto verified images;
-an out-of-image zone is rejected, and remapping requires reviewing/recreating it.
+configuration/entity readback for the affected script ID; deleting waits for both
+removals. An unreadable unrelated template retains the list warning without
+blocking confirmation of a correctly read target. A failed target read still
+prevents confirmation. A missing confirmation is reported after ten seconds.
+An external map change closes the editor without saving. Stored coordinates are
+reprojected onto verified images; an out-of-image zone is rejected, and remapping
+requires reviewing/recreating it.
 
 `tests/saved-zones.test.mjs` covers script contracts, strict ownership, stable
 identity, readiness, permissions, stale/context/concurrent changes, map filtering,
@@ -128,6 +138,12 @@ exercises Modern/Classic at 320/900 px, creation, load versus direct start,
 editing/deletion, fixed edit types, local draft isolation and map filtering, with
 additional remount, external-map and rejected-deletion checks. These are simulated
 HA checks.
+
+`tests/saved-zone-reliability.test.mjs` and
+`tests/saved-zone-reliability-browser.mjs` cover lost creation responses, readback
+outages, manual retries without duplicates, conflicting scripts and confirmation
+alongside unrelated unsupported templates. The browser checks pass in Edge with
+Modern/Classic at 320/900 px; live acceptance of these safeguards is pending.
 
 Maintainer live testing on **5 December 2026** confirmed script creation,
 direct starts through the saved zone's Play button,

@@ -73,12 +73,33 @@ export async function writeHaZoneScript(hass,{kind,id,plan,baseline},current=()=
     if(kind==='delete')return hass.callApi('DELETE',`config/script/config/${id}`);
     const config=haZoneScript(id,{...plan,...(kind==='edit'?{descriptionNotes:existing.descriptionNotes}:{})});
     if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
-    return hass.callApi('POST',`config/script/config/${id}`,config);
+    if(kind==='create' && await savedZoneAlreadyCreated(hass,id,config,current))return;
+    try{
+      return await hass.callApi('POST',`config/script/config/${id}`,config);
+    }catch(error){
+      if(kind==='create' && current() && await savedZoneAlreadyCreated(hass,id,config,current))return;
+      throw error;
+    }
   });
 }
 
+async function savedZoneAlreadyCreated(hass,id,config,current) {
+  let raw;
+  try{raw=await hass.callApi('GET',`config/script/config/${id}`);}
+  catch(error){
+    if(error?.status_code!==404)throw error;
+    if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+    return false;
+  }
+  if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+  if(!readHaZoneScript(id,raw) || !haZoneConfigEqual(raw,config)){
+    throw new UiError('This saved zone changed outside the card. Reopen it or use the HA script editor.');
+  }
+  return true;
+}
+
 export function savedZoneRequestConfirmed(state,request) {
-  if(!state.available || !state.complete)return false;
+  if(!state.available || state.failedIds?.includes(request.id))return false;
   const row=state.zones.find(zone=>zone.id===request.id);
   if(request.kind==='delete')return !row && !state.entities.includes(request.id);
   return !!row?.editable && row.name===request.plan.name && row.mapId===request.plan.mapId
