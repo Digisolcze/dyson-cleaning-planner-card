@@ -436,5 +436,13 @@ export const nl = {
   "Saving zone …": "Zone opslaan …",
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer het script voordat u het opnieuw probeert.",
   "Saved zone request failed. Check the script before trying again. {error}": "Aanvraag voor opgeslagen zone mislukt. Controleer het script voordat u het opnieuw probeert. {error}",
-  "Try again": "Opnieuw proberen"
+  "Try again": "Opnieuw proberen",
+  "Save in": "Opslaan in",
+  "Dyson": "Dyson",
+  "Home Assistant": "Home Assistant",
+  "When this HA schedule runs, its saved settings update the robot’s general room preferences.": "Wanneer dit HA-schema wordt uitgevoerd, worden de opgeslagen instellingen toegepast op de algemene kamervoorkeuren van de robot.",
+  "Choose a name, weekdays, time and valid rooms with cleaning settings.": "Kies een naam, weekdagen, een tijd en geldige kamers met reinigingsinstellingen.",
+  "Administrator access is required to manage HA schedules.": "Beheerdersrechten zijn vereist om HA-schema's te beheren.",
+  "The schedule context changed. Reopen the editor.": "De schemacontext is gewijzigd. Open de editor opnieuw.",
+  "Some HA schedules could not be read. Check the automations and permissions in Home Assistant.": "Sommige HA-schema's konden niet worden gelezen. Controleer de automatiseringen en rechten in Home Assistant."
 };

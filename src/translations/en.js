@@ -436,5 +436,13 @@ export const en = {
   "Saving zone …": "Saving zone …",
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "The change has not been confirmed by Home Assistant. Check the script before trying again.",
   "Saved zone request failed. Check the script before trying again. {error}": "Saved zone request failed. Check the script before trying again. {error}",
-  "Try again": "Try again"
+  "Try again": "Try again",
+  "Save in": "Save in",
+  "Dyson": "Dyson",
+  "Home Assistant": "Home Assistant",
+  "When this HA schedule runs, its saved settings update the robot’s general room preferences.": "When this HA schedule runs, its saved settings update the robot’s general room preferences.",
+  "Choose a name, weekdays, time and valid rooms with cleaning settings.": "Choose a name, weekdays, time and valid rooms with cleaning settings.",
+  "Administrator access is required to manage HA schedules.": "Administrator access is required to manage HA schedules.",
+  "The schedule context changed. Reopen the editor.": "The schedule context changed. Reopen the editor.",
+  "Some HA schedules could not be read. Check the automations and permissions in Home Assistant.": "Some HA schedules could not be read. Check the automations and permissions in Home Assistant."
 };

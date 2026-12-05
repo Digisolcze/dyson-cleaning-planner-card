@@ -59,7 +59,7 @@ export function readHaZoneAutomation(raw) {
     // Unknown/manual actions, conditions or fields must not be overwritten by
     // the simple editor. Keep the full fetched config as a concurrency baseline.
     if (orderedJson(raw) !== orderedJson(haZoneAutomation(raw.id,plan))) return null;
-    return {...plan,id:raw.id,source:'ha',repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
+    return {...plan,id:raw.id,source:'ha',targetKind:'zone',repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
   } catch { return null; }
 }
 
@@ -69,7 +69,11 @@ export function haZoneCandidates(hass) {
 }
 
 export async function writeHaZoneAutomation(hass, {kind,id,plan,baseline,entity}, current = () => true) {
-  return withHaZoneWrite(hass,id,()=>performHaZoneWrite(hass,{kind,id,plan,baseline,entity},current));
+  return writeHaManagedAutomation(hass,{kind,id,plan,baseline,entity},current,{isId:haZoneId,read:readHaZoneAutomation,build:haZoneAutomation});
+}
+
+export async function writeHaManagedAutomation(hass, request, current, codec) {
+  return withHaZoneWrite(hass,request.id,()=>performHaZoneWrite(hass,request,current,codec));
 }
 
 export async function withHaZoneWrite(hass, key, action) {
@@ -81,17 +85,17 @@ export async function withHaZoneWrite(hass, key, action) {
   finally { writes.delete(key); }
 }
 
-async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current) {
+async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current, codec) {
   if (hass?.user?.is_admin !== true || hass.connected === false || typeof hass.callApi !== 'function') {
-    throw new UiError('Administrator access is required to manage HA zone schedules.');
+    throw new UiError('Administrator access is required to manage HA schedules.');
   }
-  if (!haZoneId(id) || !current()) throw new UiError('The zone schedule context changed. Reopen the editor.');
+  if (!codec.isId(id) || !current()) throw new UiError('The schedule context changed. Reopen the editor.');
   if (kind !== 'create') {
     const fresh = await hass.callApi('GET',`config/automation/config/${id}`);
-    if (!readHaZoneAutomation(fresh) || orderedJson(fresh) !== orderedJson(baseline)) {
+    if (!codec.read(fresh) || orderedJson(fresh) !== orderedJson(baseline)) {
       throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
     }
-    if (!current()) throw new UiError('The zone schedule context changed. Reopen the editor.');
+    if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
   }
   if (kind === 'toggle') {
     const state = hass.states?.[entity];
@@ -99,8 +103,8 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current)
     return hass.callService('automation',plan.enabled ? 'turn_on' : 'turn_off',{entity_id:entity,...(!plan.enabled ? {stop_actions:true} : {})});
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
-  const config = haZoneAutomation(id,plan);
-  if (!current()) throw new UiError('The zone schedule context changed. Reopen the editor.');
+  const config = codec.build(id,plan);
+  if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
   return hass.callApi('POST',`config/automation/config/${id}`,config);
 }
 

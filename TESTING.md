@@ -2,7 +2,7 @@
 
 ## Current validation status - 5 December 2026
 
-Current card version is **1.10.0**. The full suite passes **298 unit tests**, including nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.0**. The full suite passes **307 unit tests**, including nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Dyson/HA room schedule choice (v1.10.0) | Nine unit cases cover persisted room automations, complete settings snapshots, validation/ownership, permissions/context/concurrency, mixed map/robot discovery, native defaults, stored-versus-live values, capability separation and confirmed deletion. Edge browser coverage passes Modern/Classic at 320/900 px for creation choice, required name, settings/order, coloured room chips, fixed edit types, bidirectional toggles, alias changes, edit/delete, map filtering, remount, external-map editor cancellation, rejected writes and simulated dispatch of the stored service action. Screenshots reviewed. Existing native Spot+Scrub, hass-dyson, HA zone and saved-zone browser regressions pass. Live HA room schedule execution is pending; see [contract and API boundary](docs/spot-scrub-schedules.md#home-assistant-room-schedules) |
 | Saved zones as HA scripts (v1.10.0) | Eight unit cases cover persisted scripts, strict ownership, stable entity identity, map/readiness checks, permissions, stale/context/concurrent changes, schedule isolation and confirmed deletion. Edge browser coverage exercises Modern/Classic at 320/900 px: creation type selection, required names, geometry/settings, load versus direct script start, local draft isolation, edit/delete, fixed edit types and map filtering, with additional remount, external-map and rejected-deletion checks. Screenshots reviewed. Maintainer live testing on 5 December confirmed script creation, direct starts via Play, bidirectional name synchronization, editing, deletion including the HA script, and filtering to the active map. Remaining edge cases need separate live checks; see [live acceptance](#saved-zone-live-acceptance---5-december-2026) and [saved zones](docs/zone-cleaning.md#saved-zones) |
 | HA zone schedules (v1.10.0) | Nine unit cases, including saved-mode name-chip colours, and Edge browser coverage exercise persisted automations, ownership, permissions, concurrent/stale changes, map filtering, metric reprojection and shared Modern/Classic controls at 375/900 px. Screenshots reviewed. Maintainer live testing on 5 December confirmed creation of the HA automation, display in Schedules, zone cleaning at the configured time, bidirectional enabled-state synchronization, editing with a changed zone, deletion of the HA automation, and filtering to the active map. Wrong-map/non-ready execution skips, external map changes during editing, reload/restart persistence and clock changes remain separate live checks. See [live acceptance](#ha-zone-schedule-live-acceptance---5-december-2026) and [HA schedule contract](docs/spot-scrub-schedules.md#home-assistant-zone-schedules) |
 | hass-dyson selected schedule rooms | Four additional unit cases cover per-entry complete/partial/empty/legacy metadata, invalid optional fields, escaped reported names, unchanged write payloads and colour isolation when schedule map identity is unknown. The schedule browser flow passed in Edge, including new chips at 375/900px and partial/empty fallback states. Source contract follows hass-dyson v0.40.1-beta.3. Maintainer live testing confirmed selected rooms display correctly in Lovelace |
@@ -50,18 +51,50 @@ Additional integration/map checks are listed in [the map notes](docs/spot-scrub-
 
 Package metadata, lockfile, README, current contract/adapter guides, changelog,
 testing header and generated bundle are aligned to **v1.10.0**. The release
-contains HA zone schedules, saved-mode name-chip colours and saved-zone scripts. Earlier
+contains the Dyson/HA room schedule choice, HA zone schedules, saved-mode
+name-chip colours and saved-zone scripts. Earlier
 validation records retain the versions of the builds that were actually tested.
 The existing UI has no separate version badge.
 
-`npm run check` passes all **298 unit tests**, rebuilds the v1.10.0 bundle and
-passes its standalone smoke check. Saved-zone, HA schedule, native Spot+Scrub
+`npm run check` passes all **307 unit tests**, rebuilds the v1.10.0 bundle and
+passes its standalone smoke check. HA room schedule choice, saved-zone, HA zone schedule, native Spot+Scrub
 schedule, Zone, zone YAML and zone map-switching browser regressions pass in
 Edge. The Zone footer now uses an icon-only folder instead of permanent Reload;
 its browser check covers automatic tab reload and error-only retry with draft
 retention. The version remains unchanged. Maintainer live testing now confirms
 saved-zone script management and map filtering as well as the HA schedule
 workflow. The exact confirmed behaviors and remaining checks are recorded below.
+
+## HA room schedule validation - 5 December 2026
+
+`tests/ha-room-schedules.test.mjs` passes nine cases. The new
+`tests/ha-room-schedules-browser.mjs` passes in Edge with Modern/Classic at
+320/900 px. The native Spot+Scrub schedule, hass-dyson schedule, HA zone schedule
+and saved-zone browser suites also pass, together with the map-scoped schedule
+regression. All browser actions use simulated HA.
+The new browser suite dispatches a persisted service action but does not execute
+HA's time triggers or Jinja engine. The version remains **1.10.0**.
+
+Live acceptance still needs to confirm:
+
+- Creating a named HA room schedule leaves native plans and general preferences
+  unchanged, displays the selected room chips, and contributes to the active-map
+  badge/countdown.
+- At the scheduled time, the robot cleans the selected rooms using the saved
+  settings even if general room preferences changed after saving. Execution
+  applies those saved values to general room preferences, as described in the editor.
+- Toggle, alias changes, editing and deletion synchronize with HA, including an
+  edit while disabled and deletion of the automation entity.
+- Map filtering, external map changes while editing, wrong-map/non-ready skips,
+  dashboard reload/HA restart discovery and clock changes behave as intended.
+- Creating a Dyson plan still follows the existing native path and appears in MyDyson.
+
+The current room API has no expected-map parameter. HA checks the saved map and
+readiness immediately before calling it; the integration checks readiness,
+fresh room IDs and map stability during its own request. A map change between
+the HA condition and the integration capturing the current map remains an API
+boundary. Closing it fully requires an integration change, as recorded in the
+[room schedule contract](docs/spot-scrub-schedules.md#home-assistant-room-schedules).
 
 ## Saved-zone live acceptance - 5 December 2026
 

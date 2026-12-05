@@ -436,5 +436,13 @@ export const fr = {
   "Saving zone …": "Enregistrement de la zone …",
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "La modification n’a pas été confirmée par Home Assistant. Vérifiez le script avant de réessayer.",
   "Saved zone request failed. Check the script before trying again. {error}": "Échec de la demande de zone enregistrée. Vérifiez le script avant de réessayer. {error}",
-  "Try again": "Réessayer"
+  "Try again": "Réessayer",
+  "Save in": "Enregistrer dans",
+  "Dyson": "Dyson",
+  "Home Assistant": "Home Assistant",
+  "When this HA schedule runs, its saved settings update the robot’s general room preferences.": "Lors de l’exécution de ce programme HA, les réglages enregistrés sont appliqués aux préférences générales des pièces du robot.",
+  "Choose a name, weekdays, time and valid rooms with cleaning settings.": "Choisissez un nom, des jours, une heure et des pièces valides avec leurs réglages de nettoyage.",
+  "Administrator access is required to manage HA schedules.": "Des droits administrateur sont nécessaires pour gérer les programmes HA.",
+  "The schedule context changed. Reopen the editor.": "Le contexte du programme a changé. Rouvrez l’éditeur.",
+  "Some HA schedules could not be read. Check the automations and permissions in Home Assistant.": "Certains programmes HA n’ont pas pu être lus. Vérifiez les automatisations et les autorisations dans Home Assistant."
 };
