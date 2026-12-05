@@ -31,8 +31,9 @@ try {
       console.log(await page.evaluate(()=>({dialog:demo.card.scheduleDialog,editors:[...demo.card.shadowRoot.querySelectorAll('dyson-planner-zone')].map(el=>({map:el._activeMapId,note:el.note,rect:el.rect,c:el.calibration,controller:!!el.controller,editor:el.editorOnly}))})),errors);
       await page.screenshot({path:'artifacts/ha-zone-schedules/failure.png'});throw error;
     });
-    assert.equal(await dialog.locator('[data-schedule-action="confirm"]').isDisabled(),true,'name, weekdays and time required');
+    assert.equal(await dialog.locator('[data-schedule-action="confirm"]').isDisabled(),true,'weekdays and time required; names are prefilled');
     await dialog.locator('[data-schedule-name]').fill('Unter dem Esstisch');
+    await dialog.locator('[data-schedule-zone-label]').fill('Unter dem Esstisch');
     await dialog.locator('.schedule-days label').first().click();
     await dialog.locator('[data-schedule-action="time-open"]').click();
     await dialog.locator('[data-schedule-time-part="hour"][data-schedule-time-value="10"]').click();
@@ -81,6 +82,7 @@ try {
     await editor.locator('.area').waitFor({state:'visible'});
     assert.equal(await dialog.locator('[data-schedule-name]').inputValue(),'Unter dem Esstisch');
     await dialog.locator('[data-schedule-name]').fill('Esstisch morgens');
+    await dialog.locator('[data-schedule-zone-label]').fill('Esstisch morgens');
     await editor.locator('#zone-mode').selectOption('mop');
     await editor.locator('.handle-hit').focus();await page.keyboard.press('ArrowLeft');
     await dialog.locator('[data-schedule-action="confirm"]').click();

@@ -1,8 +1,10 @@
 import { UiError } from './localize.js';
+import { validateHaScheduleNaming, effectiveHaNameMode } from './ha-schedule-names.js';
 
 // Persist in HA's automation configuration, never in dashboard/browser storage.
 export const HA_ZONE_PREFIX = 'dyson_planner_zone_';
 const HA_ZONE_MARKER = 'Dyson Cleaning Planner Card zone v1\n';
+const HA_ZONE_NAMED_MARKER = 'Dyson Cleaning Planner Card zone v2\n';
 const haZoneDays = ['mon','tue','wed','thu','fri','sat','sun'];
 export const haZoneId = id => typeof id === 'string' && /^dyson_planner_zone_[a-f0-9]{32}$/.test(id);
 const haZoneWrites = new WeakMap();
@@ -27,7 +29,8 @@ export function validateHaZonePlan(plan, timed = true) {
       || ![1,2].includes(plan.settings.mop_passes) || plan.settings.dry_passes !== 1) {
     throw new UiError(timed ? 'Choose a name, weekdays, time and a valid zone.' : 'Choose a name and a valid zone.');
   }
-  return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),
+  const naming=timed?validateHaScheduleNaming(plan.naming,true):undefined;
+  return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),...(naming?{naming}:{}),
     ...(timed ? {days:haZoneDays.filter(day => plan.days.includes(day)),time:plan.time} : {}),rectangle:[...plan.rectangle],
     settings:Object.fromEntries(['clean_type','cleaning_strategy','water_level','mop_passes','dry_passes'].map(key => [key,plan.settings[key]]))};
 }
@@ -39,11 +42,11 @@ export function haZoneReadinessTemplate(plan) {
 export function haZoneAutomation(id, input) {
   if (!haZoneId(id)) throw new Error('Invalid managed automation ID');
   const plan = validateHaZonePlan(input);
-  const metadata = {vacuum:plan.vacuum,mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings};
+  const metadata = {vacuum:plan.vacuum,mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings,...(plan.naming?{naming:plan.naming}:{})};
   // A time condition keeps weekday filtering compatible with older HA versions.
   // Runtime checks also run with the dashboard closed. clean_zone revalidates
   // readiness/map identity in the integration immediately before starting.
-  return {id,alias:plan.name,description:HA_ZONE_MARKER + JSON.stringify(metadata),
+  return {id,alias:plan.name,description:(plan.naming?HA_ZONE_NAMED_MARKER:HA_ZONE_MARKER) + JSON.stringify(metadata),
     triggers:[{trigger:'time',at:plan.time+':00'}],
     conditions:[{condition:'time',weekday:plan.days},
       {condition:'template',value_template:haZoneReadinessTemplate(plan)}],
@@ -53,13 +56,16 @@ export function haZoneAutomation(id, input) {
 
 export function readHaZoneAutomation(raw) {
   try {
-    if (!haZoneId(raw?.id) || !raw.description?.startsWith(HA_ZONE_MARKER)) return null;
-    const metadata = JSON.parse(raw.description.slice(HA_ZONE_MARKER.length));
+    const marker=[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER].find(value=>raw?.description?.startsWith(value));
+    if (!haZoneId(raw?.id) || !marker) return null;
+    const metadata = JSON.parse(raw.description.slice(marker.length));
     const plan = validateHaZonePlan({...metadata,name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
     // Unknown/manual actions, conditions or fields must not be overwritten by
     // the simple editor. Keep the full fetched config as a concurrency baseline.
     if (orderedJson(raw) !== orderedJson(haZoneAutomation(raw.id,plan))) return null;
-    return {...plan,id:raw.id,source:'ha',targetKind:'zone',repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
+    return {...plan,id:raw.id,source:'ha',targetKind:'zone',nameMode:effectiveHaNameMode({...plan,targetKind:'zone'}),
+      zoneLabel:plan.naming?.zoneLabel??plan.name,zoneLabelMode:plan.naming?.zoneLabelMode??'manual',
+      repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
   } catch { return null; }
 }
 

@@ -2,6 +2,7 @@ import { haZoneId, readHaZoneAutomation, writeHaZoneAutomation, newHaZoneId, val
 import { haRoomId, readHaRoomAutomation, writeHaRoomAutomation, newHaRoomId, validateHaRoomPlan } from './ha-room-schedules.js';
 import { ROOM_FIELDS, roomKey } from './shared.js';
 import { UiError, uiMessage } from './localize.js';
+import { automaticHaScheduleName, haZoneDimensionLabel } from './ha-schedule-names.js';
 
 export const haScheduleCardMethods = {
   haZoneScheduleSupport() {
@@ -26,7 +27,32 @@ export const haScheduleCardMethods = {
     return Object.fromEntries(this.model.rooms.filter(room=>room.roomId).map(room=>[room.roomId,Object.fromEntries(Object.entries(room.settings??{})
       .flatMap(([key,field])=>field.options.includes(field.value)?[[key,field.value]]:[]))]));
   },
+  syncHaScheduleNames() {
+    const dialog=this.scheduleDialog;
+    if(dialog?.source!=='ha' || dialog.zoneKind==='saved' || dialog.mode==='delete')return;
+    const zone=dialog.targetKind!=='rooms';
+    if(zone && dialog.zoneLabelMode==='auto')dialog.zoneLabel=haZoneDimensionLabel(dialog.zonePlan?.rectangle);
+    let rooms;
+    if(!zone){
+      const options=this.adapter.scheduleRoomOptions?.(this._hass,this.registry,this.config,dialog.schedule)??[];
+      rooms=dialog.roomPlan?.roomIds.map(id=>options.find(room=>room.roomId===id)?.name ?? dialog.roomNames?.[id] ?? id)??[];
+    }
+    if(dialog.nameMode==='auto')dialog.name=automaticHaScheduleName({targetKind:zone?'zone':'rooms',days:dialog.days,time:dialog.time,
+      rooms,zoneLabel:dialog.zoneLabel,zoneLabelMode:dialog.zoneLabelMode});
+    for(const [selector,value] of [['[data-schedule-name]',dialog.name],['[data-schedule-zone-label]',dialog.zoneLabel]]){
+      const input=this.shadowRoot?.querySelector(selector);if(input && input.value!==value)input.value=value??'';
+    }
+    for(const [field,mode] of [['name',dialog.nameMode],['zone-label',dialog.zoneLabelMode]]){
+      const button=this.shadowRoot?.querySelector(`[data-schedule-name-reset="${field}"]`);
+      if(button){button.hidden=mode!=='manual';button.disabled=!!this.scheduleSending || !this.scheduleDialogWritable();}
+    }
+  },
+  haScheduleNamingFromDialog() {
+    const dialog=this.scheduleDialog;
+    return {nameMode:dialog.nameMode??'manual',...(dialog.targetKind==='rooms'?{}:{zoneLabelMode:dialog.zoneLabelMode??'manual',zoneLabel:dialog.zoneLabel??dialog.name})};
+  },
   haRoomPlanFromDialog() {
+    this.syncHaScheduleNames();
     const dialog=this.scheduleDialog,options=this.adapter.scheduleRoomOptions?.(this._hass,this.registry,this.config,dialog?.schedule);
     if(!options || !dialog?.roomPlan)throw new UiError('Choose a name, weekdays, time and valid rooms with cleaning settings.');
     const roomIds=[...dialog.roomPlan.roomIds],roomSettings={},rooms=[];
@@ -41,7 +67,7 @@ export const haScheduleCardMethods = {
       });
       roomSettings[id]=Object.fromEntries(entries);rooms.push(room.name);
     }
-    return validateHaRoomPlan({vacuum:this.config.entity,mapId:dialog.schedule.mapId,name:dialog.name,days:dialog.days,time:dialog.time,roomIds,roomSettings,rooms});
+    return validateHaRoomPlan({vacuum:this.config.entity,mapId:dialog.schedule.mapId,name:dialog.name,days:dialog.days,time:dialog.time,roomIds,roomSettings,rooms,naming:this.haScheduleNamingFromDialog()});
   },
   haRoomDialogReady(){try{this.haRoomPlanFromDialog();return true;}catch{return false;}},
   openHaRoomSchedule(id,mode='edit') {
@@ -52,7 +78,7 @@ export const haScheduleCardMethods = {
     this.closeScheduleMenu();
     const stored=structuredClone(schedule),roomSettings=this.roomScheduleSettingsSnapshot();
     for(const [id,settings] of Object.entries(stored.roomSettings))roomSettings[id]={...roomSettings[id],...settings};
-    this.scheduleDialog={id,source:'ha',targetKind:'rooms',mode,name:schedule.name,days:[...schedule.days],time:schedule.time,
+    this.scheduleDialog={id,source:'ha',targetKind:'rooms',mode,name:schedule.name,nameMode:schedule.nameMode??'manual',days:[...schedule.days],time:schedule.time,
       baseline:schedule.raw,entity:schedule.entity,config:this.config,context,
       schedule:{...stored,roomSettings},
       roomPlan:{roomIds:[...schedule.roomIds],settings:{}},roomNames:Object.fromEntries(schedule.roomIds.map((id,index)=>[id,schedule.rooms[index]])),roomsChanged:false};
@@ -153,6 +179,8 @@ export const haScheduleCardMethods = {
     const context = this.adapter.roomContext(this._hass,this.config.entity,this.registry);
     this.closeScheduleMenu();
     this.scheduleDialog = {id,source:'ha',targetKind:'zone',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
+      nameMode:schedule?.nameMode??(id?'manual':'auto'),zoneLabel:schedule?.zoneLabel??schedule?.name??haZoneDimensionLabel(plan.rectangle),
+      zoneLabelMode:schedule?.zoneLabelMode??(id?'manual':'auto'),
       time:schedule?.time ?? '',zonePlan:structuredClone({mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings}),
       zoneReady:false,baseline:schedule?.raw,entity:schedule?.entity,config:this.config,context};
     this.render();
@@ -186,13 +214,14 @@ export const haScheduleCardMethods = {
         if(rooms)plan=this.haRoomPlanFromDialog();
         else{
           this.updateScheduleZoneEditor();if(!dialog.zoneReady)return;
-          plan = validateHaZonePlan({...dialog.zonePlan,vacuum:this.config.entity,name:dialog.name,days:dialog.days,time:dialog.time});
+          this.syncHaScheduleNames();
+          plan = validateHaZonePlan({...dialog.zonePlan,vacuum:this.config.entity,name:dialog.name,days:dialog.days,time:dialog.time,naming:this.haScheduleNamingFromDialog()});
         }
       } else plan = {enabled};
     } catch (error) { dialog.error=error; this.updateScheduleDialog(); return; }
     const config=this.config,detach=this._detachRevision,context=this.getScheduleState().context;
     const request={source:'ha',kind,id:dialog?.id ?? id ?? (rooms?newHaRoomId():newHaZoneId()),context,...(kind==='create'?{enabled:true}:{}),
-      ...(kind === 'toggle' ? {enabled} : kind === 'delete' ? {} : {name:plan.name,days:plan.days,time:plan.time,
+      ...(kind === 'toggle' ? {enabled} : kind === 'delete' ? {} : {name:plan.name,naming:plan.naming,days:plan.days,time:plan.time,
         ...(rooms?{roomIds:plan.roomIds,roomSettings:plan.roomSettings,mapId:plan.mapId}:{zone:plan})})};
     const operation={request,config,detach,progress:dialog ? uiMessage(kind === 'delete' ? 'Deleting schedule …' : 'Saving schedule …') : null};
     const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && !operation.cancelled

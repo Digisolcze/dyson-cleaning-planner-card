@@ -1,7 +1,9 @@
 import { UiError } from './localize.js';
+import { validateHaScheduleNaming, effectiveHaNameMode } from './ha-schedule-names.js';
 import { haZoneConfigEqual, haZoneReadinessTemplate, newHaZoneId, writeHaManagedAutomation } from './ha-zone-schedules.js';
 
 const HA_ROOM_MARKER='Dyson Cleaning Planner Card rooms v1\n';
+const HA_ROOM_NAMED_MARKER='Dyson Cleaning Planner Card rooms v2\n';
 export const haRoomId=id=>typeof id==='string' && /^dyson_planner_rooms_[a-f0-9]{32}$/.test(id);
 const haRoomDays=['mon','tue','wed','thu','fri','sat','sun'];
 const haRoomChoices={cleaning_mode:['Vacuum','Vacuum and Mop','Mop','Vacuum then Mop'],
@@ -26,29 +28,31 @@ export function validateHaRoomPlan(plan) {
     if(required.some(key=>!haRoomChoices[key].includes(values[key])))invalid();
     settings[id]=Object.fromEntries(Object.keys(haRoomChoices).filter(key=>values[key]!==undefined).map(key=>[key,values[key]]));
   }
-  return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),days:haRoomDays.filter(day=>plan.days.includes(day)),time:plan.time,
+  const naming=validateHaScheduleNaming(plan.naming);
+  return {vacuum:plan.vacuum,mapId:plan.mapId,name:plan.name.trim(),...(naming?{naming}:{}),days:haRoomDays.filter(day=>plan.days.includes(day)),time:plan.time,
     roomIds:[...plan.roomIds],rooms:[...plan.rooms],roomSettings:settings};
 }
 
 export function haRoomAutomation(id,input) {
   if(!haRoomId(id))throw new Error('Invalid managed room automation ID');
   const plan=validateHaRoomPlan(input);
-  const metadata={vacuum:plan.vacuum,mapId:plan.mapId,roomIds:plan.roomIds,rooms:plan.rooms,roomSettings:plan.roomSettings};
+  const metadata={vacuum:plan.vacuum,mapId:plan.mapId,roomIds:plan.roomIds,rooms:plan.rooms,roomSettings:plan.roomSettings,...(plan.naming?{naming:plan.naming}:{})};
   const guard={condition:'template',value_template:haZoneReadinessTemplate(plan)};
   // Repeat the guard at the action boundary, including manual automation runs
   // that skip top-level conditions. The current room API has no map_id input;
   // it validates readiness, room IDs and map stability during its own request.
-  return {id,alias:plan.name,description:HA_ROOM_MARKER+JSON.stringify(metadata),mode:'single',
+  return {id,alias:plan.name,description:(plan.naming?HA_ROOM_NAMED_MARKER:HA_ROOM_MARKER)+JSON.stringify(metadata),mode:'single',
     triggers:[{trigger:'time',at:plan.time+':00'}],conditions:[{condition:'time',weekday:plan.days},{...guard}],
     actions:[{...guard},{action:'dyson_spot_scrub.start_rooms_with_settings',data:{entity_id:plan.vacuum,room_ids:plan.roomIds,room_settings:plan.roomSettings}}]};
 }
 
 export function readHaRoomAutomation(raw) {
   try{
-    if(!haRoomId(raw?.id) || !raw.description?.startsWith(HA_ROOM_MARKER))return null;
-    const plan=validateHaRoomPlan({...JSON.parse(raw.description.slice(HA_ROOM_MARKER.length)),name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
+    const marker=[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER].find(value=>raw?.description?.startsWith(value));
+    if(!haRoomId(raw?.id) || !marker)return null;
+    const plan=validateHaRoomPlan({...JSON.parse(raw.description.slice(marker.length)),name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
     if(!haZoneConfigEqual(raw,haRoomAutomation(raw.id,plan)))return null;
-    return {...plan,id:raw.id,source:'ha',targetKind:'rooms',repeat:true,raw:structuredClone(raw)};
+    return {...plan,id:raw.id,source:'ha',targetKind:'rooms',nameMode:effectiveHaNameMode({...plan,targetKind:'rooms'}),repeat:true,raw:structuredClone(raw)};
   }catch{return null;}
 }
 

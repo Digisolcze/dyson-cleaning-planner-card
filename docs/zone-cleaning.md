@@ -35,10 +35,17 @@ leaves the editor and opens the normal session view.
 
 Administrators can use **Save zone**, above **YAML for automation** in
 the zone settings, then choose **Schedule** at the top. A verified map and valid zone are required. The shared
-schedule dialog adds a required name, weekdays and start time, and displays the
+schedule dialog prefills an editable HA automation name and a separate zone name
+for the chip, adds weekdays and start time, and displays the
 zone's map with an editable rectangle and cleaning settings. Drag or resize the
 rectangle, or use its keyboard arrow controls. Changes are local until Save;
 Discard preserves the stored plan and the zone planner's original draft.
+
+The chip initially shows dimensions such as **180 × 120 cm** and can instead be
+named **Flur-Entrance**. Automatic text follows the current plan; manually edited
+text stays fixed. Each manual field offers a restore icon for **Use automatic
+name** or **Use zone dimensions**. Existing aliases/chip text are preserved.
+See [automatic HA names](spot-scrub-schedules.md#automatic-ha-schedule-names-and-zone-labels).
 
 The schedule belongs permanently to its original map. The editor offers no map
 selection; an external map change closes it without saving. Create a new plan

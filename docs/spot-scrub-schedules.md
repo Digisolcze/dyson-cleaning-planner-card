@@ -73,11 +73,59 @@ The schedule editor and room summaries follow the selected cleaning mode: Vacuum
 
 Native mutations share the adapter's room-action lock. State changes wait for HA; errors, including backend time conflicts, are shown without automatic retries. Editor previews send no schedule actions. Time is interpreted in HA's time zone; execution across daylight-saving changes remains unverified.
 
+## Automatic HA schedule names and zone labels
+
+New HA room and zone schedules prefill **Name in Home Assistant**, for example
+`clean-mo-1600-flur-küche` or `clean-mo-1600-zone-180x120cm`. The common `clean-`
+prefix groups them in HA. Days use fixed `mo/di/mi/do/fr/sa/so` abbreviations in
+weekday order, independently of the card language; time uses `HHmm`. Room names
+follow the selected cleaning order. Spaces/punctuation become hyphens, Unicode
+letters such as umlauts are retained, and names are limited to 100 characters.
+
+Automatic names follow days, time and target changes in the editor. Typing in
+the name field switches that field to manual mode. A restore icon with **Use
+automatic name** returns it to the currently applicable generated name, including
+any changes made since creation. Empty manual names still require correction or
+reset before saving. Changing between Dyson and HA during creation retains the
+local HA name choice; it never creates or renames an automation until Save.
+
+HA zone schedules additionally have an independent **Zone name** for their chip.
+It defaults to the metric rectangle's side lengths, rounded to whole centimetres,
+such as **180 × 120 cm**. Moving the zone keeps those dimensions; resizing updates
+them while this field is automatic. A custom label such as **Flur-Entrance**
+remains unchanged when the rectangle changes. **Use zone dimensions** restores
+the current size. An automatic HA name incorporates that label, for example
+`clean-mo-1600-zone-flur-entrance`; a manual HA name stays fixed. Room schedules
+retain their usual room-name chips. Saved-zone scripts keep their existing
+single-name interface and are not given schedule names.
+
+Naming modes and the independent zone label are stored in the version-2 managed
+description metadata. Automation IDs and entity IDs are retained when names
+change. External HA alias changes are recognized as manual names and preserve
+the independent v2 zone label. Discovery performs no background rename or
+migration. Version-1 entries remain readable with their existing alias and chip
+text treated as manual; their first edit/save writes v2 naming metadata while
+preserving both values. The restore controls also let existing entries opt in.
+Readback confirmation checks the saved naming modes and zone label as well as
+the execution plan. The scheduled actions and map/readiness checks are unchanged.
+
+`tests/ha-schedule-names.test.mjs` covers formatting, Unicode/length limits,
+dimensions, v1/v2 recognition, external aliases, strict metadata handling,
+editor modes, room order, independent label confirmation and script isolation.
+`tests/ha-schedule-names-browser.mjs` checks Modern/Classic at 320/900 px:
+prefilled names, independent labels, manual overrides, current-value resets,
+geometry, room order, external HA renames, stable IDs, v1 preservation/remount
+and retained keyboard focus. These are simulated HA checks. Maintainer live
+testing on **5 December 2026** additionally confirmed creation, renaming,
+switching back and forth during the naming workflow, and starting, with no
+incorrect behavior observed. See the [live validation record](../TESTING.md#automatic-ha-naming-validation---5-december-2026)
+for the scope of that report.
+
 ## Home Assistant room schedules
 
 For Spot+Scrub, the room schedule creation dialog offers **Dyson / Home Assistant**
 above the existing controls. Dyson remains the default when native creation is
-available. HA adds a required name (up to 100 characters), while preserving room
+available. HA adds a prefilled, editable name (up to 100 characters), while preserving room
 selection/order, cleaning settings, weekdays and time. Switching this choice
 only changes the local creation draft. Existing plans retain their storage type
 while editing. Other adapters keep their existing native schedule interface.
@@ -150,7 +198,8 @@ non-ready skips and reload/restart persistence remain live acceptance checks.
 The Spot+Scrub zone settings provide **Save zone** above the YAML export; select
 **Schedule** at the top of the shared creation dialog.
 The existing schedule dialog keeps its weekdays, time picker, footer and
-confirmation behavior. HA zone plans add a required name (up to 100 characters),
+confirmation behavior. HA zone plans add a prefilled, editable HA name (up to 100 characters)
+and a separate zone-name field for the chip,
 and **Zone** replaces selectable rooms with the calibrated map, movable/resizable
 rectangle and cleaning settings. The editor has no Start action or map selector.
 Creating, saving or deleting a plan does not send robot commands.
@@ -163,8 +212,8 @@ See [saved zones](zone-cleaning.md#saved-zones).
 The Schedules overview combines native Dyson room plans, HA room plans and HA zone
 plans for the **currently active map**, using stable map IDs. The source label
 HA/Dyson is independently positioned above the existing centered selection
-circle, preserving the click target and menu behavior. HA entries contain one
-name chip. In cleaning-mode colour mode, its marker uses the schedule's saved
+circle, preserving the click target and menu behavior. HA zone entries contain one
+zone-name chip, independently of their automation alias. In cleaning-mode colour mode, its marker uses the schedule's saved
 zone cleaning mode and the same trusted palette as Dyson room chips. Vacuum
 then Mop displays the ordered vacuum/mop pair; missing or incomplete colour
 metadata uses the same standard-colour fallback. Planner drafts and the current

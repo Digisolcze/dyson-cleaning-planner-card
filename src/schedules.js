@@ -63,6 +63,7 @@ export function scheduleRequestConfirmed(state, request) {
     const schedule=state.schedules.find(row => row.source === 'ha' && row.id === request.id);
     if (request.kind === 'delete') return !schedule && !state.haEntities?.includes(request.id);
     return !!schedule?.writable && (request.enabled === undefined || schedule.enabled === request.enabled)
+      && (!request.naming || JSON.stringify(schedule.naming)===JSON.stringify(request.naming))
       && (!request.roomIds || (schedule.targetKind==='rooms' && schedule.name===request.name && schedule.time===request.time
         && JSON.stringify(schedule.days)===JSON.stringify(request.days) && schedule.mapId===request.mapId
         && JSON.stringify(schedule.roomIds)===JSON.stringify(request.roomIds)
@@ -107,6 +108,7 @@ export const scheduleStyles = `
 .schedule-toggle-target{position:relative;display:flex;align-items:center;justify-content:center;align-self:stretch;min-width:44px;min-height:44px;cursor:pointer}
 .schedule-source{position:absolute;bottom:calc(50% + 20px);inset-inline:0;text-align:center;font-size:10px;line-height:12px;color:var(--dp-muted);pointer-events:none}
 .schedule-name{display:block;margin:16px 0;font-size:13px}.schedule-name span{display:block;margin-bottom:6px}.schedule-name input{width:100%;min-width:0;font:inherit;font-size:16px;padding:8px 10px;color:var(--primary-text-color);background:var(--dp-bg);border:1px solid var(--dp-line);border-radius:8px}
+.schedule-name label{display:block;margin-bottom:6px}.schedule-name-controls{display:flex;align-items:center;gap:6px}.schedule-name-controls input{flex:1}.schedule-name-controls button{display:flex;align-items:center;justify-content:center;flex:0 0 42px;padding:6px;min-height:42px}
 .schedule-zone-heading{margin:16px 0 0;font-size:14px}.schedule-zone-note{margin-top:8px}
 .schedule-toggle-target input[type=checkbox]{position:absolute;width:1px;height:1px;margin:0;opacity:0}
 .schedule-toggle-target input:checked+.selection-circle{background:var(--dp-bg);border:3px solid ${ROOM_COLORS[0]};color:var(--primary-text-color)}
@@ -221,7 +223,7 @@ export const scheduleCardMethods = {
       const mode=this.adapter.ZONE_CHOICES?.mode.find(([,value])=>value===schedule.settings?.clean_type)?.[0] ?? null;
       const sameMap=schedule.mapId!=null && String(schedule.mapId)===String(this.roomColorMapId);
       const appearance=this.colorsForRoom(null,0,schedule.mapId,sameMap ? mode : null);
-      return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}" role="list"><span class="schedule-room-chip${appearance.colors.length===2 ? ' has-phase-dots' : ''}" role="listitem" style="--room-color:${appearance.color}">${this.phaseDotsHtml(appearance.colors)}<span>${escapeHtml(schedule.name)}</span></span></span>`;
+      return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}" role="list"><span class="schedule-room-chip${appearance.colors.length===2 ? ' has-phase-dots' : ''}" role="listitem" style="--room-color:${appearance.color}">${this.phaseDotsHtml(appearance.colors)}<span>${escapeHtml(schedule.zoneLabel??schedule.name)}</span></span></span>`;
     }
     if (!(schedule.roomSelectionKnown ?? state.roomSelectionKnown)) return `<span class="schedule-room-selection" id="schedule-rooms-${schedule.id}">${this.ht('Selected rooms are not reported by this integration. Check them in MyDyson.')}</span>`;
     const rooms = this.model.rooms.filter(room => !room.excluded);
@@ -394,17 +396,27 @@ export const scheduleCardMethods = {
     dialog.roomsChanged = JSON.stringify(dialog.roomPlan.roomIds) !== JSON.stringify(dialog.schedule.roomIds)
       || Object.keys(this.scheduleRoomPlanPayload().settings).length > 0;
   },
+  haScheduleNameFieldsHtml(dialog) {
+    if(dialog.zoneKind==='saved')return `<label class="schedule-name"><span>${this.ht('Zone name')}</span><input type="text" data-schedule-name data-focus="schedule-name" maxlength="100" required value="${escapeHtml(dialog.name)}" ${this.scheduleSending?'disabled':''}></label>`;
+    const field=(zone=false)=>{
+      const key=zone?'zone-label':'name',label=zone?'Zone name':'Name in Home Assistant',reset=zone?'Use zone dimensions':'Use automatic name';
+      const value=zone?dialog.zoneLabel:dialog.name,mode=zone?dialog.zoneLabelMode:dialog.nameMode;
+      return `<div class="schedule-name"><label for="schedule-${key}-input">${this.ht(label)}</label><div class="schedule-name-controls"><input id="schedule-${key}-input" type="text" ${zone?'data-schedule-zone-label':'data-schedule-name'} data-focus="schedule-${key}" maxlength="100" required value="${escapeHtml(value??'')}" ${this.scheduleSending?'disabled':''}><button data-schedule-name-reset="${key}" data-focus="schedule-${key}-reset" title="${this.ht(reset)}" aria-label="${this.ht(reset)}" ${mode==='manual'?'':'hidden'} ${this.scheduleSending?'disabled':''}><ha-icon icon="mdi:restore" aria-hidden="true"></ha-icon></button></div></div>`;
+    };
+    return field()+(dialog.targetKind==='rooms'?'':field(true));
+  },
   scheduleOverlayHtml() {
     const dialog = this.scheduleDialog;
     if (!dialog) return '';
     if (dialog.mode === 'delete') return this.scheduleDeleteOverlayHtml(dialog);
+    this.syncHaScheduleNames?.();
     const state = this.nativeScheduleState();
     const haZone=dialog.source==='ha' && dialog.targetKind!=='rooms';
     return `<div class="schedule-overlay"><section class="schedule-dialog ${dialog.roomPlan || dialog.source === 'ha' ? 'schedule-room-editor' : ''}" role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" tabindex="-1">
       <header><h3 id="schedule-dialog-title">${this.ht(haZone && !dialog.id?'Save zone':dialog.zoneKind==='saved'?'Edit saved zone':dialog.id === undefined ? 'Create schedule' : 'Edit schedule')}</h3><button data-schedule-action="close" data-focus="schedule-close" aria-label="${this.ht('Close')}" ${this.scheduleSending ? 'disabled' : ''}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button></header>
       ${haZone && !dialog.id?`<div class="zone-kind-picker" role="group" aria-label="${this.ht('Save as')}">${[['schedule','Schedule'],['saved','Saved zone']].map(([kind,label])=>`<button data-zone-kind="${kind}" aria-pressed="${dialog.zoneKind===kind}" ${this.scheduleSending?'disabled':''}>${this.ht(label)}</button>`).join('')}</div>`:''}
       ${dialog.id===undefined && dialog.targetKind==='rooms' && this.haRoomScheduleSupport?.()?`<div class="zone-kind-picker" role="group" aria-label="${this.ht('Save in')}">${[['dyson','Dyson',!!state.writable && state.createSupported!==false],['ha','Home Assistant',this.haRoomScheduleWritable()]].map(([source,label,available])=>`<button data-schedule-source="${source}" data-focus="schedule-source-${source}" aria-pressed="${dialog.source===source}" ${this.scheduleSending||!available?'disabled':''}>${this.ht(label)}</button>`).join('')}</div>`:''}
-      ${dialog.source === 'ha' ? `<label class="schedule-name"><span>${this.ht(dialog.zoneKind==='saved'?'Zone name':'Schedule name')}</span><input type="text" data-schedule-name data-focus="schedule-name" maxlength="100" required value="${escapeHtml(dialog.name)}" ${this.scheduleSending ? 'disabled' : ''}></label>` : ''}
+      ${dialog.source === 'ha' ? this.haScheduleNameFieldsHtml(dialog) : ''}
       ${dialog.source==='ha' && dialog.targetKind==='rooms'?`<p class="schedule-note">${this.ht('When this HA schedule runs, its saved settings update the robot’s general room preferences.')}</p><p class="schedule-note">${this.ht('This schedule runs only when its saved map is active and the robot is ready.')}</p>`:''}
       ${dialog.source !== 'ha' && dialog.id === undefined && state.creationUsesStoredRooms ? `<p class="schedule-note schedule-warning">${this.ht("The integration reuses the robot's stored room selection. This card cannot change it. Check the selected rooms in MyDyson after creating the schedule.")}</p>` : ''}
       ${dialog.source !== 'ha' && dialog.id === undefined && state.creationUsesSelectedRooms && !dialog.roomPlan ? `<p class="schedule-note">${this.ht('Selected rooms: {rooms}', {rooms:dialog.rooms.join(', ')})}</p>` : ''}
@@ -419,12 +431,14 @@ export const scheduleCardMethods = {
   },
   updateScheduleDialog() {
     this.updateScheduleZoneEditor?.();
+    this.syncHaScheduleNames?.();
     this.shadowRoot.querySelector('.planner-content')?.toggleAttribute('inert', !!this.scheduleDialog || !!this.consumablesOpen || !!this.savedZonesOpen);
     const confirm = this.shadowRoot.querySelector('[data-schedule-action="confirm"]');
     if (confirm) confirm.disabled = !!this._previewDialog || !!this.scheduleSending || !this.scheduleDialogWritable()
       || (this.scheduleDialog.mode === 'delete' ? !this.scheduleCanDelete(this.scheduleByToken(this.scheduleDialog.id))
         : (this.scheduleDialog.zoneKind!=='saved' && (!!this.scheduleDialog.timePicker || !this.scheduleDialog.days.length || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(this.scheduleDialog.time)))
-          || (this.scheduleDialog.source === 'ha' && (this.scheduleDialog.targetKind==='rooms'? !this.haRoomDialogReady():!this.scheduleDialog.name.trim() || !this.scheduleDialog.zoneReady))
+          || (this.scheduleDialog.source === 'ha' && (this.scheduleDialog.targetKind==='rooms'? !this.haRoomDialogReady():!this.scheduleDialog.name.trim() || !this.scheduleDialog.zoneReady
+            || (this.scheduleDialog.zoneKind!=='saved' && !this.scheduleDialog.zoneLabel?.trim())))
           || (this.scheduleDialog.roomPlan && !this.scheduleDialog.roomPlan.roomIds.length)
           || ((this.scheduleDialog.roomsChanged || this.scheduleDialog.id === undefined) && this.scheduleDialog.roomPlan && !this.adapter.scheduleRoomOptions?.(this._hass,this.registry,this.config,this.scheduleDialog.schedule)));
     this.updateScheduleTimePicker();
@@ -439,7 +453,8 @@ export const scheduleCardMethods = {
     if (!dialog || this.scheduleSending) return;
     // Keep the native slider mounted until the drag is committed, as in the planner.
     if (event.type === 'input' && el.type === 'range') return;
-    if (el.hasAttribute('data-schedule-name')) dialog.name=el.value;
+    if (el.hasAttribute('data-schedule-name')){dialog.name=el.value;if(dialog.zoneKind!=='saved')dialog.nameMode='manual';}
+    else if(el.hasAttribute('data-schedule-zone-label')){dialog.zoneLabel=el.value;dialog.zoneLabelMode='manual';}
     else if (el.dataset.scheduleDay) dialog.days = weekdays.filter(d => d === el.dataset.scheduleDay ? el.checked : dialog.days.includes(d));
     else if (el.matches('[data-schedule-room-toggle], [data-schedule-room-setting]')) {
       const options = this.adapter.scheduleRoomOptions?.(this._hass,this.registry,this.config,dialog.schedule);
@@ -478,7 +493,7 @@ export const scheduleCardMethods = {
       this.error = true; this._dismissedNotice = ''; this.render(); return;
     }
     this.closeScheduleMenu();
-    this.scheduleDialog = { id, source:'dyson',targetKind:'rooms',name:'',mode, days:schedule ? [...schedule.days] : [], time:schedule?.time ?? '',
+    this.scheduleDialog = { id, source:'dyson',targetKind:'rooms',name:'',nameMode:'auto',mode, days:schedule ? [...schedule.days] : [], time:schedule?.time ?? '',
       selected:[...this.selected], rooms:this.selected.map(entity => this.model.rooms.find(room => roomKey(room) === entity)?.name ?? entity),
       draft:structuredClone(this.settingDraft), context:id === undefined ? this.draftContext : context, config:this.config };
     if (schedule?.roomIds && this.adapter.scheduleRoomOptions) {
@@ -555,6 +570,15 @@ export const scheduleCardMethods = {
     if (event.target.classList?.contains('schedule-menu-overlay')) { this.closeScheduleMenu(true); return true; }
     if (event.target.classList?.contains('schedule-overlay')) { this.closeSchedule(); return true; }
     const el = event.target.closest('button');
+    if(el?.dataset.scheduleNameReset && this.scheduleDialog?.source==='ha' && this.scheduleDialog.zoneKind!=='saved'){
+      if(!el.disabled && !this.scheduleSending){
+        const zone=el.dataset.scheduleNameReset==='zone-label';
+        if(zone && this.scheduleDialog.targetKind==='rooms')return true;
+        this.scheduleDialog[zone?'zoneLabelMode':'nameMode']='auto';this.scheduleDialog.error='';this.updateScheduleDialog();
+        this.shadowRoot.querySelector(zone?'[data-schedule-zone-label]':'[data-schedule-name]')?.focus({preventScroll:true});
+      }
+      return true;
+    }
     if(el?.dataset.scheduleSource && this.scheduleDialog?.targetKind==='rooms' && this.scheduleDialog.id===undefined){
       const source=el.dataset.scheduleSource;
       if(!el.disabled && !this.scheduleSending && ((source==='ha' && this.haRoomScheduleWritable()) || (source==='dyson' && this.nativeScheduleState().writable && this.nativeScheduleState().createSupported!==false))){
@@ -564,6 +588,12 @@ export const scheduleCardMethods = {
     }
     if(el?.dataset.zoneKind && this.scheduleDialog?.source==='ha' && this.scheduleDialog.targetKind!=='rooms' && !this.scheduleDialog.id){
       if(!el.disabled && !this.scheduleSending && ['schedule','saved'].includes(el.dataset.zoneKind)){
+        if(el.dataset.zoneKind!==this.scheduleDialog.zoneKind){
+          const dialog=this.scheduleDialog;
+          if(el.dataset.zoneKind==='saved'){
+            dialog.scheduleName={name:dialog.name,nameMode:dialog.nameMode};dialog.name=dialog.savedZoneName??(dialog.nameMode==='manual'?dialog.name:'');
+          }else{dialog.savedZoneName=dialog.name;Object.assign(dialog,dialog.scheduleName??{name:'',nameMode:'auto'});}
+        }
         this.scheduleDialog.zoneKind=el.dataset.zoneKind;this.scheduleDialog.timePicker=null;this.scheduleDialog.error='';this.render();
       }
       return true;
