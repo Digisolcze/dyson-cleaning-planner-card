@@ -2,7 +2,7 @@
 
 ## Current validation status - 5 December 2026
 
-Current card version is **1.10.0**. The full suite passes **350 unit tests**, including eleven HA description/diagnostic cases, nineteen HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.0**. The full suite passes **355 unit tests**, including eleven HA description/diagnostic cases, nineteen HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, thirteen saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,7 +10,8 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| HA schedule description notes and diagnostics | Eleven unit cases cover v1/v2 room/zone descriptions, notes before/after marked metadata, quoted/nested JSON, note preservation through edits/toggles, stale-note conflicts, strict executable/metadata checks, named and escaped diagnostics with HA editor links, failure recovery and minimum/exact counts. Edge browser coverage passes Modern/Classic at 320/900 px in four languages, including edit/remount, same/other-map failures, separate diagnostic reasons and count recovery. Screenshots reviewed. Live acceptance of these additions is pending |
+| Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. Live acceptance of this extension is pending |
+| HA schedule description notes and diagnostics | Eleven unit cases cover v1/v2 room/zone descriptions, notes before/after marked metadata, quoted/nested JSON, note preservation through edits/toggles, stale-note conflicts, strict executable/metadata checks, named and escaped diagnostics with HA editor links, failure recovery and minimum/exact counts. Edge browser coverage passes Modern/Classic at 320/900 px in four languages, including edit/remount, same/other-map failures, separate diagnostic reasons and count recovery. Screenshots reviewed. The maintainer subsequently confirmed successful live testing across the room and zone schedule combinations exercised, with no unexpected behavior |
 | HA schedule reliability | Nineteen simulated HA cases cover stable draft IDs, lost POST responses, failed readback followed by manual retry, rejected writes, conflicts, strict 404 handling, context changes and disabled-state preservation, plus room/zone confirmation alongside customized plans on the same map, another map or another robot. Target read failures and stale entities still block confirmation; unrelated failures retain only the list warning. The dedicated reliability browser suite passes in Edge with Modern/Classic at 320/900 px, as do the existing HA room/zone, naming and saved-zone suites. Maintainer live testing confirmed normal workflows, independent operation alongside an unrecognized description and creation after reconnect; exact lost-response recovery remains covered by simulation |
 | PR #55 review corrections | Four unit cases cover source-isolated native creation confirmation, rejection before draft mutation, exact supported values with mode-specific capability checks, and capability loss during a camera read. Edge browser regression passes Modern/Classic at 320/900 px for external-start Pause/Home controls, modal closing, cancelled late loads, missing saved options, exact supported settings, capability loss during/after image loading, tab persistence and explicit replacement/recovery. Existing saved-zone, naming, native schedule, HA zone and zone-planning browser regressions also pass. These are simulated HA checks; separate live edge-case confirmation is pending |
 | Automatic HA schedule names and separate zone labels (v1.10.0) | Nine unit cases cover fixed-prefix formatting, Unicode/length limits, metric dimensions, v1/v2 recognition, external aliases, strict metadata, editor modes, room order, label/mode readback and saved-script isolation. Edge browser coverage passes Modern/Classic at 320/900 px for automatic/manual names, independent zone labels, resets using current values, resizing, room order, external HA renames, stable IDs, v1 preservation/remount and retained focus. Screenshots reviewed. Existing HA room/zone, saved-zone and native Spot+Scrub schedule browser regressions pass. Maintainer live testing on 5 December confirmed creation, renaming, switching back and forth during the naming workflow, and starting; no incorrect behavior was observed. See [naming contract](docs/spot-scrub-schedules.md#automatic-ha-schedule-names-and-zone-labels) |
@@ -51,6 +52,26 @@ describe the original test runs, not current installation requirements.
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
 
+## Saved-zone description note validation - 5 December 2026
+
+Saved-zone scripts now use the same marked-description parser as HA schedules.
+Personal text before and after the single metadata block is retained when the
+card edits a template. Loading and direct starts do not rewrite the description.
+Unknown metadata, extra sequence actions/conditions and stale external edits
+remain protected by the existing validation and concurrency checks.
+
+Five new cases in `tests/saved-zones.test.mjs` cover notes, formatted JSON,
+discovery/map scope, schedule isolation, preservation during edits, direct starts
+and deletion, stale-note conflicts and unsupported script changes. The expanded
+`tests/saved-zones-browser.mjs` passes in Edge with Modern/Classic at 320/900 px.
+It adds notes while the library is open, exercises load/edit/start/delete with
+those notes, and verifies that an unsupported sequence hides only that template.
+Restoring the valid sequence automatically restores the entry and clears the
+warning without a forced read or page reload. The HA schedule description browser
+suite also passes. `npm run check` passes all **355 unit tests**, regenerates the
+bundle and passes its standalone smoke check. Version remains **1.10.0**.
+Live acceptance of saved-zone note support is pending.
+
 ## HA description notes and diagnostic validation - 5 December 2026
 
 `tests/ha-schedule-descriptions.test.mjs` passes eleven cases. Recognized v1/v2
@@ -75,6 +96,14 @@ reviewed. Existing reliability, HA room/zone, naming, native Spot+Scrub schedule
 and saved-zone browser suites also pass. All **350 unit tests**, bundle generation
 and standalone smoke checks pass via `npm run check`. Live acceptance of the new
 note/diagnostic behavior is pending. Version remains **1.10.0**.
+
+The maintainer subsequently reported successful live testing across the room
+and zone schedule combinations exercised, with no unexpected behavior. In the
+then-unchanged saved-zone script format, appending `test` still hid that template
+and raised a warning while other templates remained visible. Removing the word
+automatically restored the template and cleared the warning without manually
+reloading. The saved-zone extension recorded above addresses that separate case;
+its live acceptance remains pending.
 
 ## HA schedule reliability live acceptance - 5 December 2026
 

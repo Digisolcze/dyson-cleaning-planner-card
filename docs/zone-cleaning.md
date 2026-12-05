@@ -89,6 +89,18 @@ renames, and the script alias supplies the displayed name. It runs on entity
 updates, remount/reconnect and a 30-second read-only refresh. No camera image,
 access token or browser-local saved-zone database is stored.
 
+Personal notes may appear before or after the single marked metadata block in a
+saved zone's `description`. The marker and metadata must remain intact; formatted
+JSON is supported. Adding such notes keeps the template available in the card.
+Editing preserves the notes verbatim; loading or starting a saved zone does not
+rewrite its description. Description changes made outside an open editor still
+trigger the existing stale-change protection.
+
+Unsupported sequence actions/conditions or damaged metadata still make that
+template unreadable while other recognized templates remain visible. Normal
+entity updates and periodic reads restore a corrected template and clear the
+warning automatically; reloading the page is unnecessary.
+
 The direct play button calls `script.turn_on` on the saved script. Its sequence
 checks the robot's saved map and literal `ready_to_start: true` before calling
 `dyson_spot_scrub.clean_zone` once. These checks also apply when the script is

@@ -4816,17 +4816,20 @@ function haZoneScript(id, input) {
   const metadata={vacuum:plan.vacuum,mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings};
   // Conditions are sequence steps: every caller, including a hardware button,
   // must pass them. Script completion only means the start request completed.
-  return {alias:plan.name,description:HA_SAVED_ZONE_MARKER+JSON.stringify(metadata),mode:'single',
+  return {alias:plan.name,description:haScheduleDescription(HA_SAVED_ZONE_MARKER,metadata,input.descriptionNotes),mode:'single',
     sequence:[{condition:'template',value_template:haZoneReadinessTemplate(plan)},
       {action:'dyson_spot_scrub.clean_zone',data:{entity_id:plan.vacuum,map_id:plan.mapId,rectangle:plan.rectangle,...plan.settings}}]};
 }
 
 function readHaZoneScript(id,raw) {
   try {
-    if(!haZoneId(id) || !raw?.description?.startsWith(HA_SAVED_ZONE_MARKER))return null;
-    const plan=validateHaZonePlan({...JSON.parse(raw.description.slice(HA_SAVED_ZONE_MARKER.length)),name:raw.alias},false);
-    if(!haZoneConfigEqual(raw,haZoneScript(id,plan)))return null;
-    return {...plan,id,source:'ha',zoneKind:'saved',raw:structuredClone(raw)};
+    const description=readHaScheduleDescription(raw?.description,[HA_SAVED_ZONE_MARKER]);
+    if(!haZoneId(id) || !description)return null;
+    const {metadata,notes}=description;
+    const plan=validateHaZonePlan({...metadata,name:raw.alias},false);
+    const expected=haZoneScript(id,plan),canonical=readHaScheduleDescription(expected.description,[HA_SAVED_ZONE_MARKER]);
+    if(!haZoneConfigEqual(metadata,canonical.metadata) || !haZoneConfigEqual(raw,{...expected,description:raw.description}))return null;
+    return {...plan,id,source:'ha',zoneKind:'saved',...(notes.prefix || notes.suffix ? {descriptionNotes:notes} : {}),raw:structuredClone(raw)};
   } catch{return null;}
 }
 
@@ -4875,7 +4878,7 @@ async function writeHaZoneScript(hass,{kind,id,plan,baseline},current=()=>true,g
       return live.callService('script','turn_on',{entity_id:entry.entity});
     }
     if(kind==='delete')return hass.callApi('DELETE',`config/script/config/${id}`);
-    const config=haZoneScript(id,plan);
+    const config=haZoneScript(id,{...plan,...(kind==='edit'?{descriptionNotes:existing.descriptionNotes}:{})});
     if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
     return hass.callApi('POST',`config/script/config/${id}`,config);
   });

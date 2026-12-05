@@ -117,8 +117,8 @@ known active plans as a lower bound, such as **≥3**, with an amber background 
 an explanatory tooltip/accessibility label. It uses only available, map-scoped
 readback. Resolving the problematic entries restores the exact count. If no
 source is available, no count is invented. The next-clean countdown retains its
-existing incomplete-list qualification. Saved-zone scripts keep their existing
-description format.
+existing incomplete-list qualification. Saved-zone scripts also retain
+surrounding notes; see [saved zones](zone-cleaning.md#saved-zones).
 
 ## Automatic HA schedule names and zone labels
 
