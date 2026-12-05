@@ -14,7 +14,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| Editor integration selection | Nine unit cases execute the source editor's real change listener and config-changed event. They cover equivalent automatic/explicit selections for all three adapters, offline/loading metadata, repeated selections, actual adapter changes in both directions, robot changes, compatible replacement selection and no eligible replacement. Edge browser coverage passes for three adapters in Modern/Classic at 320/900 px, preserving full emitted config and visible room order/exclusions while still clearing incompatible mappings on actual changes. Existing editor-preview coverage also passes. Live acceptance is pending |
+| Editor integration selection | Nine unit cases execute the source editor's real change listener and config-changed event. They cover equivalent automatic/explicit selections for all three adapters, offline/loading metadata, repeated selections, actual adapter changes in both directions, robot changes, compatible replacement selection and no eligible replacement. Edge browser coverage passes for three adapters in Modern/Classic at 320/900 px, preserving full emitted config and visible room order/exclusions while still clearing incompatible mappings on actual changes. Existing editor-preview coverage also passes. The maintainer confirmed the Automatic / Spot+Scrub / Automatic workflow passed live with mappings retained |
 | Scheduler dialog scroll stability | A dedicated Edge browser regression covers native/HA room schedules, HA zone schedules and saved zones in Modern/Classic at 320/900 px. It reproduces the original jump under burst HA updates and delayed image responses, then verifies retained scroll, nested map focus, edited names, a stationary Save press/release across another update, exactly one submission and fresh-dialog scroll reset. Existing naming, saved-zone, HA room/zone and both-adapter feedback browser suites pass. The maintainer confirmed no unexpected behavior during live testing. A pre-existing legacy review fixture failure is recorded below |
 | External HA automation deletion | The maintainer confirmed that deleting an automation directly in Home Assistant removes the corresponding card entry without an error message or other notification |
 | Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. The maintainer confirmed successful live testing across the saved-zone combinations exercised, with no unexpected behavior, including starting a template with an extended description directly from the card |
@@ -83,7 +83,12 @@ Different robots clear their old assignments/map preferences; a genuine adapter
 change on the same Spot+Scrub vacuum still clears incompatible assignments.
 The editor emits no robot commands. Existing editor-session preview checks also
 pass. `npm run check` passes all **364 unit tests**, rebuilds the **1.10.0** bundle
-and passes the standalone smoke check. Live acceptance is pending.
+and passes the standalone smoke check.
+
+The maintainer subsequently confirmed the live test passed for switching from
+Automatic to Spot+Scrub and back to Automatic, retaining the configured room
+order, exclusions and manual mappings. This is maintainer-reported acceptance of
+that workflow, separate from the broader simulated adapter coverage above.
 
 ## Scheduler dialog scroll validation - 5 December 2026
 

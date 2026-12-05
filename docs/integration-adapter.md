@@ -39,6 +39,10 @@ incompatible assignments and room preferences. Map visibility/order/rotation
 preferences reset when the robot entity changes. Other display preferences keep
 their existing handling.
 
+Maintainer live acceptance confirmed switching from Automatic to Spot+Scrub and
+back while retaining the configured mappings. See the
+[editor selection validation](../TESTING.md#editor-integration-selection-validation---5-december-2026).
+
 The optional `cleaningPathColors(hass, entity, camera, registry)` read supplies a
 validated palette or `null`. Only Spot+Scrub currently implements it, reading the
 enabled same-device camera's `cleaning_path_colors`. Its `cleaningModeActions(mode)`
