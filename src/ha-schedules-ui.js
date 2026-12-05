@@ -90,7 +90,7 @@ export const haScheduleCardMethods = {
     this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
-    this._haZoneLoaded = false; this._haZoneError = false; this._haZonePendingIds = new Set();
+    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZonePendingIds = new Set();
     this._haZoneDeletedIds = new Set();
     this._haZoneRefreshAgain=false;
   },
@@ -116,7 +116,7 @@ export const haScheduleCardMethods = {
     const ids = [...new Set([...candidates.map(row => row.id),...(this._haZonePendingIds ?? [])])].filter(id => !this._haZoneDeletedIds?.has(id));
     this._haZoneRead = (async () => {
       const configs = new Map();
-      let failed = false;
+      const failedIds = new Set();
       // Bound concurrent API reads, including when many other robots have plans.
       for (let offset=0;offset<ids.length;offset+=4) {
         const results = await Promise.allSettled(ids.slice(offset,offset+4).map(async id => {
@@ -126,11 +126,14 @@ export const haScheduleCardMethods = {
           return plan;
         }));
         if (!current()) return;
-        results.forEach(result => { if (result.status === 'fulfilled') configs.set(result.value.id,result.value); else failed = true; });
+        results.forEach((result,index) => {
+          if (result.status === 'fulfilled') configs.set(result.value.id,result.value);
+          else failedIds.add(ids[offset+index]);
+        });
       }
       if (!current()) return;
       for(const id of this._haZoneDeletedIds)if(candidates.some(row=>row.id===id) && this._haZoneConfigs.has(id))configs.set(id,this._haZoneConfigs.get(id));
-      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneError = failed;
+      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneError = failedIds.size > 0;
     })();
     try { await this._haZoneRead; }
     finally {
@@ -158,7 +161,7 @@ export const haScheduleCardMethods = {
       }
     }
     return {supported,writable,available:supported && this._haZoneLoaded && this._hass.connected !== false,
-      complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id)};
+      complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id),failedIds:[...(this._haZoneFailedIds ?? [])]};
   },
   scheduleByToken(token) {
     return this.scheduleDialog?.zoneKind==='saved' ? this.savedZoneById(token)

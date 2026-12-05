@@ -59,7 +59,9 @@ export function scheduleCountdownDuration(timestamp, now, language) {
 export function scheduleRequestConfirmed(state, request) {
   if (request.context !== undefined && request.context !== state.context) return false;
   if (request.source === 'ha') {
-    if (!state.haAvailable || !state.haComplete) return false;
+    // An unrelated unreadable automation only makes the list incomplete.
+    // Confirmation depends on this ID's readback, not the whole list.
+    if (!state.haAvailable || state.haFailedIds?.includes(request.id)) return false;
     const schedule=state.schedules.find(row => row.source === 'ha' && row.id === request.id);
     if (request.kind === 'delete') return !schedule && !state.haEntities?.includes(request.id);
     return !!schedule?.writable && (request.enabled === undefined || schedule.enabled === request.enabled)
@@ -170,7 +172,7 @@ export const scheduleCardMethods = {
       mapId:String(this.adapter.mapId(this._hass,this.config.entity) ?? ''),
       inSync:nativeKnown && ha.complete ? true : false,
       nativeAvailable:native.available,nativeInSync:native.inSync,haAvailable:ha.available,haComplete:ha.complete,
-      haEntities:ha.entities,
+      haEntities:ha.entities,haFailedIds:ha.failedIds,
       schedules:[...(native.schedules ?? []).map(row => ({...row,source:'dyson'})),...ha.schedules],
       enabledCount:(!native.supported || Number.isSafeInteger(native.enabledCount)) && ha.complete
         ? (native.enabledCount ?? 0)+ha.schedules.filter(row => row.enabled).length : null};

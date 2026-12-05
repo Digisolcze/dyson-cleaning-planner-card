@@ -4880,7 +4880,7 @@ const haScheduleCardMethods = {
     this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
-    this._haZoneLoaded = false; this._haZoneError = false; this._haZonePendingIds = new Set();
+    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZonePendingIds = new Set();
     this._haZoneDeletedIds = new Set();
     this._haZoneRefreshAgain=false;
   },
@@ -4906,7 +4906,7 @@ const haScheduleCardMethods = {
     const ids = [...new Set([...candidates.map(row => row.id),...(this._haZonePendingIds ?? [])])].filter(id => !this._haZoneDeletedIds?.has(id));
     this._haZoneRead = (async () => {
       const configs = new Map();
-      let failed = false;
+      const failedIds = new Set();
       // Bound concurrent API reads, including when many other robots have plans.
       for (let offset=0;offset<ids.length;offset+=4) {
         const results = await Promise.allSettled(ids.slice(offset,offset+4).map(async id => {
@@ -4916,11 +4916,14 @@ const haScheduleCardMethods = {
           return plan;
         }));
         if (!current()) return;
-        results.forEach(result => { if (result.status === 'fulfilled') configs.set(result.value.id,result.value); else failed = true; });
+        results.forEach((result,index) => {
+          if (result.status === 'fulfilled') configs.set(result.value.id,result.value);
+          else failedIds.add(ids[offset+index]);
+        });
       }
       if (!current()) return;
       for(const id of this._haZoneDeletedIds)if(candidates.some(row=>row.id===id) && this._haZoneConfigs.has(id))configs.set(id,this._haZoneConfigs.get(id));
-      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneError = failed;
+      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneError = failedIds.size > 0;
     })();
     try { await this._haZoneRead; }
     finally {
@@ -4948,7 +4951,7 @@ const haScheduleCardMethods = {
       }
     }
     return {supported,writable,available:supported && this._haZoneLoaded && this._hass.connected !== false,
-      complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id)};
+      complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id),failedIds:[...(this._haZoneFailedIds ?? [])]};
   },
   scheduleByToken(token) {
     return this.scheduleDialog?.zoneKind==='saved' ? this.savedZoneById(token)
@@ -5320,7 +5323,9 @@ function scheduleCountdownDuration(timestamp, now, language) {
 function scheduleRequestConfirmed(state, request) {
   if (request.context !== undefined && request.context !== state.context) return false;
   if (request.source === 'ha') {
-    if (!state.haAvailable || !state.haComplete) return false;
+    // An unrelated unreadable automation only makes the list incomplete.
+    // Confirmation depends on this ID's readback, not the whole list.
+    if (!state.haAvailable || state.haFailedIds?.includes(request.id)) return false;
     const schedule=state.schedules.find(row => row.source === 'ha' && row.id === request.id);
     if (request.kind === 'delete') return !schedule && !state.haEntities?.includes(request.id);
     return !!schedule?.writable && (request.enabled === undefined || schedule.enabled === request.enabled)
@@ -5431,7 +5436,7 @@ const scheduleCardMethods = {
       mapId:String(this.adapter.mapId(this._hass,this.config.entity) ?? ''),
       inSync:nativeKnown && ha.complete ? true : false,
       nativeAvailable:native.available,nativeInSync:native.inSync,haAvailable:ha.available,haComplete:ha.complete,
-      haEntities:ha.entities,
+      haEntities:ha.entities,haFailedIds:ha.failedIds,
       schedules:[...(native.schedules ?? []).map(row => ({...row,source:'dyson'})),...ha.schedules],
       enabledCount:(!native.supported || Number.isSafeInteger(native.enabledCount)) && ha.complete
         ? (native.enabledCount ?? 0)+ha.schedules.filter(row => row.enabled).length : null};
