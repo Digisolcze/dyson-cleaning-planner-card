@@ -5,6 +5,8 @@ import {haRoomAutomation,writeHaRoomAutomation} from '../src/ha-room-schedules.j
 import {haScheduleCardMethods} from '../src/ha-schedules-ui.js';
 import {scheduleCardMethods,scheduleRequestConfirmed} from '../src/schedules.js';
 import {spotScrubAdapter} from '../src/adapters/spot-scrub.js';
+import {roomKey} from '../src/shared.js';
+import {translate} from '../src/localize.js';
 import {spotSchedulesFixture} from './spot-schedules-fixture.mjs';
 import {addHaZoneSchedules} from './ha-zone-schedules-fixture.mjs';
 
@@ -23,6 +25,8 @@ function fixture(){
     registry:f.registry,supportsZone:true,isConnected:true,view:{active:false},_detachRevision:0,
     shadowRoot:{querySelector(){return null;}},render(){},update(){},updateHeaderNotice(){}};
   card.model=spotScrubAdapter.discover(f.hass,f.registry,f.config);
+  card.selected=[roomKey(card.model.rooms.find(room=>room.roomId==='10'))];
+  card.draftContext=card.getScheduleState().context;card.settingDraft={};
   return {...f,card};
 }
 
@@ -86,3 +90,128 @@ test('a failed read of the target cannot confirm deletion from an incomplete lis
   assert.equal(card.getScheduleState().haEntities.includes(codec.id),false);
   assert.equal(scheduleRequestConfirmed(card.getScheduleState(),{source:'ha',kind:'delete',id:codec.id}),false);
 });
+
+async function openDraft(f,codec){
+  const {card}=f;
+  await card.refreshHaZoneSchedules();
+  if(codec.kind==='zone'){
+    card.openHaZoneSchedule(undefined,codec.plan);
+    // The real calibrated zone component is exercised in the browser suite.
+    card.updateScheduleZoneEditor=()=>{card.scheduleDialog.zoneReady=true;};
+  }else card.openSchedule();
+  Object.assign(card.scheduleDialog,{source:'ha',nameMode:'manual',name:codec.plan.name,days:['mon'],time:'09:15'});
+  card.showScheduleSuccess=kind=>{card.lastSuccess=kind;};
+  return card.scheduleDialog;
+}
+
+for(const codec of codecs){
+  test(`HA ${codec.kind} creation recovers a lost POST response without another write`,async()=>{
+    const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId;
+    assert.ok(draftId,'the draft owns its ID before the first save');
+    assert.equal(dialog.id,undefined,'reserving an ID does not turn creation into an edit');
+    const call=f.hass.callApi;
+    f.hass.callApi=async(method,...args)=>{
+      const result=await call(method,...args);
+      if(method==='POST')throw new Error('Saved, but response lost');
+      return result;
+    };
+    await card.submitHaZoneSchedule();
+    assert.equal(card.scheduleDialog,null);assert.equal(card.lastSuccess,'create');assert.equal(card.error,false);
+    assert.deepEqual([...f.automations.keys()],[draftId]);
+    assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1);
+    assert.equal(f.calls.length,0,'recovery does not start cleaning or toggle the automation');
+  });
+
+  test(`HA ${codec.kind} retry after a lost response and failed read keeps the original draft ID`,async()=>{
+    const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId;
+    const call=f.hass.callApi;let saved=false,readsBlocked=true;
+    f.hass.callApi=async(method,...args)=>{
+      if(method==='GET' && saved && readsBlocked)throw new Error('Readback unavailable');
+      const result=await call(method,...args);
+      if(method==='POST'){saved=true;throw new Error('Saved, but response lost');}
+      return result;
+    };
+    await card.submitHaZoneSchedule();
+    assert.equal(card.scheduleDialog,dialog);assert.equal(card.error,true);
+    assert.equal(dialog.haCreateId,draftId);assert.equal(dialog.id,undefined);
+    assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1);
+    readsBlocked=false;
+    await card.submitHaZoneSchedule();
+    assert.equal(card.scheduleDialog,null);assert.equal(card.lastSuccess,'create');assert.equal(card.error,false);
+    assert.deepEqual([...f.automations.keys()],[draftId]);
+    assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1,'retry discovers the original save instead of posting again');
+    const next=await openDraft(f,codec);
+    assert.notEqual(next.haCreateId,draftId,'a genuinely new draft gets a new identity');
+  });
+
+  test(`HA ${codec.kind} retry after a rejected write creates once under the reserved ID`,async()=>{
+    const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId;
+    const call=f.hass.callApi;let reject=true,attempts=0;
+    f.hass.callApi=async(method,...args)=>{
+      if(method==='POST'){attempts++;if(reject)throw new Error('Rejected before saving');}
+      return call(method,...args);
+    };
+    await card.submitHaZoneSchedule();
+    assert.equal(card.scheduleDialog,dialog);assert.equal(f.automations.size,0);assert.equal(attempts,1);
+    reject=false;dialog.time='10:30';
+    await card.submitHaZoneSchedule();
+    assert.equal(card.lastSuccess,'create');assert.equal(attempts,2);
+    assert.deepEqual([...f.automations.keys()],[draftId]);
+    assert.equal(f.automations.get(draftId).triggers[0].at,'10:30:00');
+  });
+
+  test(`HA ${codec.kind} retry cannot overwrite a saved draft with changed fields or custom actions`,async()=>{
+    const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId;
+    const call=f.hass.callApi;let saved=false,readsBlocked=true;
+    f.hass.callApi=async(method,...args)=>{
+      if(method==='GET' && saved && readsBlocked)throw new Error('Readback unavailable');
+      const result=await call(method,...args);
+      if(method==='POST'){saved=true;throw new Error('Response lost');}
+      return result;
+    };
+    await card.submitHaZoneSchedule();
+    const stored=structuredClone(f.automations.get(draftId));
+    readsBlocked=false;dialog.name='Changed after the uncertain save';
+    await card.submitHaZoneSchedule();
+    assert.equal(card.scheduleDialog,dialog);assert.match(translate('en',dialog.error),/changed outside/);
+    assert.deepEqual(f.automations.get(draftId),stored);
+    dialog.name=stored.alias;
+    f.automations.get(draftId).actions.push({action:'persistent_notification.create',data:{message:'Keep me'}});
+    const custom=structuredClone(f.automations.get(draftId));
+    await card.submitHaZoneSchedule();
+    assert.equal(card.scheduleDialog,dialog);assert.match(translate('en',dialog.error),/changed outside/);
+    assert.deepEqual(f.automations.get(draftId),custom);
+    assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1);
+    assert.equal(f.automations.size,1);
+  });
+
+  test(`HA ${codec.kind} creation needs an explicit 404 and a current context before writing`,async()=>{
+    const f=fixture(),plan={...codec.plan,vacuum:f.entity};let posts=0;
+    for(const error of [new Error('Network failed'),{status_code:401},{status_code:403},{status_code:500}]){
+      f.hass.callApi=async method=>{if(method==='POST')posts++;throw error;};
+      await assert.rejects(codec.write(f.hass,{kind:'create',id:codec.id,plan}));
+    }
+    for(const response of [null,undefined,{}]){
+      f.hass.callApi=async method=>{if(method==='POST')posts++;return response;};
+      await assert.rejects(codec.write(f.hass,{kind:'create',id:codec.id,plan}),/changed outside/);
+    }
+    let current=true;
+    f.hass.callApi=async method=>{
+      if(method==='POST')posts++;
+      current=false;throw {status_code:404};
+    };
+    await assert.rejects(codec.write(f.hass,{kind:'create',id:codec.id,plan},()=>current),/context changed/);
+    assert.equal(posts,0);
+  });
+
+  test(`HA ${codec.kind} rediscovery of an identical saved ID preserves its disabled state`,async()=>{
+    const f=fixture(),plan={...codec.plan,vacuum:f.entity};
+    await codec.write(f.hass,{kind:'create',id:codec.id,plan});
+    const [entity]=Object.entries(f.hass.states).find(([,state])=>state.attributes?.id===codec.id);
+    await f.hass.callService('automation','turn_off',{entity_id:entity});
+    const stored=structuredClone(f.automations.get(codec.id));
+    await codec.write(f.hass,{kind:'create',id:codec.id,plan});
+    assert.equal(f.hass.states[entity].state,'off');assert.deepEqual(f.automations.get(codec.id),stored);
+    assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1);assert.equal(f.calls.length,1);
+  });
+}

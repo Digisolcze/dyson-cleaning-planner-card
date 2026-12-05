@@ -1,5 +1,6 @@
 import { escapeHtml, ROOM_FIELDS, ROOM_COLORS, roomKey } from './shared.js';
 import { uiMessage } from './localize.js';
+import { newHaRoomId } from './ha-room-schedules.js';
 
 const weekdays = ['mon','tue','wed','thu','fri','sat','sun'];
 
@@ -497,6 +498,7 @@ export const scheduleCardMethods = {
     }
     this.closeScheduleMenu();
     this.scheduleDialog = { id, source:'dyson',targetKind:'rooms',name:'',nameMode:'auto',mode, days:schedule ? [...schedule.days] : [], time:schedule?.time ?? '',
+      ...(id===undefined && this.haRoomScheduleSupport?.()?{haCreateId:newHaRoomId()}:{}),
       selected:[...this.selected], rooms:this.selected.map(entity => this.model.rooms.find(room => roomKey(room) === entity)?.name ?? entity),
       draft:structuredClone(this.settingDraft), context:id === undefined ? this.draftContext : context, config:this.config };
     if (schedule?.roomIds && this.adapter.scheduleRoomOptions) {

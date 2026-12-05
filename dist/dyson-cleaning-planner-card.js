@@ -4641,8 +4641,32 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
   const config = codec.build(id,plan);
+  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
   if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
-  return hass.callApi('POST',`config/automation/config/${id}`,config);
+  try {
+    return await hass.callApi('POST',`config/automation/config/${id}`,config);
+  } catch (error) {
+    // HA may have committed the config even when the response was lost.
+    // Reconcile by ID without automatically repeating the write.
+    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
+    throw error;
+  }
+}
+
+async function haCreationAlreadySaved(hass,id,config,current,codec) {
+  let fresh;
+  try { fresh = await hass.callApi('GET',`config/automation/config/${id}`); }
+  catch (error) {
+    // Only an explicit 404 proves that this ID is available for creation.
+    if (error?.status_code !== 404) throw error;
+    if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
+    return false;
+  }
+  if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
+  if (!codec.read(fresh) || !haZoneConfigEqual(fresh,config)) {
+    throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
+  }
+  return true;
 }
 
 function newHaZoneId() {
@@ -4971,7 +4995,7 @@ const haScheduleCardMethods = {
     if (!plan || plan.mapId !== String(this.adapter.mapId(this._hass,this.config.entity))) return;
     const context = this.adapter.roomContext(this._hass,this.config.entity,this.registry);
     this.closeScheduleMenu();
-    this.scheduleDialog = {id,source:'ha',targetKind:'zone',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
+    this.scheduleDialog = {id,...(id?{}:{haCreateId:newHaZoneId()}),source:'ha',targetKind:'zone',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
       nameMode:schedule?.nameMode??(id?'manual':'auto'),zoneLabel:schedule?.zoneLabel??schedule?.name??haZoneDimensionLabel(plan.rectangle),
       zoneLabelMode:schedule?.zoneLabelMode??(id?'manual':'auto'),
       time:schedule?.time ?? '',zonePlan:structuredClone({mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings}),
@@ -5012,8 +5036,11 @@ const haScheduleCardMethods = {
         }
       } else plan = {enabled};
     } catch (error) { dialog.error=error; this.updateScheduleDialog(); return; }
+    // Keep creation identity separate from dialog.id, which denotes an edit.
+    // The fallback also gives programmatically opened drafts a stable identity.
+    if(kind==='create')dialog.haCreateId ??= rooms?newHaRoomId():newHaZoneId();
     const config=this.config,detach=this._detachRevision,context=this.getScheduleState().context;
-    const request={source:'ha',kind,id:dialog?.id ?? id ?? (rooms?newHaRoomId():newHaZoneId()),context,...(kind==='create'?{enabled:true}:{}),
+    const request={source:'ha',kind,id:dialog?.id ?? id ?? dialog?.haCreateId,context,...(kind==='create'?{enabled:true}:{}),
       ...(kind === 'toggle' ? {enabled} : kind === 'delete' ? {} : {name:plan.name,naming:plan.naming,days:plan.days,time:plan.time,
         ...(rooms?{roomIds:plan.roomIds,roomSettings:plan.roomSettings,mapId:plan.mapId}:{zone:plan})})};
     const operation={request,config,detach,progress:dialog ? uiMessage(kind === 'delete' ? 'Deleting schedule …' : 'Saving schedule …') : null};
@@ -5761,6 +5788,7 @@ const scheduleCardMethods = {
     }
     this.closeScheduleMenu();
     this.scheduleDialog = { id, source:'dyson',targetKind:'rooms',name:'',nameMode:'auto',mode, days:schedule ? [...schedule.days] : [], time:schedule?.time ?? '',
+      ...(id===undefined && this.haRoomScheduleSupport?.()?{haCreateId:newHaRoomId()}:{}),
       selected:[...this.selected], rooms:this.selected.map(entity => this.model.rooms.find(room => roomKey(room) === entity)?.name ?? entity),
       draft:structuredClone(this.settingDraft), context:id === undefined ? this.draftContext : context, config:this.config };
     if (schedule?.roomIds && this.adapter.scheduleRoomOptions) {

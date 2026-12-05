@@ -110,8 +110,32 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
   const config = codec.build(id,plan);
+  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
   if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
-  return hass.callApi('POST',`config/automation/config/${id}`,config);
+  try {
+    return await hass.callApi('POST',`config/automation/config/${id}`,config);
+  } catch (error) {
+    // HA may have committed the config even when the response was lost.
+    // Reconcile by ID without automatically repeating the write.
+    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
+    throw error;
+  }
+}
+
+async function haCreationAlreadySaved(hass,id,config,current,codec) {
+  let fresh;
+  try { fresh = await hass.callApi('GET',`config/automation/config/${id}`); }
+  catch (error) {
+    // Only an explicit 404 proves that this ID is available for creation.
+    if (error?.status_code !== 404) throw error;
+    if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
+    return false;
+  }
+  if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
+  if (!codec.read(fresh) || !haZoneConfigEqual(fresh,config)) {
+    throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
+  }
+  return true;
 }
 
 export function newHaZoneId() {

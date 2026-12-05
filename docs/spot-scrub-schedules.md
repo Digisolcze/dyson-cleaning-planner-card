@@ -73,6 +73,28 @@ The schedule editor and room summaries follow the selected cleaning mode: Vacuum
 
 Native mutations share the adapter's room-action lock. State changes wait for HA; errors, including backend time conflicts, are shown without automatic retries. Editor previews send no schedule actions. Time is interpreted in HA's time zone; execution across daylight-saving changes remains unverified.
 
+## HA schedule save recovery and confirmation
+
+New HA room and zone schedule drafts reserve a random automation ID when opened.
+That identity stays with the open draft, including changes between Dyson and HA
+storage for room schedules. Before creating an automation, the card reads that
+ID: only an explicit HTTP 404 permits a new write. An identical stored managed
+configuration is accepted without another POST; a different or customized
+configuration produces a conflict instead of being overwritten.
+
+If a creation POST fails after HA may have saved it, the card reads the same ID
+again. Matching configuration continues through normal entity-state confirmation.
+An unavailable read leaves the draft and its ID intact. A later manual Save uses
+the same identity and first checks for the original save. Writes are never
+retried automatically.
+
+Confirmation uses the affected ID's configuration and entity state. An unreadable
+or customized unrelated automation can keep the list warning active, including
+on another map or robot, without invalidating a successful change. A failed read
+of the target still blocks confirmation, and deletion waits for the target
+configuration and entity to disappear. Counts and next-clean predictions retain
+their existing incomplete-list qualifications.
+
 ## Automatic HA schedule names and zone labels
 
 New HA room and zone schedules prefill **Name in Home Assistant**, for example
