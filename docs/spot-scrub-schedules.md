@@ -80,6 +80,10 @@ from under the pointer. This applies to native and HA room schedules, HA zone
 schedules and saved-zone editors. Closing and opening an editor starts the new
 dialog at the top.
 
+Maintainer live testing confirmed the scroll correction without unexpected
+behavior. Deleting an automation directly in Home Assistant was also confirmed
+to remove its entry from the card without an error or other notification.
+
 ## HA schedule save recovery and confirmation
 
 New HA room and zone schedule drafts reserve a random automation ID when opened.
