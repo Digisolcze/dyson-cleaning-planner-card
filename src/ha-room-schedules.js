@@ -1,6 +1,6 @@
 import { UiError } from './localize.js';
 import { validateHaScheduleNaming, effectiveHaNameMode } from './ha-schedule-names.js';
-import { haZoneConfigEqual, haZoneReadinessTemplate, newHaZoneId, writeHaManagedAutomation } from './ha-zone-schedules.js';
+import { haZoneConfigEqual, haZoneReadinessTemplate, newHaZoneId, writeHaManagedAutomation, readHaScheduleDescription, haScheduleDescription } from './ha-zone-schedules.js';
 
 const HA_ROOM_MARKER='Dyson Cleaning Planner Card rooms v1\n';
 const HA_ROOM_NAMED_MARKER='Dyson Cleaning Planner Card rooms v2\n';
@@ -41,18 +41,22 @@ export function haRoomAutomation(id,input) {
   // Repeat the guard at the action boundary, including manual automation runs
   // that skip top-level conditions. The current room API has no map_id input;
   // it validates readiness, room IDs and map stability during its own request.
-  return {id,alias:plan.name,description:(plan.naming?HA_ROOM_NAMED_MARKER:HA_ROOM_MARKER)+JSON.stringify(metadata),mode:'single',
+  return {id,alias:plan.name,description:haScheduleDescription(plan.naming?HA_ROOM_NAMED_MARKER:HA_ROOM_MARKER,metadata,input.descriptionNotes),mode:'single',
     triggers:[{trigger:'time',at:plan.time+':00'}],conditions:[{condition:'time',weekday:plan.days},{...guard}],
     actions:[{...guard},{action:'dyson_spot_scrub.start_rooms_with_settings',data:{entity_id:plan.vacuum,room_ids:plan.roomIds,room_settings:plan.roomSettings}}]};
 }
 
 export function readHaRoomAutomation(raw) {
   try{
-    const marker=[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER].find(value=>raw?.description?.startsWith(value));
-    if(!haRoomId(raw?.id) || !marker)return null;
-    const plan=validateHaRoomPlan({...JSON.parse(raw.description.slice(marker.length)),name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
-    if(!haZoneConfigEqual(raw,haRoomAutomation(raw.id,plan)))return null;
-    return {...plan,id:raw.id,source:'ha',targetKind:'rooms',nameMode:effectiveHaNameMode({...plan,targetKind:'rooms'}),repeat:true,raw:structuredClone(raw)};
+    const description=readHaScheduleDescription(raw?.description,[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER]);
+    if(!haRoomId(raw?.id) || !description)return null;
+    const {metadata,notes}=description;
+    const plan=validateHaRoomPlan({...metadata,name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
+    const expected=haRoomAutomation(raw.id,plan);
+    const canonical=readHaScheduleDescription(expected.description,[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER]);
+    if(!haZoneConfigEqual(metadata,canonical.metadata) || !haZoneConfigEqual(raw,{...expected,description:raw.description}))return null;
+    return {...plan,id:raw.id,source:'ha',targetKind:'rooms',nameMode:effectiveHaNameMode({...plan,targetKind:'rooms'}),
+      ...(notes.prefix || notes.suffix ? {descriptionNotes:notes} : {}),repeat:true,raw:structuredClone(raw)};
   }catch{return null;}
 }
 

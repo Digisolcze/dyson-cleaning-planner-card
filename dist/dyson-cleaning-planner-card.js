@@ -1,6 +1,12 @@
 /* Dyson Cleaning Planner Card v1.10.0 | MIT */
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 const en = {
+  "Some HA schedules need attention in Home Assistant.": "Some HA schedules need attention in Home Assistant.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "This configuration is not supported by the card. Edit it in Home Assistant.",
+  "Could not read this automation. Check its availability and permissions.": "Could not read this automation. Check its availability and permissions.",
+  "Open {name} in Home Assistant": "Open {name} in Home Assistant",
+  "Schedules, at least {count} active": "Schedules, at least {count} active",
+  "At least {count} active schedules. The schedule list is incomplete.": "At least {count} active schedules. The schedule list is incomplete.",
   "Estimated cleaning time remaining": "Estimated cleaning time remaining",
   "Approx. {time} remaining": "Approx. {time} remaining",
   "Cleaning is taking longer than estimated": "Cleaning is taking longer than estimated",
@@ -455,6 +461,12 @@ const en = {
 
 // German display text. Entity names and protocol values are never rewritten.
 const de = {
+  "Some HA schedules need attention in Home Assistant.": "Einige HA-Zeitpläne müssen in Home Assistant geprüft werden.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "Diese Konfiguration wird von der Karte nicht unterstützt. In Home Assistant bearbeiten.",
+  "Could not read this automation. Check its availability and permissions.": "Diese Automation konnte nicht gelesen werden. Verfügbarkeit und Berechtigungen prüfen.",
+  "Open {name} in Home Assistant": "{name} in Home Assistant öffnen",
+  "Schedules, at least {count} active": "Zeitpläne, mindestens {count} aktiv",
+  "At least {count} active schedules. The schedule list is incomplete.": "Mindestens {count} aktive Zeitpläne. Die Zeitplanliste ist unvollständig.",
   "Estimated cleaning time remaining": "Gesch\u00e4tzte verbleibende Reinigungszeit",
   "Approx. {time} remaining": "Ca. {time} verbleibend",
   "Cleaning is taking longer than estimated": "Reinigung dauert l\u00e4nger als gesch\u00e4tzt",
@@ -909,6 +921,12 @@ const de = {
 
 // Dutch UI text. Protocol values and entity names remain unchanged.
 const nl = {
+  "Some HA schedules need attention in Home Assistant.": "Sommige HA-schema's moeten in Home Assistant worden gecontroleerd.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "Deze configuratie wordt niet door de kaart ondersteund. Bewerk deze in Home Assistant.",
+  "Could not read this automation. Check its availability and permissions.": "Deze automatisering kon niet worden gelezen. Controleer de beschikbaarheid en machtigingen.",
+  "Open {name} in Home Assistant": "{name} openen in Home Assistant",
+  "Schedules, at least {count} active": "Schema's, minstens {count} actief",
+  "At least {count} active schedules. The schedule list is incomplete.": "Minstens {count} actieve schema's. De schemalijst is onvolledig.",
   "Estimated cleaning time remaining": "Geschatte resterende schoonmaaktijd",
   "Approx. {time} remaining": "Nog ca. {time}",
   "Cleaning is taking longer than estimated": "Schoonmaak duurt langer dan geschat",
@@ -1363,6 +1381,12 @@ const nl = {
 
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 const fr = {
+  "Some HA schedules need attention in Home Assistant.": "Certaines planifications HA doivent être vérifiées dans Home Assistant.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "Cette configuration n’est pas prise en charge par la carte. Modifiez-la dans Home Assistant.",
+  "Could not read this automation. Check its availability and permissions.": "Impossible de lire cette automatisation. Vérifiez sa disponibilité et les autorisations.",
+  "Open {name} in Home Assistant": "Ouvrir {name} dans Home Assistant",
+  "Schedules, at least {count} active": "Planifications, au moins {count} actives",
+  "At least {count} active schedules. The schedule list is incomplete.": "Au moins {count} planifications actives. La liste est incomplète.",
   "Estimated cleaning time remaining": "Temps de nettoyage restant estim\u00e9",
   "Approx. {time} remaining": "Environ {time} restantes",
   "Cleaning is taking longer than estimated": "Le nettoyage dure plus longtemps que pr\u00e9vu",
@@ -4545,6 +4569,45 @@ const orderedJson = value => JSON.stringify(value && typeof value === 'object'
 
 const haZoneConfigEqual = (a,b) => orderedJson(a)===orderedJson(b);
 
+// Only the marked JSON object belongs to the card. Notes before/after it are
+// retained verbatim; multiple marked blocks are ambiguous and cannot be edited.
+function readHaScheduleDescription(description, markers) {
+  if (typeof description !== 'string') return null;
+  const matches = markers.flatMap(marker => {
+    const index = description.indexOf(marker);
+    return index < 0 ? [] : [{marker,index,duplicate:description.indexOf(marker,index+marker.length)>=0}];
+  });
+  if (matches.length !== 1 || matches[0].duplicate) return null;
+  const {marker,index} = matches[0];
+  let start = index+marker.length;
+  while (start < description.length && /\s/.test(description[start])) start++;
+  if (description[start] !== '{') return null;
+  let depth=0,quoted=false,escaped=false;
+  for (let cursor=start;cursor<description.length;cursor++) {
+    const char=description[cursor];
+    if (quoted) {
+      if (escaped) escaped=false;
+      else if (char==='\\') escaped=true;
+      else if (char==='"') quoted=false;
+    } else if (char==='"') quoted=true;
+    else if (char==='{') depth++;
+    else if (char==='}' && --depth===0) {
+      try {
+        return {metadata:JSON.parse(description.slice(start,cursor+1)),
+          notes:{prefix:description.slice(0,index),suffix:description.slice(cursor+1)}};
+      } catch { return null; }
+    }
+  }
+  return null;
+}
+
+function haScheduleDescription(marker, metadata, notes) {
+  if (notes !== undefined && (!notes || typeof notes.prefix !== 'string' || typeof notes.suffix !== 'string')) {
+    throw new Error('Invalid HA schedule description notes');
+  }
+  return (notes?.prefix ?? '') + marker + JSON.stringify(metadata) + (notes?.suffix ?? '');
+}
+
 function validateHaZonePlan(plan, timed = true) {
   if (!plan || typeof plan.vacuum !== 'string' || !/^vacuum\.[a-z0-9_]+$/.test(plan.vacuum)
       || typeof plan.mapId !== 'string' || !/^[1-9]\d*$/.test(plan.mapId)
@@ -4577,7 +4640,7 @@ function haZoneAutomation(id, input) {
   // A time condition keeps weekday filtering compatible with older HA versions.
   // Runtime checks also run with the dashboard closed. clean_zone revalidates
   // readiness/map identity in the integration immediately before starting.
-  return {id,alias:plan.name,description:(plan.naming?HA_ZONE_NAMED_MARKER:HA_ZONE_MARKER) + JSON.stringify(metadata),
+  return {id,alias:plan.name,description:haScheduleDescription(plan.naming?HA_ZONE_NAMED_MARKER:HA_ZONE_MARKER,metadata,input.descriptionNotes),
     triggers:[{trigger:'time',at:plan.time+':00'}],
     conditions:[{condition:'time',weekday:plan.days},
       {condition:'template',value_template:haZoneReadinessTemplate(plan)}],
@@ -4587,14 +4650,17 @@ function haZoneAutomation(id, input) {
 
 function readHaZoneAutomation(raw) {
   try {
-    const marker=[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER].find(value=>raw?.description?.startsWith(value));
-    if (!haZoneId(raw?.id) || !marker) return null;
-    const metadata = JSON.parse(raw.description.slice(marker.length));
+    const description=readHaScheduleDescription(raw?.description,[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER]);
+    if (!haZoneId(raw?.id) || !description) return null;
+    const {metadata,notes}=description;
     const plan = validateHaZonePlan({...metadata,name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
     // Unknown/manual actions, conditions or fields must not be overwritten by
     // the simple editor. Keep the full fetched config as a concurrency baseline.
-    if (orderedJson(raw) !== orderedJson(haZoneAutomation(raw.id,plan))) return null;
+    const expected=haZoneAutomation(raw.id,plan);
+    const canonical=readHaScheduleDescription(expected.description,[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER]);
+    if (!haZoneConfigEqual(metadata,canonical.metadata) || !haZoneConfigEqual(raw,{...expected,description:raw.description})) return null;
     return {...plan,id:raw.id,source:'ha',targetKind:'zone',nameMode:effectiveHaNameMode({...plan,targetKind:'zone'}),
+      ...(notes.prefix || notes.suffix ? {descriptionNotes:notes} : {}),
       zoneLabel:plan.naming?.zoneLabel??plan.name,zoneLabelMode:plan.naming?.zoneLabelMode??'manual',
       repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
   } catch { return null; }
@@ -4627,9 +4693,11 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
     throw new UiError('Administrator access is required to manage HA schedules.');
   }
   if (!codec.isId(id) || !current()) throw new UiError('The schedule context changed. Reopen the editor.');
+  let existing;
   if (kind !== 'create') {
     const fresh = await hass.callApi('GET',`config/automation/config/${id}`);
-    if (!codec.read(fresh) || orderedJson(fresh) !== orderedJson(baseline)) {
+    existing=codec.read(fresh);
+    if (!existing || orderedJson(fresh) !== orderedJson(baseline)) {
       throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
     }
     if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
@@ -4640,7 +4708,7 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
     return hass.callService('automation',plan.enabled ? 'turn_on' : 'turn_off',{entity_id:entity,...(!plan.enabled ? {stop_actions:true} : {})});
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
-  const config = codec.build(id,plan);
+  const config = codec.build(id,{...plan,...(kind==='edit' ? {descriptionNotes:existing.descriptionNotes} : {})});
   if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
   if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
   try {
@@ -4715,18 +4783,22 @@ function haRoomAutomation(id,input) {
   // Repeat the guard at the action boundary, including manual automation runs
   // that skip top-level conditions. The current room API has no map_id input;
   // it validates readiness, room IDs and map stability during its own request.
-  return {id,alias:plan.name,description:(plan.naming?HA_ROOM_NAMED_MARKER:HA_ROOM_MARKER)+JSON.stringify(metadata),mode:'single',
+  return {id,alias:plan.name,description:haScheduleDescription(plan.naming?HA_ROOM_NAMED_MARKER:HA_ROOM_MARKER,metadata,input.descriptionNotes),mode:'single',
     triggers:[{trigger:'time',at:plan.time+':00'}],conditions:[{condition:'time',weekday:plan.days},{...guard}],
     actions:[{...guard},{action:'dyson_spot_scrub.start_rooms_with_settings',data:{entity_id:plan.vacuum,room_ids:plan.roomIds,room_settings:plan.roomSettings}}]};
 }
 
 function readHaRoomAutomation(raw) {
   try{
-    const marker=[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER].find(value=>raw?.description?.startsWith(value));
-    if(!haRoomId(raw?.id) || !marker)return null;
-    const plan=validateHaRoomPlan({...JSON.parse(raw.description.slice(marker.length)),name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
-    if(!haZoneConfigEqual(raw,haRoomAutomation(raw.id,plan)))return null;
-    return {...plan,id:raw.id,source:'ha',targetKind:'rooms',nameMode:effectiveHaNameMode({...plan,targetKind:'rooms'}),repeat:true,raw:structuredClone(raw)};
+    const description=readHaScheduleDescription(raw?.description,[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER]);
+    if(!haRoomId(raw?.id) || !description)return null;
+    const {metadata,notes}=description;
+    const plan=validateHaRoomPlan({...metadata,name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
+    const expected=haRoomAutomation(raw.id,plan);
+    const canonical=readHaScheduleDescription(expected.description,[HA_ROOM_MARKER,HA_ROOM_NAMED_MARKER]);
+    if(!haZoneConfigEqual(metadata,canonical.metadata) || !haZoneConfigEqual(raw,{...expected,description:raw.description}))return null;
+    return {...plan,id:raw.id,source:'ha',targetKind:'rooms',nameMode:effectiveHaNameMode({...plan,targetKind:'rooms'}),
+      ...(notes.prefix || notes.suffix ? {descriptionNotes:notes} : {}),repeat:true,raw:structuredClone(raw)};
   }catch{return null;}
 }
 
@@ -4835,7 +4907,7 @@ const haScheduleCardMethods = {
   haScheduleSupport(){return this.haZoneScheduleSupport() || this.haRoomScheduleSupport();},
   haScheduleCandidates(){
     return Object.entries(this._hass?.states??{}).filter(([entity,state])=>entity.startsWith('automation.') && (haZoneId(state.attributes?.id) || haRoomId(state.attributes?.id)))
-      .map(([entity,state])=>({entity,id:state.attributes.id,state:state.state,updated:state.last_updated}));
+      .map(([entity,state])=>({entity,id:state.attributes.id,name:typeof state.attributes.friendly_name==='string' && state.attributes.friendly_name.trim()?state.attributes.friendly_name:entity,state:state.state,updated:state.last_updated}));
   },
   roomScheduleSettingsSnapshot() {
     return Object.fromEntries(this.model.rooms.filter(room=>room.roomId).map(room=>[room.roomId,Object.fromEntries(Object.entries(room.settings??{})
@@ -4904,7 +4976,7 @@ const haScheduleCardMethods = {
     this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
-    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZonePendingIds = new Set();
+    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZoneIssues = []; this._haZonePendingIds = new Set();
     this._haZoneDeletedIds = new Set();
     this._haZoneRefreshAgain=false;
   },
@@ -4930,24 +5002,30 @@ const haScheduleCardMethods = {
     const ids = [...new Set([...candidates.map(row => row.id),...(this._haZonePendingIds ?? [])])].filter(id => !this._haZoneDeletedIds?.has(id));
     this._haZoneRead = (async () => {
       const configs = new Map();
-      const failedIds = new Set();
+      const failedIds = new Set(),issues=[];
       // Bound concurrent API reads, including when many other robots have plans.
       for (let offset=0;offset<ids.length;offset+=4) {
         const results = await Promise.allSettled(ids.slice(offset,offset+4).map(async id => {
           const raw = await hass.callApi('GET',`config/automation/config/${id}`);
           const plan = readHaZoneAutomation(raw) ?? readHaRoomAutomation(raw);
-          if (!plan) throw new Error('Unsupported managed automation');
-          return plan;
+          return {plan,name:raw?.alias};
         }));
         if (!current()) return;
         results.forEach((result,index) => {
-          if (result.status === 'fulfilled') configs.set(result.value.id,result.value);
-          else failedIds.add(ids[offset+index]);
+          const id=ids[offset+index];
+          if (result.status === 'fulfilled' && result.value.plan?.id===id) configs.set(id,result.value.plan);
+          else {
+            failedIds.add(id);
+            const candidate=candidates.find(row=>row.id===id);
+            const name=result.status==='fulfilled'?result.value.name:undefined;
+            issues.push({id,name:typeof name==='string' && name.trim()?name:candidate?.name || candidate?.entity || id,
+              reason:result.status==='fulfilled'?'unsupported':'unreadable'});
+          }
         });
       }
       if (!current()) return;
       for(const id of this._haZoneDeletedIds)if(candidates.some(row=>row.id===id) && this._haZoneConfigs.has(id))configs.set(id,this._haZoneConfigs.get(id));
-      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneError = failedIds.size > 0;
+      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneIssues = issues; this._haZoneError = failedIds.size > 0;
     })();
     try { await this._haZoneRead; }
     finally {
@@ -4957,6 +5035,15 @@ const haScheduleCardMethods = {
         this.update();
       }
     }
+  },
+  haScheduleIssuesHtml() {
+    if (!this._haZoneError || this._hass?.user?.is_admin!==true || !this._haZoneAccess?.startsWith(this.config.entity+':')
+        || this._haZoneConnection!==this._hass.connection) return '';
+    const issues=this._haZoneIssues ?? [];
+    return `<div class="schedule-note schedule-warning ha-schedule-warning" role="status"><p>${this.ht('Some HA schedules need attention in Home Assistant.')}</p>
+      <ul class="ha-schedule-issues">${issues.map(issue=>`<li><a href="/config/automation/edit/${encodeURIComponent(issue.id)}" target="_blank" rel="noopener" aria-label="${this.ht('Open {name} in Home Assistant',{name:issue.name})}">${escapeHtml(issue.name)}</a>: ${this.ht(issue.reason==='unsupported'
+        ?'This configuration is not supported by the card. Edit it in Home Assistant.'
+        :'Could not read this automation. Check its availability and permissions.')}</li>`).join('')}</ul></div>`;
   },
   haZoneScheduleState() {
     const supported = this.haScheduleSupport(), writable = this.haZoneScheduleWritable() || this.haRoomScheduleWritable();
@@ -4969,7 +5056,7 @@ const haScheduleCardMethods = {
         const matches = candidates.filter(row => row.id === plan.id);
         const entity = matches.length === 1 ? matches[0] : null;
         const canManage=(plan.targetKind==='rooms'?this.haRoomScheduleWritable():this.haZoneScheduleWritable()) && !this._haZoneDeletedIds.has(plan.id);
-        rows.push({...plan,entity:entity?.entity,enabled:entity?.state === 'on',
+        rows.push({...plan,entity:entity?.entity,enabled:entity?.state === 'on',enabledKnown:!!entity && ['on','off'].includes(entity.state),
           writable:canManage && !!entity && ['on','off'].includes(entity.state),editable:canManage && !!entity,
           deleteSupported:canManage,roomSelectionKnown:true});
       }
@@ -5421,6 +5508,7 @@ const scheduleStyles = `
 @container dyson-schedule-copy (max-width:296px){.schedule-main{display:grid}.schedule-time-value{padding:0;border:0}.schedule-weekdays{gap:4px}}
 .schedule-delete{color:var(--error-color,#b3261e)}.schedule-dialog .schedule-delete-confirm{background:var(--error-color,#b3261e);border-color:transparent;color:var(--text-primary-color,#fff)}
 .schedule-note{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.schedule-warning{padding:10px;border:1px solid var(--warning-color,#b87900);border-radius:10px;background:var(--dp-soft)}
+.ha-schedule-issues{margin:8px 0 0;padding-inline-start:20px}.ha-schedule-issues li+li{margin-top:8px}.ha-schedule-issues a{color:var(--dp-accent);text-underline-offset:2px}
 .schedule-overlay{position:absolute;inset:0;z-index:20;background:#0007;padding:12px;display:flex;align-items:flex-start;justify-content:center;overflow:auto;border-radius:var(--ha-card-border-radius,12px)}
 .schedule-dialog{background:var(--dp-modern-surface,var(--dp-bg));border:1px solid var(--dp-line);border-radius:14px;padding:16px;width:100%;max-width:480px;box-sizing:border-box}
 .schedule-dialog header{display:flex;align-items:center;justify-content:space-between;padding:0;gap:8px}.schedule-dialog h3{margin:0;font-size:17px}.schedule-dialog header button{padding:6px;display:flex}
@@ -5458,6 +5546,11 @@ const scheduleCardMethods = {
     const native=this.nativeScheduleState(),ha=this.haZoneScheduleState?.();
     if (!ha?.supported) return native;
     const nativeKnown=!native.supported || native.inSync===true;
+    const nativeCountKnown=!native.supported || (native.available && Number.isSafeInteger(native.enabledCount) && native.enabledCount>=0);
+    const countComplete=nativeCountKnown && ha.complete && ha.schedules.every(row=>row.enabledKnown!==false);
+    const countAvailable=native.available || ha.available;
+    const nativeCount=!native.supported || !native.available ? 0 : nativeCountKnown ? native.enabledCount : (native.schedules??[]).filter(row=>row.enabled).length;
+    const haCount=ha.available ? ha.schedules.filter(row=>row.enabled).length : 0;
     return {...native,supported:native.supported || ha.supported,available:native.available || ha.available,
       writable:native.writable || ha.writable,context:this.adapter.roomContext(this._hass,this.config.entity,this.registry),
       mapId:String(this.adapter.mapId(this._hass,this.config.entity) ?? ''),
@@ -5465,8 +5558,8 @@ const scheduleCardMethods = {
       nativeAvailable:native.available,nativeInSync:native.inSync,haAvailable:ha.available,haComplete:ha.complete,
       haEntities:ha.entities,haFailedIds:ha.failedIds,
       schedules:[...(native.schedules ?? []).map(row => ({...row,source:'dyson'})),...ha.schedules],
-      enabledCount:(!native.supported || Number.isSafeInteger(native.enabledCount)) && ha.complete
-        ? (native.enabledCount ?? 0)+ha.schedules.filter(row => row.enabled).length : null};
+      enabledCount:countAvailable ? nativeCount+haCount : null,
+      enabledCountIsMinimum:!!countAvailable && !countComplete};
   },
   updateScheduleCountdown() {
     const line = this.shadowRoot.querySelector('.schedule-countdown');
@@ -6069,7 +6162,7 @@ const scheduleCardMethods = {
       ${!state.available ? `<p class="schedule-note">${this.ht('Schedules are unavailable. Check the robot connection and integration.')}</p>` : ''}
       ${(state.nativeInSync ?? state.inSync) === false && this.nativeScheduleState().supported ? `<p class="schedule-note schedule-warning">${this.ht('The schedule list may be incomplete. Turn each schedule off and on in MyDyson while the integration is connected.')}</p>` : ''}
       ${this.haScheduleSupport() && this._hass.user?.is_admin !== true ? `<p class="schedule-note">${this.ht('Administrator access is required to manage HA schedules.')}</p>` : ''}
-      ${this._haZoneError ? `<p class="schedule-note schedule-warning">${this.ht('Some HA schedules could not be read. Check the automations and permissions in Home Assistant.')}</p>` : ''}
+      ${this.haScheduleIssuesHtml()}
       <p class="schedule-countdown"></p>
       <div class="schedule-list" role="region" aria-label="${this.ht('Schedules')}" ${state.schedules.length > 4 ? 'tabindex="0"' : ''} style="max-height:${previousHeight}">${rows}</div>
       ${!rows && state.available ? `<p class="schedule-note">${this.ht(state.mapId && state.inSync === true && (state.robotTotal === 0 || state.haComplete)
@@ -6301,6 +6394,7 @@ ${mapSelectionStyles}
 #planning-tab-schedules .planning-tab-label:has(.schedule-count.capped){transform:translateX(-13px)}
 .schedule-count{position:absolute;inset-inline-start:calc(100% + 1px);top:-8px;display:flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:999px;background:var(--success-color,#2e7d32);color:#fff;font-size:10px;line-height:15px;font-weight:650;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--dp-bg);pointer-events:none}
 .schedule-count.is-zero{background:var(--dp-line);color:var(--dp-muted)}
+.schedule-count.is-minimum{background:var(--warning-color,#995000)}
 
 .header-buttons{grid-area:1/3/3/4;display:flex;flex-direction:column;gap:5px;align-self:center}.header-buttons .zone-open{min-height:32px;padding:3px 10px;font-size:12px;background:var(--dp-modern-surface,var(--dp-bg));color:var(--dp-muted)}
 /* Only constrain the content when the dashboard assigns an explicit row count. */
@@ -7611,7 +7705,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     return `${mapSelector}<nav class="planning-tabs" role="tablist" aria-label="${this.ht('Cleaning selection')}">${tabs.map(([key,label]) => {
       const count = key === 'schedules' ? schedules.enabledCount : null;
       const counted = Number.isSafeInteger(count) && count >= 0;
-      return `<button id="planning-tab-${key}" role="tab" data-action="${key}" aria-selected="${current === key}" aria-controls="planning-panel-${key}" tabindex="${current === key ? 0 : -1}" ${counted ? `aria-label="${this.ht('Schedules, active: {count}',{count})}" title="${this.ht('Active schedules: {count}',{count})}"` : ''}><span class="planning-tab-label">${this.ht(label)}${counted ? `<span class="schedule-count ${count === 0 ? 'is-zero' : ''} ${count > 99 ? 'capped' : ''}" aria-hidden="true">${count > 99 ? '99+' : count}</span>` : ''}</span></button>`;
+      const minimum=schedules.enabledCountIsMinimum===true,capped=count>99 || (minimum && count>=10);
+      return `<button id="planning-tab-${key}" role="tab" data-action="${key}" aria-selected="${current === key}" aria-controls="planning-panel-${key}" tabindex="${current === key ? 0 : -1}" ${counted ? `aria-label="${this.ht(minimum?'Schedules, at least {count} active':'Schedules, active: {count}',{count})}" title="${this.ht(minimum?'At least {count} active schedules. The schedule list is incomplete.':'Active schedules: {count}',{count})}"` : ''}><span class="planning-tab-label">${this.ht(label)}${counted ? `<span class="schedule-count ${count === 0 && !minimum ? 'is-zero' : ''} ${minimum?'is-minimum':''} ${capped ? 'capped' : ''}" aria-hidden="true">${count > 99 ? '99+' : minimum?`≥${count}`:count}</span>` : ''}</span></button>`;
     }).join('')}</nav>`;
   }
   renderZone() {

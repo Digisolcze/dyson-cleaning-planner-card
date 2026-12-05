@@ -1,6 +1,6 @@
 import { haZoneId, readHaZoneAutomation, writeHaZoneAutomation, newHaZoneId, validateHaZonePlan } from './ha-zone-schedules.js';
 import { haRoomId, readHaRoomAutomation, writeHaRoomAutomation, newHaRoomId, validateHaRoomPlan } from './ha-room-schedules.js';
-import { ROOM_FIELDS, roomKey } from './shared.js';
+import { ROOM_FIELDS, roomKey, escapeHtml } from './shared.js';
 import { UiError, uiMessage } from './localize.js';
 import { automaticHaScheduleName, haZoneDimensionLabel } from './ha-schedule-names.js';
 
@@ -21,7 +21,7 @@ export const haScheduleCardMethods = {
   haScheduleSupport(){return this.haZoneScheduleSupport() || this.haRoomScheduleSupport();},
   haScheduleCandidates(){
     return Object.entries(this._hass?.states??{}).filter(([entity,state])=>entity.startsWith('automation.') && (haZoneId(state.attributes?.id) || haRoomId(state.attributes?.id)))
-      .map(([entity,state])=>({entity,id:state.attributes.id,state:state.state,updated:state.last_updated}));
+      .map(([entity,state])=>({entity,id:state.attributes.id,name:typeof state.attributes.friendly_name==='string' && state.attributes.friendly_name.trim()?state.attributes.friendly_name:entity,state:state.state,updated:state.last_updated}));
   },
   roomScheduleSettingsSnapshot() {
     return Object.fromEntries(this.model.rooms.filter(room=>room.roomId).map(room=>[room.roomId,Object.fromEntries(Object.entries(room.settings??{})
@@ -90,7 +90,7 @@ export const haScheduleCardMethods = {
     this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
-    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZonePendingIds = new Set();
+    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZoneIssues = []; this._haZonePendingIds = new Set();
     this._haZoneDeletedIds = new Set();
     this._haZoneRefreshAgain=false;
   },
@@ -116,24 +116,30 @@ export const haScheduleCardMethods = {
     const ids = [...new Set([...candidates.map(row => row.id),...(this._haZonePendingIds ?? [])])].filter(id => !this._haZoneDeletedIds?.has(id));
     this._haZoneRead = (async () => {
       const configs = new Map();
-      const failedIds = new Set();
+      const failedIds = new Set(),issues=[];
       // Bound concurrent API reads, including when many other robots have plans.
       for (let offset=0;offset<ids.length;offset+=4) {
         const results = await Promise.allSettled(ids.slice(offset,offset+4).map(async id => {
           const raw = await hass.callApi('GET',`config/automation/config/${id}`);
           const plan = readHaZoneAutomation(raw) ?? readHaRoomAutomation(raw);
-          if (!plan) throw new Error('Unsupported managed automation');
-          return plan;
+          return {plan,name:raw?.alias};
         }));
         if (!current()) return;
         results.forEach((result,index) => {
-          if (result.status === 'fulfilled') configs.set(result.value.id,result.value);
-          else failedIds.add(ids[offset+index]);
+          const id=ids[offset+index];
+          if (result.status === 'fulfilled' && result.value.plan?.id===id) configs.set(id,result.value.plan);
+          else {
+            failedIds.add(id);
+            const candidate=candidates.find(row=>row.id===id);
+            const name=result.status==='fulfilled'?result.value.name:undefined;
+            issues.push({id,name:typeof name==='string' && name.trim()?name:candidate?.name || candidate?.entity || id,
+              reason:result.status==='fulfilled'?'unsupported':'unreadable'});
+          }
         });
       }
       if (!current()) return;
       for(const id of this._haZoneDeletedIds)if(candidates.some(row=>row.id===id) && this._haZoneConfigs.has(id))configs.set(id,this._haZoneConfigs.get(id));
-      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneError = failedIds.size > 0;
+      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneIssues = issues; this._haZoneError = failedIds.size > 0;
     })();
     try { await this._haZoneRead; }
     finally {
@@ -143,6 +149,15 @@ export const haScheduleCardMethods = {
         this.update();
       }
     }
+  },
+  haScheduleIssuesHtml() {
+    if (!this._haZoneError || this._hass?.user?.is_admin!==true || !this._haZoneAccess?.startsWith(this.config.entity+':')
+        || this._haZoneConnection!==this._hass.connection) return '';
+    const issues=this._haZoneIssues ?? [];
+    return `<div class="schedule-note schedule-warning ha-schedule-warning" role="status"><p>${this.ht('Some HA schedules need attention in Home Assistant.')}</p>
+      <ul class="ha-schedule-issues">${issues.map(issue=>`<li><a href="/config/automation/edit/${encodeURIComponent(issue.id)}" target="_blank" rel="noopener" aria-label="${this.ht('Open {name} in Home Assistant',{name:issue.name})}">${escapeHtml(issue.name)}</a>: ${this.ht(issue.reason==='unsupported'
+        ?'This configuration is not supported by the card. Edit it in Home Assistant.'
+        :'Could not read this automation. Check its availability and permissions.')}</li>`).join('')}</ul></div>`;
   },
   haZoneScheduleState() {
     const supported = this.haScheduleSupport(), writable = this.haZoneScheduleWritable() || this.haRoomScheduleWritable();
@@ -155,7 +170,7 @@ export const haScheduleCardMethods = {
         const matches = candidates.filter(row => row.id === plan.id);
         const entity = matches.length === 1 ? matches[0] : null;
         const canManage=(plan.targetKind==='rooms'?this.haRoomScheduleWritable():this.haZoneScheduleWritable()) && !this._haZoneDeletedIds.has(plan.id);
-        rows.push({...plan,entity:entity?.entity,enabled:entity?.state === 'on',
+        rows.push({...plan,entity:entity?.entity,enabled:entity?.state === 'on',enabledKnown:!!entity && ['on','off'].includes(entity.state),
           writable:canManage && !!entity && ['on','off'].includes(entity.state),editable:canManage && !!entity,
           deleteSupported:canManage,roomSelectionKnown:true});
       }

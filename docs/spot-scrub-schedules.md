@@ -95,6 +95,31 @@ of the target still blocks confirmation, and deletion waits for the target
 configuration and entity to disappear. Counts and next-clean predictions retain
 their existing incomplete-list qualifications.
 
+## HA schedule description notes and diagnostics
+
+Recognized HA room and zone automations can contain personal notes before or
+after their marked metadata block in `description`. Both v1 and v2 formats are
+supported, including formatted JSON. Keep the marker and metadata intact and use
+one marked block per automation. The card preserves surrounding text when
+editing; toggling does not rewrite the description. Notes added or changed in HA
+while the card editor is open trigger the existing stale-change protection.
+
+Extra actions, conditions, triggers or unsupported metadata still place an
+automation outside the simple editor's supported format. It remains in HA and
+is not overwritten. The schedule warning lists affected automations by name,
+with a link opening each one in the HA editor. Unsupported configurations and
+failed configuration reads have distinct explanations; if no name is available,
+the entity or stable automation ID identifies the entry. Other plans remain
+independently manageable.
+
+When a full active count cannot be established, the badge shows the number of
+known active plans as a lower bound, such as **≥3**, with an amber background and
+an explanatory tooltip/accessibility label. It uses only available, map-scoped
+readback. Resolving the problematic entries restores the exact count. If no
+source is available, no count is invented. The next-clean countdown retains its
+existing incomplete-list qualification. Saved-zone scripts keep their existing
+description format.
+
 ## Automatic HA schedule names and zone labels
 
 New HA room and zone schedules prefill **Name in Home Assistant**, for example

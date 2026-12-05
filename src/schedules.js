@@ -131,6 +131,7 @@ export const scheduleStyles = `
 @container dyson-schedule-copy (max-width:296px){.schedule-main{display:grid}.schedule-time-value{padding:0;border:0}.schedule-weekdays{gap:4px}}
 .schedule-delete{color:var(--error-color,#b3261e)}.schedule-dialog .schedule-delete-confirm{background:var(--error-color,#b3261e);border-color:transparent;color:var(--text-primary-color,#fff)}
 .schedule-note{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.schedule-warning{padding:10px;border:1px solid var(--warning-color,#b87900);border-radius:10px;background:var(--dp-soft)}
+.ha-schedule-issues{margin:8px 0 0;padding-inline-start:20px}.ha-schedule-issues li+li{margin-top:8px}.ha-schedule-issues a{color:var(--dp-accent);text-underline-offset:2px}
 .schedule-overlay{position:absolute;inset:0;z-index:20;background:#0007;padding:12px;display:flex;align-items:flex-start;justify-content:center;overflow:auto;border-radius:var(--ha-card-border-radius,12px)}
 .schedule-dialog{background:var(--dp-modern-surface,var(--dp-bg));border:1px solid var(--dp-line);border-radius:14px;padding:16px;width:100%;max-width:480px;box-sizing:border-box}
 .schedule-dialog header{display:flex;align-items:center;justify-content:space-between;padding:0;gap:8px}.schedule-dialog h3{margin:0;font-size:17px}.schedule-dialog header button{padding:6px;display:flex}
@@ -168,6 +169,11 @@ export const scheduleCardMethods = {
     const native=this.nativeScheduleState(),ha=this.haZoneScheduleState?.();
     if (!ha?.supported) return native;
     const nativeKnown=!native.supported || native.inSync===true;
+    const nativeCountKnown=!native.supported || (native.available && Number.isSafeInteger(native.enabledCount) && native.enabledCount>=0);
+    const countComplete=nativeCountKnown && ha.complete && ha.schedules.every(row=>row.enabledKnown!==false);
+    const countAvailable=native.available || ha.available;
+    const nativeCount=!native.supported || !native.available ? 0 : nativeCountKnown ? native.enabledCount : (native.schedules??[]).filter(row=>row.enabled).length;
+    const haCount=ha.available ? ha.schedules.filter(row=>row.enabled).length : 0;
     return {...native,supported:native.supported || ha.supported,available:native.available || ha.available,
       writable:native.writable || ha.writable,context:this.adapter.roomContext(this._hass,this.config.entity,this.registry),
       mapId:String(this.adapter.mapId(this._hass,this.config.entity) ?? ''),
@@ -175,8 +181,8 @@ export const scheduleCardMethods = {
       nativeAvailable:native.available,nativeInSync:native.inSync,haAvailable:ha.available,haComplete:ha.complete,
       haEntities:ha.entities,haFailedIds:ha.failedIds,
       schedules:[...(native.schedules ?? []).map(row => ({...row,source:'dyson'})),...ha.schedules],
-      enabledCount:(!native.supported || Number.isSafeInteger(native.enabledCount)) && ha.complete
-        ? (native.enabledCount ?? 0)+ha.schedules.filter(row => row.enabled).length : null};
+      enabledCount:countAvailable ? nativeCount+haCount : null,
+      enabledCountIsMinimum:!!countAvailable && !countComplete};
   },
   updateScheduleCountdown() {
     const line = this.shadowRoot.querySelector('.schedule-countdown');
@@ -779,7 +785,7 @@ export const scheduleCardMethods = {
       ${!state.available ? `<p class="schedule-note">${this.ht('Schedules are unavailable. Check the robot connection and integration.')}</p>` : ''}
       ${(state.nativeInSync ?? state.inSync) === false && this.nativeScheduleState().supported ? `<p class="schedule-note schedule-warning">${this.ht('The schedule list may be incomplete. Turn each schedule off and on in MyDyson while the integration is connected.')}</p>` : ''}
       ${this.haScheduleSupport() && this._hass.user?.is_admin !== true ? `<p class="schedule-note">${this.ht('Administrator access is required to manage HA schedules.')}</p>` : ''}
-      ${this._haZoneError ? `<p class="schedule-note schedule-warning">${this.ht('Some HA schedules could not be read. Check the automations and permissions in Home Assistant.')}</p>` : ''}
+      ${this.haScheduleIssuesHtml()}
       <p class="schedule-countdown"></p>
       <div class="schedule-list" role="region" aria-label="${this.ht('Schedules')}" ${state.schedules.length > 4 ? 'tabindex="0"' : ''} style="max-height:${previousHeight}">${rows}</div>
       ${!rows && state.available ? `<p class="schedule-note">${this.ht(state.mapId && state.inSync === true && (state.robotTotal === 0 || state.haComplete)

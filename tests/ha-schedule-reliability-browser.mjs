@@ -79,7 +79,7 @@ try{
     await card.locator('[data-action="schedules"]').click();
     const row=card.locator(`[data-schedule-id="${id}"]`);
     await row.waitFor();
-    const warning=card.locator('.schedule-warning').filter({hasText:'Some HA schedules could not be read'});
+    const warning=card.locator('.ha-schedule-warning');
     await warning.waitFor();
     await row.locator('[data-schedule-toggle]').uncheck();
     await page.waitForFunction(()=>!demo.card.scheduleSending);

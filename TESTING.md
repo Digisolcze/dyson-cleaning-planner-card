@@ -2,7 +2,7 @@
 
 ## Current validation status - 5 December 2026
 
-Current card version is **1.10.0**. The full suite passes **339 unit tests**, including nineteen HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.0**. The full suite passes **350 unit tests**, including eleven HA description/diagnostic cases, nineteen HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,7 +10,8 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
-| HA schedule reliability | Nineteen simulated HA cases cover stable draft IDs, lost POST responses, failed readback followed by manual retry, rejected writes, conflicts, strict 404 handling, context changes and disabled-state preservation, plus room/zone confirmation alongside customized plans on the same map, another map or another robot. Target read failures and stale entities still block confirmation; unrelated failures retain only the list warning. The dedicated reliability browser suite passes in Edge with Modern/Classic at 320/900 px, as do the existing HA room/zone, naming and saved-zone suites. Live edge-case confirmation is pending |
+| HA schedule description notes and diagnostics | Eleven unit cases cover v1/v2 room/zone descriptions, notes before/after marked metadata, quoted/nested JSON, note preservation through edits/toggles, stale-note conflicts, strict executable/metadata checks, named and escaped diagnostics with HA editor links, failure recovery and minimum/exact counts. Edge browser coverage passes Modern/Classic at 320/900 px in four languages, including edit/remount, same/other-map failures, separate diagnostic reasons and count recovery. Screenshots reviewed. Live acceptance of these additions is pending |
+| HA schedule reliability | Nineteen simulated HA cases cover stable draft IDs, lost POST responses, failed readback followed by manual retry, rejected writes, conflicts, strict 404 handling, context changes and disabled-state preservation, plus room/zone confirmation alongside customized plans on the same map, another map or another robot. Target read failures and stale entities still block confirmation; unrelated failures retain only the list warning. The dedicated reliability browser suite passes in Edge with Modern/Classic at 320/900 px, as do the existing HA room/zone, naming and saved-zone suites. Maintainer live testing confirmed normal workflows, independent operation alongside an unrecognized description and creation after reconnect; exact lost-response recovery remains covered by simulation |
 | PR #55 review corrections | Four unit cases cover source-isolated native creation confirmation, rejection before draft mutation, exact supported values with mode-specific capability checks, and capability loss during a camera read. Edge browser regression passes Modern/Classic at 320/900 px for external-start Pause/Home controls, modal closing, cancelled late loads, missing saved options, exact supported settings, capability loss during/after image loading, tab persistence and explicit replacement/recovery. Existing saved-zone, naming, native schedule, HA zone and zone-planning browser regressions also pass. These are simulated HA checks; separate live edge-case confirmation is pending |
 | Automatic HA schedule names and separate zone labels (v1.10.0) | Nine unit cases cover fixed-prefix formatting, Unicode/length limits, metric dimensions, v1/v2 recognition, external aliases, strict metadata, editor modes, room order, label/mode readback and saved-script isolation. Edge browser coverage passes Modern/Classic at 320/900 px for automatic/manual names, independent zone labels, resets using current values, resizing, room order, external HA renames, stable IDs, v1 preservation/remount and retained focus. Screenshots reviewed. Existing HA room/zone, saved-zone and native Spot+Scrub schedule browser regressions pass. Maintainer live testing on 5 December confirmed creation, renaming, switching back and forth during the naming workflow, and starting; no incorrect behavior was observed. See [naming contract](docs/spot-scrub-schedules.md#automatic-ha-schedule-names-and-zone-labels) |
 | Dyson/HA room schedule choice (v1.10.0) | Nine unit cases cover persisted room automations, complete settings snapshots, validation/ownership, permissions/context/concurrency, mixed map/robot discovery, native defaults, stored-versus-live values, capability separation and confirmed deletion. Edge browser coverage passes Modern/Classic at 320/900 px for creation choice, required name, settings/order, coloured room chips, fixed edit types, bidirectional toggles, alias changes, edit/delete, map filtering, remount, external-map editor cancellation, rejected writes and simulated dispatch of the stored service action. Screenshots reviewed. Existing native Spot+Scrub, hass-dyson, HA zone and saved-zone browser regressions pass. Live HA room schedule execution is pending; see [contract and API boundary](docs/spot-scrub-schedules.md#home-assistant-room-schedules) |
@@ -49,6 +50,46 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## HA description notes and diagnostic validation - 5 December 2026
+
+`tests/ha-schedule-descriptions.test.mjs` passes eleven cases. Recognized v1/v2
+room and zone plans accept free text before and after the single marked metadata
+object. Quoted braces/backslashes and formatted JSON are handled without relaxing
+metadata or executable configuration validation. Toggle leaves the description
+untouched; edits preserve its surrounding notes from the fetched baseline.
+Notes changed outside an open editor still produce a conflict.
+
+Diagnostics distinguish unsupported configurations from failed reads, identify
+each affected automation by name (falling back to its entity or stable ID), and
+link to its HA editor. Names are escaped. A partial list keeps an amber badge
+such as **≥3**, with localized minimum-count title and accessible label, while
+full recovery restores the exact active-map count. Unavailable data supplies no
+invented count. Saved-zone scripts retain their existing description contract.
+
+`tests/ha-schedule-descriptions-browser.mjs` passes in Edge with Modern/Classic
+at 320/900 px in English, German, Dutch and French. Real edit/toggle actions,
+remount discovery, note preservation, named links, unsupported/read-failure
+messages, other-map failures and count recovery are covered. Screenshots were
+reviewed. Existing reliability, HA room/zone, naming, native Spot+Scrub schedule
+and saved-zone browser suites also pass. All **350 unit tests**, bundle generation
+and standalone smoke checks pass via `npm run check`. Live acceptance of the new
+note/diagnostic behavior is pending. Version remains **1.10.0**.
+
+## HA schedule reliability live acceptance - 5 December 2026
+
+The maintainer tested the two reliability corrections before description-note
+support was added and reported no unexpected behavior across the normal schedule
+workflows exercised. Adding the word `test` to an HA automation's description
+made that plan unrecognized, while other plans stayed visible, switchable and
+editable. The separate list warning remained. Removing the word restored the
+plan, cleared the warning and restored the exact count badge. This confirms
+that the problematic entry no longer blocks confirmation of unrelated changes.
+
+Creation after restoring the connection also succeeded normally. The exact
+committed-write/lost-response scenario continues to be covered by the controlled
+API/browser simulations. These maintainer observations are separate from the
+new description/diagnostic implementation and its pending live acceptance above.
 
 ## HA schedule reliability corrections - 5 December 2026
 

@@ -59,6 +59,7 @@ ${mapSelectionStyles}
 #planning-tab-schedules .planning-tab-label:has(.schedule-count.capped){transform:translateX(-13px)}
 .schedule-count{position:absolute;inset-inline-start:calc(100% + 1px);top:-8px;display:flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:999px;background:var(--success-color,#2e7d32);color:#fff;font-size:10px;line-height:15px;font-weight:650;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--dp-bg);pointer-events:none}
 .schedule-count.is-zero{background:var(--dp-line);color:var(--dp-muted)}
+.schedule-count.is-minimum{background:var(--warning-color,#995000)}
 
 .header-buttons{grid-area:1/3/3/4;display:flex;flex-direction:column;gap:5px;align-self:center}.header-buttons .zone-open{min-height:32px;padding:3px 10px;font-size:12px;background:var(--dp-modern-surface,var(--dp-bg));color:var(--dp-muted)}
 /* Only constrain the content when the dashboard assigns an explicit row count. */
@@ -1369,7 +1370,8 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     return `${mapSelector}<nav class="planning-tabs" role="tablist" aria-label="${this.ht('Cleaning selection')}">${tabs.map(([key,label]) => {
       const count = key === 'schedules' ? schedules.enabledCount : null;
       const counted = Number.isSafeInteger(count) && count >= 0;
-      return `<button id="planning-tab-${key}" role="tab" data-action="${key}" aria-selected="${current === key}" aria-controls="planning-panel-${key}" tabindex="${current === key ? 0 : -1}" ${counted ? `aria-label="${this.ht('Schedules, active: {count}',{count})}" title="${this.ht('Active schedules: {count}',{count})}"` : ''}><span class="planning-tab-label">${this.ht(label)}${counted ? `<span class="schedule-count ${count === 0 ? 'is-zero' : ''} ${count > 99 ? 'capped' : ''}" aria-hidden="true">${count > 99 ? '99+' : count}</span>` : ''}</span></button>`;
+      const minimum=schedules.enabledCountIsMinimum===true,capped=count>99 || (minimum && count>=10);
+      return `<button id="planning-tab-${key}" role="tab" data-action="${key}" aria-selected="${current === key}" aria-controls="planning-panel-${key}" tabindex="${current === key ? 0 : -1}" ${counted ? `aria-label="${this.ht(minimum?'Schedules, at least {count} active':'Schedules, active: {count}',{count})}" title="${this.ht(minimum?'At least {count} active schedules. The schedule list is incomplete.':'Active schedules: {count}',{count})}"` : ''}><span class="planning-tab-label">${this.ht(label)}${counted ? `<span class="schedule-count ${count === 0 && !minimum ? 'is-zero' : ''} ${minimum?'is-minimum':''} ${capped ? 'capped' : ''}" aria-hidden="true">${count > 99 ? '99+' : minimum?`≥${count}`:count}</span>` : ''}</span></button>`;
     }).join('')}</nav>`;
   }
   renderZone() {
