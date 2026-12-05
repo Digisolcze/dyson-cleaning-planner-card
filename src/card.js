@@ -1255,6 +1255,9 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     cancel.title = this.t(supported ? 'Cancel drying' : 'Drying cancellation requires a connected robot and the integration cancel_drying action.');
   }
   renderSession(view) {
+    // The session replaces the zone planner and its library overlay. Clear the
+    // matching modal state so hidden library controls cannot lock Pause/Home.
+    this.savedZonesOpen=false;this.savedZoneMenu=null;this.savedZoneError='';this.savedZoneLoading=null;
     const h = escapeHtml;
     const skipSupported = !!this.adapter.supportsRoomSkip?.(this._hass, this.config.entity, this.registry);
     const toggleHtml = '<button class="session-toggle" data-control="pause" data-focus="session-toggle"><ha-icon></ha-icon><span></span></button>';

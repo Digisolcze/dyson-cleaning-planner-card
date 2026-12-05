@@ -1,6 +1,6 @@
 import { getIntegrationAdapter } from './integration.js';
 import { escapeHtml } from './core.js';
-import { translate } from './localize.js';
+import { translate, UiError } from './localize.js';
 import { zoneDimensionText, adjustZone, zonePillPosition, zoneMinimumSize, zoneHasMinimumSize, fitZoneMinimum, validZoneCalibration, zoneSha256, zoneImageRectangle, zoneRobotRectangle } from './zone-geometry.js';
 
 // Owns the frozen image and pointer interaction. HA updates never replace its DOM.
@@ -160,17 +160,26 @@ class DysonPlannerZone extends HTMLElement {
   }
   snapshot() {
     return { strategy:this.strategy, mode:this.mode, water:this.water, passes:this.passes, calibration:this.calibration, rect:this.rect ? [...this.rect] : null,
-      vacuum:this.vacuum, camera:this.camera, rotation:this.rotation };
+      vacuum:this.vacuum, camera:this.camera, rotation:this.rotation,preserveSettings:!!this.preserveSettings };
   }
   scheduleZonePlan() {
     return {mapId:String(this.calibration.map_id),rectangle:zoneRobotRectangle(this.rect,this.calibration,this.rotation),
       settings:this.adapter.zoneSettingsPayload(this.mode,this.strategy,this.water,this.passes)};
   }
+  validateSavedPlanSettings(plan) {
+    const values={mode:plan.settings.clean_type,strategy:plan.settings.cleaning_strategy,water:plan.settings.water_level,passes:plan.settings.mop_passes};
+    if(!this.settingsReady(values))throw new UiError('The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.');
+    return values;
+  }
   async loadSavedPlan(plan) {
     if(this.editorOnly || this.sending || String(this.adapter.mapId(this.hass,this.vacuum))!==plan.mapId)return false;
+    const values=this.validateSavedPlanSettings(plan);
     this._savedEditorPlan=structuredClone(plan);
-    this.mode=plan.settings.clean_type;this.strategy=plan.settings.cleaning_strategy;this.water=plan.settings.water_level;this.passes=plan.settings.mop_passes;
+    this.preserveSettings=true;Object.assign(this,values);
     this.labels();await this.load();
+    // Capabilities can change during the asynchronous camera read. Retain the
+    // intended values and block Start rather than normalizing to other options.
+    if(!this.settingsReady())throw new UiError('The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.');
     return this.exportReady();
   }
   closeSettings(focus = true) {
@@ -289,6 +298,7 @@ class DysonPlannerZone extends HTMLElement {
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       const saved=options.draft;
       this.restoreDraft=saved?.vacuum===this.vacuum && saved?.camera===this.camera && saved?.rotation===this.rotation ? saved : null;
+      this.preserveSettings=!!this.restoreDraft?.preserveSettings;
       this.strategy=this.restoreDraft?.strategy || 'auto';
       this.mode=this.restoreDraft?.mode || 'vacuum'; this.water=this.restoreDraft?.water || 'low'; this.passes=this.restoreDraft?.passes || 1;
       if (this._savedEditorPlan) {
@@ -301,6 +311,7 @@ class DysonPlannerZone extends HTMLElement {
     if (mapChanged) {
       this.controller?.abort(); this.controller = null; this.attempted = false;
       this.clear(); this.restoreDraft = null; this._savedEditorPlan=null;this.closeSettings(false);
+      this.preserveSettings=false;
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       this.note = 'Loading calibrated map …';
     }
@@ -329,7 +340,7 @@ class DysonPlannerZone extends HTMLElement {
     if (!caps) return;
     for (const key of ['mode','strategy','water','passes']) {
       const options = caps[key].options;
-      if (!this.editorOnly && options.length && !options.some(([,value]) => value === this[key])) this[key] = options[0][1];
+      if (!this.editorOnly && !this.preserveSettings && options.length && !options.some(([,value]) => value === this[key])) this[key] = options[0][1];
     }
     const put = (element, html) => { if (element._optionsHtml !== html) { element.innerHTML=html; element._optionsHtml=html; } };
     const modeSelect = this.shadowRoot.querySelector('#zone-mode');
@@ -553,10 +564,10 @@ class DysonPlannerZone extends HTMLElement {
     this.rect=adjustZone(rect,dx,dy,resize,zoneMinimumSize(this.calibration,this.rotation));
     this.draw();
   }
-  settingsReady() {
+  settingsReady(values=this) {
     if (!this.supported || !this.capabilities) return false;
-    const keys=['mode','passes', ...(this.mode==='mop'?[]:['strategy']), ...(this.mode==='vacuum'?[]:['water'])];
-    return keys.every(key=>this.capabilities[key].available && this.capabilities[key].options.some(([,value])=>value===this[key]));
+    const keys=['mode','passes', ...(values.mode==='mop'?[]:['strategy']), ...(values.mode==='vacuum'?[]:['water'])];
+    return keys.every(key=>this.capabilities[key].available && this.capabilities[key].options.some(([,value])=>value===values[key]));
   }
   async start() {
     if (this.editorOnly) return;

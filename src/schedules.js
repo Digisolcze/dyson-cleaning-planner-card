@@ -83,7 +83,8 @@ export function scheduleRequestConfirmed(state, request) {
     return Object.entries(request.roomSettings ?? {}).every(([id,settings]) =>
       Object.entries(settings).every(([key,value]) => schedule.roomSettings?.[id]?.[key] === value));
   };
-  if (request.kind === 'create') return state.schedules.filter(schedule => !request.previousIds.includes(schedule.id) && matches(schedule)).length === 1;
+  if (request.kind === 'create') return state.schedules.filter(schedule => (schedule.source??'dyson')==='dyson'
+    && !request.previousIds.includes(schedule.id) && matches(schedule)).length === 1;
   const schedule = state.schedules.find(schedule => schedule.id === request.id);
   return !!schedule && matches(schedule);
 }

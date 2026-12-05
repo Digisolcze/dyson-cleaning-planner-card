@@ -437,6 +437,7 @@ export const nl = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer het script voordat u het opnieuw probeert.",
   "Saved zone request failed. Check the script before trying again. {error}": "Aanvraag voor opgeslagen zone mislukt. Controleer het script voordat u het opnieuw probeert. {error}",
   "Try again": "Opnieuw proberen",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "De reinigingsinstellingen van de opgeslagen zone zijn niet beschikbaar. Bewerk de opgeslagen zone of herstel de ontbrekende opties.",
   "Name in Home Assistant": "Naam in Home Assistant",
   "Use automatic name": "Automatische naam gebruiken",
   "Use zone dimensions": "Zoneafmetingen gebruiken",

@@ -437,6 +437,7 @@ export const fr = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "La modification n’a pas été confirmée par Home Assistant. Vérifiez le script avant de réessayer.",
   "Saved zone request failed. Check the script before trying again. {error}": "Échec de la demande de zone enregistrée. Vérifiez le script avant de réessayer. {error}",
   "Try again": "Réessayer",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "Les réglages de nettoyage de la zone enregistrée sont indisponibles. Modifiez la zone enregistrée ou rétablissez les options manquantes.",
   "Name in Home Assistant": "Nom dans Home Assistant",
   "Use automatic name": "Utiliser le nom automatique",
   "Use zone dimensions": "Utiliser les dimensions de la zone",

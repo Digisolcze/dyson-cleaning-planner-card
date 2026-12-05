@@ -2,7 +2,7 @@
 
 ## Current validation status - 5 December 2026
 
-Current card version is **1.10.0**. The full suite passes **316 unit tests**, including nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.0**. The full suite passes **320 unit tests**, including four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| PR #55 review corrections | Four unit cases cover source-isolated native creation confirmation, rejection before draft mutation, exact supported values with mode-specific capability checks, and capability loss during a camera read. Edge browser regression passes Modern/Classic at 320/900 px for external-start Pause/Home controls, modal closing, cancelled late loads, missing saved options, exact supported settings, capability loss during/after image loading, tab persistence and explicit replacement/recovery. Existing saved-zone, naming, native schedule, HA zone and zone-planning browser regressions also pass. These are simulated HA checks; separate live edge-case confirmation is pending |
 | Automatic HA schedule names and separate zone labels (v1.10.0) | Nine unit cases cover fixed-prefix formatting, Unicode/length limits, metric dimensions, v1/v2 recognition, external aliases, strict metadata, editor modes, room order, label/mode readback and saved-script isolation. Edge browser coverage passes Modern/Classic at 320/900 px for automatic/manual names, independent zone labels, resets using current values, resizing, room order, external HA renames, stable IDs, v1 preservation/remount and retained focus. Screenshots reviewed. Existing HA room/zone, saved-zone and native Spot+Scrub schedule browser regressions pass. Maintainer live testing on 5 December confirmed creation, renaming, switching back and forth during the naming workflow, and starting; no incorrect behavior was observed. See [naming contract](docs/spot-scrub-schedules.md#automatic-ha-schedule-names-and-zone-labels) |
 | Dyson/HA room schedule choice (v1.10.0) | Nine unit cases cover persisted room automations, complete settings snapshots, validation/ownership, permissions/context/concurrency, mixed map/robot discovery, native defaults, stored-versus-live values, capability separation and confirmed deletion. Edge browser coverage passes Modern/Classic at 320/900 px for creation choice, required name, settings/order, coloured room chips, fixed edit types, bidirectional toggles, alias changes, edit/delete, map filtering, remount, external-map editor cancellation, rejected writes and simulated dispatch of the stored service action. Screenshots reviewed. Existing native Spot+Scrub, hass-dyson, HA zone and saved-zone browser regressions pass. Live HA room schedule execution is pending; see [contract and API boundary](docs/spot-scrub-schedules.md#home-assistant-room-schedules) |
 | Saved zones as HA scripts (v1.10.0) | Eight unit cases cover persisted scripts, strict ownership, stable entity identity, map/readiness checks, permissions, stale/context/concurrent changes, schedule isolation and confirmed deletion. Edge browser coverage exercises Modern/Classic at 320/900 px: creation type selection, required names, geometry/settings, load versus direct script start, local draft isolation, edit/delete, fixed edit types and map filtering, with additional remount, external-map and rejected-deletion checks. Screenshots reviewed. Maintainer live testing on 5 December confirmed script creation, direct starts via Play, bidirectional name synchronization, editing, deletion including the HA script, and filtering to the active map. Remaining edge cases need separate live checks; see [live acceptance](#saved-zone-live-acceptance---5-december-2026) and [saved zones](docs/zone-cleaning.md#saved-zones) |
@@ -57,7 +58,7 @@ name-chip colours and saved-zone scripts. Earlier
 validation records retain the versions of the builds that were actually tested.
 The existing UI has no separate version badge.
 
-`npm run check` passes all **316 unit tests**, rebuilds the v1.10.0 bundle and
+`npm run check` passes all **320 unit tests**, rebuilds the v1.10.0 bundle and
 passes its standalone smoke check. Automatic HA names, HA room schedule choice, saved-zone, HA zone schedule, native Spot+Scrub
 schedule, Zone, zone YAML and zone map-switching browser regressions pass in
 Edge. The Zone footer now uses an icon-only folder instead of permanent Reload;
@@ -65,6 +66,30 @@ its browser check covers automatic tab reload and error-only retry with draft
 retention. The version remains unchanged. Maintainer live testing now confirms
 saved-zone script management and map filtering as well as the HA schedule
 workflow. The exact confirmed behaviors and remaining checks are recorded below.
+
+## PR #55 review corrections - 5 December 2026
+
+Verified the three findings from the [CodeRabbit review](https://github.com/FutuRazor/dyson-cleaning-planner-card/pull/55#pullrequestreview-6201044754)
+against the reviewed head `7617f46` and corrected them locally:
+
+- Entering session view closes the saved-zone library and cancels its pending
+  load owner. The visible library still makes planning inert, while an external
+  session leaves Pause and Home operable. Cancelled load replies cannot later
+  overwrite the draft when the robot returns to planning.
+- A saved-zone load checks relevant cleaning settings before modifying the
+  current draft. Imported values are retained through later capability changes
+  and tab remounts; Start remains blocked until valid options are restored or
+  explicitly chosen. Script configuration is never rewritten by loading.
+- Native creation confirmation counts only newly added native entries, including
+  legacy adapter rows without a source label. A concurrent matching HA room
+  schedule cannot supply or invalidate that confirmation. HA confirmation is unchanged.
+
+`tests/pr55-review.test.mjs` adds four cases. The new
+`tests/pr55-review-browser.mjs` passes in Edge with Modern/Classic at 320/900 px,
+including actual simulated Pause/Home dispatch and delayed API/camera responses.
+Existing saved-zone, HA naming, native Spot+Scrub schedule, HA zone schedule and
+zone browser suites pass. These checks use simulated HA; the new edge cases
+still need separate live confirmation. Version remains **1.10.0**.
 
 ## Automatic HA naming validation - 5 December 2026
 

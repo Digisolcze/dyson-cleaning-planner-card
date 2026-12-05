@@ -69,6 +69,15 @@ Deletion asks for confirmation and removes the HA script and its entity.
 Saved zones are separate from Schedules and never enter its enabled count or
 next-clean countdown.
 
+Loading checks the saved cleaning settings against the currently offered options.
+An unavailable relevant value rejects the load with an explanation and leaves
+the existing draft intact. After a successful load, later capability changes
+retain the intended values and block Start until valid options are restored or
+explicitly selected. This also applies while the map image is loading and when
+switching between planning tabs. Loading never rewrites the saved script.
+If an external clean starts while the library is open, it closes automatically;
+session controls remain usable and pending loads are cancelled.
+
 Saved zones are real HA scripts, persisted through
 `GET`/`POST`/`DELETE config/script/config/<key>`. The script integration and writable
 UI-managed script configuration must be available. The card requires administrator

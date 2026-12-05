@@ -142,17 +142,22 @@ export const savedZoneCardMethods = {
     const selected=this.savedZoneById(id);
     if(!selected?.editable || this.savedZoneLoading || this.savedZoneStarting)return;
     const config=this.config,context=this.savedZoneState().context,detach=this._detachRevision;
-    const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && this.haZoneScheduleWritable() && this.savedZoneState().context===context;
-    this.savedZoneLoading=id;this.savedZoneError='';this.render();
+    // Session rendering cancels this owner; a late reply must not load a draft
+    // after the robot has already returned to the planning view.
+    const loading={id};
+    const current=()=>this.isConnected && this.savedZoneLoading===loading && this.config===config && this._detachRevision===detach && this.haZoneScheduleWritable() && !this.view.active && this.savedZoneState().context===context;
+    this.savedZoneLoading=loading;this.savedZoneError='';this.render();
     try{
       const raw=await this._hass.callApi('GET',`config/script/config/${id}`),plan=readHaZoneScript(id,raw);
       if(!current())return;
       if(!plan || plan.vacuum!==config.entity || plan.mapId!==String(this.adapter.mapId(this._hass,config.entity)))throw new UiError('This saved zone changed outside the card. Reopen it or use the HA script editor.');
-      this._savedConfigs.set(id,plan);this.savedZonesOpen=false;this.savedZoneMenu=null;this.render();
       const zone=this.shadowRoot.querySelector('#planning-panel-zones');
+      if(!zone)return;
+      zone.validateSavedPlanSettings(plan);
+      this._savedConfigs.set(id,plan);this.savedZonesOpen=false;this.savedZoneMenu=null;this.render();
       if(zone && await zone.loadSavedPlan(plan) && current())this.zoneDraft=zone.snapshot();
     }catch(error){if(current()){this.savedZoneError=error;this.message=error;this.error=true;}}
-    finally{if(this.savedZoneLoading===id){this.savedZoneLoading=null;if(this.isConnected)this.render();}}
+    finally{if(this.savedZoneLoading===loading){this.savedZoneLoading=null;if(this.isConnected)this.render();}}
   },
   async startSavedZone(id) {
     const plan=this.savedZoneById(id);

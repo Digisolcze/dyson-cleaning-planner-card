@@ -437,6 +437,7 @@ export const de = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "Die Änderung wurde von Home Assistant nicht bestätigt. Vor einem erneuten Versuch das Skript prüfen.",
   "Saved zone request failed. Check the script before trying again. {error}": "Anfrage für gespeicherte Zone fehlgeschlagen. Vor einem erneuten Versuch das Skript prüfen. {error}",
   "Try again": "Erneut versuchen",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "Die Reinigungseinstellungen der gespeicherten Zone sind nicht verfügbar. Die gespeicherte Zone bearbeiten oder die fehlenden Optionen wiederherstellen.",
   "Name in Home Assistant": "Name in Home Assistant",
   "Use automatic name": "Automatischen Namen verwenden",
   "Use zone dimensions": "Zonenmaße verwenden",

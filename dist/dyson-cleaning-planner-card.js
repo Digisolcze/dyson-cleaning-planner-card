@@ -438,6 +438,7 @@ const en = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "The change has not been confirmed by Home Assistant. Check the script before trying again.",
   "Saved zone request failed. Check the script before trying again. {error}": "Saved zone request failed. Check the script before trying again. {error}",
   "Try again": "Try again",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.",
   "Name in Home Assistant": "Name in Home Assistant",
   "Use automatic name": "Use automatic name",
   "Use zone dimensions": "Use zone dimensions",
@@ -891,6 +892,7 @@ const de = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "Die Änderung wurde von Home Assistant nicht bestätigt. Vor einem erneuten Versuch das Skript prüfen.",
   "Saved zone request failed. Check the script before trying again. {error}": "Anfrage für gespeicherte Zone fehlgeschlagen. Vor einem erneuten Versuch das Skript prüfen. {error}",
   "Try again": "Erneut versuchen",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "Die Reinigungseinstellungen der gespeicherten Zone sind nicht verfügbar. Die gespeicherte Zone bearbeiten oder die fehlenden Optionen wiederherstellen.",
   "Name in Home Assistant": "Name in Home Assistant",
   "Use automatic name": "Automatischen Namen verwenden",
   "Use zone dimensions": "Zonenmaße verwenden",
@@ -1344,6 +1346,7 @@ const nl = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "De wijziging is niet bevestigd door Home Assistant. Controleer het script voordat u het opnieuw probeert.",
   "Saved zone request failed. Check the script before trying again. {error}": "Aanvraag voor opgeslagen zone mislukt. Controleer het script voordat u het opnieuw probeert. {error}",
   "Try again": "Opnieuw proberen",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "De reinigingsinstellingen van de opgeslagen zone zijn niet beschikbaar. Bewerk de opgeslagen zone of herstel de ontbrekende opties.",
   "Name in Home Assistant": "Naam in Home Assistant",
   "Use automatic name": "Automatische naam gebruiken",
   "Use zone dimensions": "Zoneafmetingen gebruiken",
@@ -1797,6 +1800,7 @@ const fr = {
   "The change has not been confirmed by Home Assistant. Check the script before trying again.": "La modification n’a pas été confirmée par Home Assistant. Vérifiez le script avant de réessayer.",
   "Saved zone request failed. Check the script before trying again. {error}": "Échec de la demande de zone enregistrée. Vérifiez le script avant de réessayer. {error}",
   "Try again": "Réessayer",
+  "The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.": "Les réglages de nettoyage de la zone enregistrée sont indisponibles. Modifiez la zone enregistrée ou rétablissez les options manquantes.",
   "Name in Home Assistant": "Nom dans Home Assistant",
   "Use automatic name": "Utiliser le nom automatique",
   "Use zone dimensions": "Utiliser les dimensions de la zone",
@@ -4061,17 +4065,26 @@ class DysonPlannerZone extends HTMLElement {
   }
   snapshot() {
     return { strategy:this.strategy, mode:this.mode, water:this.water, passes:this.passes, calibration:this.calibration, rect:this.rect ? [...this.rect] : null,
-      vacuum:this.vacuum, camera:this.camera, rotation:this.rotation };
+      vacuum:this.vacuum, camera:this.camera, rotation:this.rotation,preserveSettings:!!this.preserveSettings };
   }
   scheduleZonePlan() {
     return {mapId:String(this.calibration.map_id),rectangle:zoneRobotRectangle(this.rect,this.calibration,this.rotation),
       settings:this.adapter.zoneSettingsPayload(this.mode,this.strategy,this.water,this.passes)};
   }
+  validateSavedPlanSettings(plan) {
+    const values={mode:plan.settings.clean_type,strategy:plan.settings.cleaning_strategy,water:plan.settings.water_level,passes:plan.settings.mop_passes};
+    if(!this.settingsReady(values))throw new UiError('The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.');
+    return values;
+  }
   async loadSavedPlan(plan) {
     if(this.editorOnly || this.sending || String(this.adapter.mapId(this.hass,this.vacuum))!==plan.mapId)return false;
+    const values=this.validateSavedPlanSettings(plan);
     this._savedEditorPlan=structuredClone(plan);
-    this.mode=plan.settings.clean_type;this.strategy=plan.settings.cleaning_strategy;this.water=plan.settings.water_level;this.passes=plan.settings.mop_passes;
+    this.preserveSettings=true;Object.assign(this,values);
     this.labels();await this.load();
+    // Capabilities can change during the asynchronous camera read. Retain the
+    // intended values and block Start rather than normalizing to other options.
+    if(!this.settingsReady())throw new UiError('The saved zone’s cleaning settings are unavailable. Edit the saved zone or restore the missing options.');
     return this.exportReady();
   }
   closeSettings(focus = true) {
@@ -4190,6 +4203,7 @@ class DysonPlannerZone extends HTMLElement {
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       const saved=options.draft;
       this.restoreDraft=saved?.vacuum===this.vacuum && saved?.camera===this.camera && saved?.rotation===this.rotation ? saved : null;
+      this.preserveSettings=!!this.restoreDraft?.preserveSettings;
       this.strategy=this.restoreDraft?.strategy || 'auto';
       this.mode=this.restoreDraft?.mode || 'vacuum'; this.water=this.restoreDraft?.water || 'low'; this.passes=this.restoreDraft?.passes || 1;
       if (this._savedEditorPlan) {
@@ -4202,6 +4216,7 @@ class DysonPlannerZone extends HTMLElement {
     if (mapChanged) {
       this.controller?.abort(); this.controller = null; this.attempted = false;
       this.clear(); this.restoreDraft = null; this._savedEditorPlan=null;this.closeSettings(false);
+      this.preserveSettings=false;
       this._mapRefreshPending = true; this._mapRefreshSignature = null;
       this.note = 'Loading calibrated map …';
     }
@@ -4230,7 +4245,7 @@ class DysonPlannerZone extends HTMLElement {
     if (!caps) return;
     for (const key of ['mode','strategy','water','passes']) {
       const options = caps[key].options;
-      if (!this.editorOnly && options.length && !options.some(([,value]) => value === this[key])) this[key] = options[0][1];
+      if (!this.editorOnly && !this.preserveSettings && options.length && !options.some(([,value]) => value === this[key])) this[key] = options[0][1];
     }
     const put = (element, html) => { if (element._optionsHtml !== html) { element.innerHTML=html; element._optionsHtml=html; } };
     const modeSelect = this.shadowRoot.querySelector('#zone-mode');
@@ -4454,10 +4469,10 @@ class DysonPlannerZone extends HTMLElement {
     this.rect=adjustZone(rect,dx,dy,resize,zoneMinimumSize(this.calibration,this.rotation));
     this.draw();
   }
-  settingsReady() {
+  settingsReady(values=this) {
     if (!this.supported || !this.capabilities) return false;
-    const keys=['mode','passes', ...(this.mode==='mop'?[]:['strategy']), ...(this.mode==='vacuum'?[]:['water'])];
-    return keys.every(key=>this.capabilities[key].available && this.capabilities[key].options.some(([,value])=>value===this[key]));
+    const keys=['mode','passes', ...(values.mode==='mop'?[]:['strategy']), ...(values.mode==='vacuum'?[]:['water'])];
+    return keys.every(key=>this.capabilities[key].available && this.capabilities[key].options.some(([,value])=>value===values[key]));
   }
   async start() {
     if (this.editorOnly) return;
@@ -5171,17 +5186,22 @@ const savedZoneCardMethods = {
     const selected=this.savedZoneById(id);
     if(!selected?.editable || this.savedZoneLoading || this.savedZoneStarting)return;
     const config=this.config,context=this.savedZoneState().context,detach=this._detachRevision;
-    const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && this.haZoneScheduleWritable() && this.savedZoneState().context===context;
-    this.savedZoneLoading=id;this.savedZoneError='';this.render();
+    // Session rendering cancels this owner; a late reply must not load a draft
+    // after the robot has already returned to the planning view.
+    const loading={id};
+    const current=()=>this.isConnected && this.savedZoneLoading===loading && this.config===config && this._detachRevision===detach && this.haZoneScheduleWritable() && !this.view.active && this.savedZoneState().context===context;
+    this.savedZoneLoading=loading;this.savedZoneError='';this.render();
     try{
       const raw=await this._hass.callApi('GET',`config/script/config/${id}`),plan=readHaZoneScript(id,raw);
       if(!current())return;
       if(!plan || plan.vacuum!==config.entity || plan.mapId!==String(this.adapter.mapId(this._hass,config.entity)))throw new UiError('This saved zone changed outside the card. Reopen it or use the HA script editor.');
-      this._savedConfigs.set(id,plan);this.savedZonesOpen=false;this.savedZoneMenu=null;this.render();
       const zone=this.shadowRoot.querySelector('#planning-panel-zones');
+      if(!zone)return;
+      zone.validateSavedPlanSettings(plan);
+      this._savedConfigs.set(id,plan);this.savedZonesOpen=false;this.savedZoneMenu=null;this.render();
       if(zone && await zone.loadSavedPlan(plan) && current())this.zoneDraft=zone.snapshot();
     }catch(error){if(current()){this.savedZoneError=error;this.message=error;this.error=true;}}
-    finally{if(this.savedZoneLoading===id){this.savedZoneLoading=null;if(this.isConnected)this.render();}}
+    finally{if(this.savedZoneLoading===loading){this.savedZoneLoading=null;if(this.isConnected)this.render();}}
   },
   async startSavedZone(id) {
     const plan=this.savedZoneById(id);
@@ -5324,7 +5344,8 @@ function scheduleRequestConfirmed(state, request) {
     return Object.entries(request.roomSettings ?? {}).every(([id,settings]) =>
       Object.entries(settings).every(([key,value]) => schedule.roomSettings?.[id]?.[key] === value));
   };
-  if (request.kind === 'create') return state.schedules.filter(schedule => !request.previousIds.includes(schedule.id) && matches(schedule)).length === 1;
+  if (request.kind === 'create') return state.schedules.filter(schedule => (schedule.source??'dyson')==='dyson'
+    && !request.previousIds.includes(schedule.id) && matches(schedule)).length === 1;
   const schedule = state.schedules.find(schedule => schedule.id === request.id);
   return !!schedule && matches(schedule);
 }
@@ -7443,6 +7464,9 @@ class DysonCleaningPlannerCard extends DysonRegistryElement {
     cancel.title = this.t(supported ? 'Cancel drying' : 'Drying cancellation requires a connected robot and the integration cancel_drying action.');
   }
   renderSession(view) {
+    // The session replaces the zone planner and its library overlay. Clear the
+    // matching modal state so hidden library controls cannot lock Pause/Home.
+    this.savedZonesOpen=false;this.savedZoneMenu=null;this.savedZoneError='';this.savedZoneLoading=null;
     const h = escapeHtml;
     const skipSupported = !!this.adapter.supportsRoomSkip?.(this._hass, this.config.entity, this.registry);
     const toggleHtml = '<button class="session-toggle" data-control="pause" data-focus="session-toggle"><ha-icon></ha-icon><span></span></button>';
