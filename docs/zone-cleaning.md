@@ -143,7 +143,10 @@ HA checks.
 `tests/saved-zone-reliability-browser.mjs` cover lost creation responses, readback
 outages, manual retries without duplicates, conflicting scripts and confirmation
 alongside unrelated unsupported templates. The browser checks pass in Edge with
-Modern/Classic at 320/900 px; live acceptance of these safeguards is pending.
+Modern/Classic at 320/900 px. The maintainer subsequently reported a successful
+follow-up live test of the exercised workflows. Exact lost-response/readback-
+outage recovery remains covered by simulated HA failures; see the
+[reliability validation](../TESTING.md#saved-zone-reliability-validation---5-december-2026).
 
 Maintainer live testing on **5 December 2026** confirmed script creation,
 direct starts through the saved zone's Play button,
