@@ -26,6 +26,19 @@ The adapter does not own DOM rendering, translations, editor previews, image dec
 
 ## Current internal interface
 
+The visual editor compares the final robot entity and resolved adapter ID before
+resetting mappings. Changing between Automatic and the same explicit adapter,
+or selecting the current robot again, preserves room order/exclusions and manual
+camera, room, mode and start mappings. This applies to all three adapters and to
+registry-backed identity while the robot is unavailable. HA entity metadata can
+supply identity while the complete registry is still loading.
+
+If the chosen integration requires another robot, that compatible replacement is
+selected before the comparison. A different robot or resolved adapter resets
+incompatible assignments and room preferences. Map visibility/order/rotation
+preferences reset when the robot entity changes. Other display preferences keep
+their existing handling.
+
 The optional `cleaningPathColors(hass, entity, camera, registry)` read supplies a
 validated palette or `null`. Only Spot+Scrub currently implements it, reading the
 enabled same-device camera's `cleaning_path_colors`. Its `cleaningModeActions(mode)`

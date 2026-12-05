@@ -2,7 +2,7 @@
 
 ## Current validation status - 5 December 2026
 
-Current card version is **1.10.0**. The full suite passes **355 unit tests**, including eleven HA description/diagnostic cases, nineteen HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, thirteen saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.0**. The full suite passes **364 unit tests**, including nine editor-selection cases, eleven HA description/diagnostic cases, nineteen HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, thirteen saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
 
 The maintainer plans to merge `fix/schedules-v1.10.1` for **v1.10.1** later. The
 validated development build and current version metadata remain **1.10.0** until
@@ -14,6 +14,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Editor integration selection | Nine unit cases execute the source editor's real change listener and config-changed event. They cover equivalent automatic/explicit selections for all three adapters, offline/loading metadata, repeated selections, actual adapter changes in both directions, robot changes, compatible replacement selection and no eligible replacement. Edge browser coverage passes for three adapters in Modern/Classic at 320/900 px, preserving full emitted config and visible room order/exclusions while still clearing incompatible mappings on actual changes. Existing editor-preview coverage also passes. Live acceptance is pending |
 | Scheduler dialog scroll stability | A dedicated Edge browser regression covers native/HA room schedules, HA zone schedules and saved zones in Modern/Classic at 320/900 px. It reproduces the original jump under burst HA updates and delayed image responses, then verifies retained scroll, nested map focus, edited names, a stationary Save press/release across another update, exactly one submission and fresh-dialog scroll reset. Existing naming, saved-zone, HA room/zone and both-adapter feedback browser suites pass. The maintainer confirmed no unexpected behavior during live testing. A pre-existing legacy review fixture failure is recorded below |
 | External HA automation deletion | The maintainer confirmed that deleting an automation directly in Home Assistant removes the corresponding card entry without an error message or other notification |
 | Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. The maintainer confirmed successful live testing across the saved-zone combinations exercised, with no unexpected behavior, including starting a template with an extended description directly from the card |
@@ -57,6 +58,32 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Editor integration selection validation - 5 December 2026
+
+Changing from Automatic to the already resolved adapter no longer clears card
+mappings. The editor first resolves any compatible replacement robot, then
+compares both the final robot entity and resolved adapter ID with the previous
+configuration. Equivalent choices retain manual camera/room/mode/start mappings,
+room order and exclusions, map preferences and unrelated display settings.
+Actual robot/adapter changes still reset incompatible assignments and room
+preferences; map preferences continue to reset when the robot entity changes.
+
+`tests/editor-integration.test.mjs` adds nine cases using the original source
+listener and commit/config-changed path with rendering isolated for Node. All
+three adapters are covered, including omitted/explicit Automatic, both directions
+of equivalent and actual adapter changes, offline metadata, registry-loading
+metadata fallback, repeated robot/adapter choices, robot changes, compatible
+replacement selection and an authoritative registry with no replacement.
+
+`tests/editor-integration-browser.mjs` passes in Edge for all three adapters,
+Modern/Classic and 320/900 px. Real selection events preserve the complete emitted
+configuration and displayed room order/exclusions, including offline choices.
+Different robots clear their old assignments/map preferences; a genuine adapter
+change on the same Spot+Scrub vacuum still clears incompatible assignments.
+The editor emits no robot commands. Existing editor-session preview checks also
+pass. `npm run check` passes all **364 unit tests**, rebuilds the **1.10.0** bundle
+and passes the standalone smoke check. Live acceptance is pending.
 
 ## Scheduler dialog scroll validation - 5 December 2026
 

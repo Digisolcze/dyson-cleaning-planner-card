@@ -7859,9 +7859,16 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
           next.entity = defaultIntegrationEntity(this._hass, next, this.registry, !!this._registryLoaded);
         }
         if (el.dataset.key === 'entity' || el.dataset.key === 'integration') {
-          delete next.mode_entity; delete next.start_entity; delete next.room_entities; delete next.camera_entity;
-          next.excluded_rooms = []; next.room_order = [];
-          if (next.entity !== this.config.entity) { next.excluded_maps = []; next.map_order = []; next.map_rotations = {}; }
+          const robotChanged=next.entity !== this.config.entity;
+          const registry=this.selectableRegistry;
+          const adapterChanged=getIntegrationAdapter(this.config,registry,this._hass).id !== getIntegrationAdapter(next,registry,this._hass).id;
+          // Auto and an explicit choice may resolve to the same adapter. Only
+          // clear identity-dependent mappings after an actual context change.
+          if (robotChanged || adapterChanged) {
+            delete next.mode_entity; delete next.start_entity; delete next.room_entities; delete next.camera_entity;
+            next.excluded_rooms = []; next.room_order = [];
+            if (robotChanged) { next.excluded_maps = []; next.map_order = []; next.map_rotations = {}; }
+          }
         }
       } else if (el.dataset.mapRotation) {
         next.map_rotations = {...next.map_rotations};
