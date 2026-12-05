@@ -10,6 +10,7 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| Scheduler dialog scroll stability | A dedicated Edge browser regression covers native/HA room schedules, HA zone schedules and saved zones in Modern/Classic at 320/900 px. It reproduces the original jump under burst HA updates and delayed image responses, then verifies retained scroll, nested map focus, edited names, a stationary Save press/release across another update, exactly one submission and fresh-dialog scroll reset. Existing naming, saved-zone, HA room/zone and both-adapter feedback browser suites pass. Live acceptance is pending; a pre-existing legacy review fixture failure is recorded below |
 | Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. The maintainer confirmed successful live testing across the saved-zone combinations exercised, with no unexpected behavior, including starting a template with an extended description directly from the card |
 | HA schedule description notes and diagnostics | Eleven unit cases cover v1/v2 room/zone descriptions, notes before/after marked metadata, quoted/nested JSON, note preservation through edits/toggles, stale-note conflicts, strict executable/metadata checks, named and escaped diagnostics with HA editor links, failure recovery and minimum/exact counts. Edge browser coverage passes Modern/Classic at 320/900 px in four languages, including edit/remount, same/other-map failures, separate diagnostic reasons and count recovery. Screenshots reviewed. The maintainer subsequently confirmed successful live testing across the room and zone schedule combinations exercised, with no unexpected behavior |
 | HA schedule reliability | Nineteen simulated HA cases cover stable draft IDs, lost POST responses, failed readback followed by manual retry, rejected writes, conflicts, strict 404 handling, context changes and disabled-state preservation, plus room/zone confirmation alongside customized plans on the same map, another map or another robot. Target read failures and stale entities still block confirmation; unrelated failures retain only the list warning. The dedicated reliability browser suite passes in Edge with Modern/Classic at 320/900 px, as do the existing HA room/zone, naming and saved-zone suites. Maintainer live testing confirmed normal workflows, independent operation alongside an unrecognized description and creation after reconnect; exact lost-response recovery remains covered by simulation |
@@ -51,6 +52,38 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## Scheduler dialog scroll validation - 5 December 2026
+
+The scroll jump was reproduced before the change with
+`tests/schedule-dialog-scroll-browser.mjs`: burst HA updates replaced a scrolled
+zone editor and its calibrated map. While the replacement image loaded, the
+temporary loss of content height clamped the scroll position before the existing
+frame restoration could recover it.
+
+An open dialog now retains its scroll container. Background changes preserve
+unchanged controls, including a Save button under an active mouse press. Form
+updates keep the calibrated zone component mounted while replacing surrounding
+fields. Focus and selection restoration avoid scrolling the dialog. A newly
+opened dialog still starts at the top.
+
+The dedicated Edge regression passes sixteen combinations: native and HA room
+schedules, HA zone schedules and saved zones, each in Modern/Classic at 320/900
+px inside a fixed-height dashboard card. It includes local name edits, delayed
+image responses, successive HA updates, nested editor focus, stable Save
+coordinates, mouse-down/update/mouse-up, exactly one successful save and reopening
+at the top. Existing HA naming, saved-zone, HA room/zone and both-adapter schedule
+feedback browser suites also pass. `npm run check` passes all **355 unit tests**,
+regenerates the **1.10.0** bundle and passes its standalone smoke check. Live
+acceptance of the scroll correction is pending.
+
+The older `tests/schedules-review-browser.mjs` passes its Modern/Classic scrolling,
+Spot+Scrub session-control and partial-list deletion sections, then stops at the
+Spot+Scrub stale-map creation fixture: it attempts to click a creation button
+disabled by the map-scoped sensor guard. The same failure was reproduced against
+the unchanged `e69fa56` bundle served through a test-only route override. That
+fixture issue predates this change; the newer dedicated scroll and feedback
+suites provide the relevant coverage without weakening the map guard.
 
 ## Saved-zone description note validation - 5 December 2026
 

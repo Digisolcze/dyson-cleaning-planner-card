@@ -6673,8 +6673,8 @@ class DysonRegistryElement extends HTMLElement {
     cancelAnimationFrame(this._plannerScrollFrame);
     cancelAnimationFrame(this._scheduleScrollFrame);
     const dialog = this.scheduleDialog;
-    const dialogScrollTop = dialog && this._paintedScheduleDialog === dialog
-      ? this.shadowRoot.querySelector('.schedule-overlay')?.scrollTop : null;
+    const keepScheduleDialog = !!dialog && this._paintedScheduleDialog === dialog && !!this.shadowRoot.querySelector('.schedule-overlay');
+    const dialogScrollTop = keepScheduleDialog ? this.shadowRoot.querySelector('.schedule-overlay').scrollTop : null;
     const previous = this.shadowRoot.querySelector('.planner-content');
     const keepPlanner = view === 'planner' && this._paintedView === 'planner' && previous;
     const keepSchedules = view === 'schedules' && this._paintedView === 'schedules' && previous;
@@ -6686,7 +6686,7 @@ class DysonRegistryElement extends HTMLElement {
     this._html = html;
     this._paintedView = view;
     this._paintedScheduleDialog = dialog;
-    if (keepPlanner || keepSchedules || keptZone) {
+    if (keepPlanner || keepSchedules || keptZone || keepScheduleDialog) {
       // Retain HA's mounted card/slot for local planning updates.
       // Recreating its asynchronous Lit slot briefly removes all measurable
       // content and makes schedule menu positioning close a just-opened menu.
@@ -6709,9 +6709,30 @@ class DysonRegistryElement extends HTMLElement {
       if (overlay && incomingOverlay) overlay.replaceWith(incomingOverlay);
       const scheduleOverlay = this.shadowRoot.querySelector('.schedule-overlay');
       const incomingSchedule = template.content.querySelector('.schedule-overlay');
-      if (scheduleOverlay && incomingSchedule) scheduleOverlay.replaceWith(incomingSchedule);
+      const scheduleHtml = incomingSchedule?.outerHTML ?? null;
+      if (scheduleOverlay && incomingSchedule && keepScheduleDialog) {
+        // Telemetry must not recreate unchanged form controls under the pointer.
+        if (scheduleHtml !== this._paintedScheduleHtml) {
+          const panel=scheduleOverlay.querySelector('.schedule-dialog'),incomingPanel=incomingSchedule.querySelector('.schedule-dialog');
+          const editor=panel.querySelector('[data-schedule-zone]'),incomingEditor=incomingPanel.querySelector('[data-schedule-zone]');
+          for (const attr of [...panel.attributes]) if (!incomingPanel.hasAttribute(attr.name)) panel.removeAttribute(attr.name);
+          for (const attr of incomingPanel.attributes) panel.setAttribute(attr.name,attr.value);
+          if (editor && incomingEditor) {
+            // Moving/disconnecting this element clears its frozen image. Keep
+            // it mounted while replacing only the form fields around it.
+            for (const node of [...panel.childNodes]) if (node!==editor) node.remove();
+            let beforeEditor=true;
+            for (const node of [...incomingPanel.childNodes]) {
+              if (node===incomingEditor) { beforeEditor=false; continue; }
+              if (beforeEditor) panel.insertBefore(node,editor); else panel.append(node);
+            }
+          } else panel.replaceChildren(...incomingPanel.childNodes);
+        }
+      }
+      else if (scheduleOverlay && incomingSchedule) scheduleOverlay.replaceWith(incomingSchedule);
       else if (incomingSchedule) this.shadowRoot.querySelector('ha-card').append(incomingSchedule);
       else scheduleOverlay?.remove();
+      this._paintedScheduleHtml = scheduleHtml;
       const menuOverlay = this.shadowRoot.querySelector('.schedule-menu-overlay');
       const incomingMenu = template.content.querySelector('.schedule-menu-overlay');
       if (menuOverlay && incomingMenu) menuOverlay.replaceWith(incomingMenu);
@@ -6725,10 +6746,11 @@ class DysonRegistryElement extends HTMLElement {
     } else {
       // Keep the original rendering path for the session, editor and view transitions.
       this.shadowRoot.innerHTML = html;
+      this._paintedScheduleHtml = this.shadowRoot.querySelector('.schedule-overlay')?.outerHTML ?? null;
     }
     if (focused) {
       const next = Array.from(this.shadowRoot.querySelectorAll('[data-focus]')).find(e => e.dataset.focus === focused);
-      if (keepPlanner || keptZone || view === 'schedules') next?.focus({ preventScroll: true });
+      if (keepScheduleDialog || keepPlanner || keptZone || view === 'schedules') next?.focus({ preventScroll: true });
       else next?.focus();
       if (selection) next?.setSelectionRange(...selection);
     }

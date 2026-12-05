@@ -73,6 +73,13 @@ The schedule editor and room summaries follow the selected cleaning mode: Vacuum
 
 Native mutations share the adapter's room-action lock. State changes wait for HA; errors, including backend time conflicts, are shown without automatic retries. Editor previews send no schedule actions. Time is interpreted in HA's time zone; execution across daylight-saving changes remains unverified.
 
+While a schedule editor is open, background HA updates retain its scroll
+position and focused control. The loaded zone map stays mounted during form
+updates, so image loading cannot briefly collapse the dialog and move Save out
+from under the pointer. This applies to native and HA room schedules, HA zone
+schedules and saved-zone editors. Closing and opening an editor starts the new
+dialog at the top.
+
 ## HA schedule save recovery and confirmation
 
 New HA room and zone schedule drafts reserve a random automation ID when opened.
