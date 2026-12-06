@@ -8,7 +8,7 @@
 - Identify unreadable HA automations by name with links to their Home Assistant editor and separate unsupported configurations from read failures. Keep the active schedule count visible as a minimum while the list is incomplete; restore the exact count after recovery.
 - Preserve scheduler configuration dialog scroll, nested zone-editor focus and the Save button position during background HA updates, including while Save is being pressed.
 - Retain room order, hidden rooms and manual camera/room/mode/start mappings when switching between Automatic and the same resolved adapter for the same robot. Keep the configured registry-backed robot selectable when live capabilities disappear. Continue clearing incompatible assignments when the robot or effective adapter changes.
-- Validate with 384 unit tests, the generated-bundle smoke check and browser regressions for Modern/Classic at mobile/desktop widths. Maintainer live testing confirmed the exercised schedule, saved-zone, description, dialog-scroll and editor-selection workflows. Exact lost-response/readback-outage recovery and the follow-up missing-capability/disabled-recovery edge cases are covered by simulation.
+- Validate with 384 unit tests, the generated-bundle smoke check and browser regressions for Modern/Classic at mobile/desktop widths. Maintainer live testing confirmed the exercised schedule, saved-zone, description, dialog-scroll and editor-selection workflows and reported no errors during the subsequent PR #56 correction test. Exact injected lost-response/readback-outage scenarios remain covered by simulation.
 
 ## v1.10.0
 
