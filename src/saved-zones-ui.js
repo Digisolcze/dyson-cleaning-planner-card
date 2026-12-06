@@ -19,7 +19,7 @@ export const savedZoneStyles = `
 export const savedZoneCardMethods = {
   resetSavedZones() {
     this._savedRevision=(this._savedRevision??0)+1;this._savedConfigs=new Map();
-    this._savedSignature=null;this._savedRead=null;this._savedLoaded=false;this._savedReadError=false;
+    this._savedSignature=null;this._savedRead=null;this._savedLoaded=false;this._savedReadError=false;this._savedFailedIds=new Set();
     this._savedPending=new Set();this._savedDeleted=new Set();this._savedReadAgain=false;
     this.savedZonesOpen=false;this.savedZoneMenu=null;this.savedZoneError='';this.savedZoneLoading=null;this.savedZoneStarting=null;
   },
@@ -40,19 +40,19 @@ export const savedZoneCardMethods = {
     const revision=this._savedRevision;
     const current=()=>this.isConnected && this.config===config && this._hass.connection===connection && this._savedRevision===revision;
     this._savedRead=(async()=>{
-      const configs=new Map();let failed=false;
+      const configs=new Map(),failedIds=new Set();
       for(let offset=0;offset<ids.length;offset+=4){
         const results=await Promise.allSettled(ids.slice(offset,offset+4).map(async id=>{
           const raw=await hass.callApi('GET',`config/script/config/${id}`),zone=readHaZoneScript(id,raw);
           if(!zone)throw new Error('Unsupported saved zone');return zone;
         }));
         if(!current())return;
-        for(const result of results){if(result.status==='fulfilled')configs.set(result.value.id,result.value);else failed=true;}
+        results.forEach((result,index)=>{if(result.status==='fulfilled')configs.set(result.value.id,result.value);else failedIds.add(ids[offset+index]);});
       }
       if(!current())return;
       // Keep a pending deletion visible until HA also removes the script entity.
       for(const id of this._savedDeleted)if(candidates.some(row=>row.id===id) && this._savedConfigs.has(id))configs.set(id,this._savedConfigs.get(id));
-      this._savedConfigs=configs;this._savedLoaded=true;this._savedReadError=failed;
+      this._savedConfigs=configs;this._savedLoaded=true;this._savedFailedIds=failedIds;this._savedReadError=failedIds.size>0;
     })();
     try{await this._savedRead;}finally{if(current()){
       this._savedRead=null;if(this._savedReadAgain){this._savedReadAgain=false;this._savedSignature=null;}this.update();
@@ -73,7 +73,7 @@ export const savedZoneCardMethods = {
         canStart:this.haZoneScheduleWritable() && entity?.state==='off' && !deleting && haSavedZoneReady(this._hass,plan)});
     }
     return {available:visible && this._savedLoaded && this._hass.connected!==false,complete:this._savedLoaded && !this._savedReadError,
-      context:this.adapter.roomContext(this._hass,this.config.entity,this.registry),zones,entities:candidates.map(row=>row.id)};
+      context:this.adapter.roomContext(this._hass,this.config.entity,this.registry),zones,entities:candidates.map(row=>row.id),failedIds:[...(this._savedFailedIds??[])]};
   },
   savedZoneById(id){return this.savedZoneState().zones.find(zone=>zone.id===id);},
   openSavedZones() {
@@ -190,7 +190,8 @@ export const savedZoneCardMethods = {
     try{
       if(kind!=='delete'){this.updateScheduleZoneEditor();if(!dialog.zoneReady)return;plan=validateHaZonePlan({...dialog.zonePlan,vacuum:config.entity,name:dialog.name},false);}
     }catch(error){dialog.error=error;this.render();return;}
-    const request={source:'ha_saved',kind,id:dialog.id??newHaZoneId(),context,plan};
+    if(kind==='create')dialog.haCreateId??=newHaZoneId();
+    const request={source:'ha_saved',kind,id:dialog.id??dialog.haCreateId,context,plan};
     const operation={request,config,detach,progress:uiMessage(kind==='delete'?'Deleting saved zone …':'Saving zone …'),
       confirmed:()=>savedZoneRequestConfirmed(this.savedZoneState(),request)};
     const current=()=>this.isConnected && this.config===config && this._detachRevision===detach && !operation.cancelled && this.haZoneScheduleWritable() && this.savedZoneState().context===context;

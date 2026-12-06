@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.10.1
+
+- Prevent duplicate HA room/zone schedules and saved-zone scripts after a lost creation response. Reserve an ID when opening the draft and check that same key before creation, after a failed response and on manual retry. Reuse an identical saved configuration without another write; reject conflicting configurations or inconclusive reads.
+- Confirm HA schedule and saved-zone changes by the affected ID. An unrelated unreadable automation or script keeps its list warning without falsely marking a successful change as unconfirmed. Rediscovered automations confirm their preserved enabled or disabled state; genuinely new creations still require enabled readback. Failed target reads and stale entities still block confirmation.
+- Accept personal notes before or after the single card metadata block in HA schedule and saved-zone descriptions. Preserve notes during edits, retain strict metadata/action validation and restore corrected entries automatically without reloading.
+- Identify unreadable HA automations by name with links to their Home Assistant editor and separate unsupported configurations from read failures. Keep the active schedule count visible as a minimum while the list is incomplete; restore the exact count after recovery.
+- Preserve scheduler configuration dialog scroll, nested zone-editor focus and the Save button position during background HA updates, including while Save is being pressed.
+- Retain room order, hidden rooms and manual camera/room/mode/start mappings when switching between Automatic and the same resolved adapter for the same robot. Keep the configured registry-backed robot selectable when live capabilities disappear. Continue clearing incompatible assignments when the robot or effective adapter changes.
+- Validate with 384 unit tests, the generated-bundle smoke check and browser regressions for Modern/Classic at mobile/desktop widths. Maintainer live testing confirmed the exercised schedule, saved-zone, description, dialog-scroll and editor-selection workflows and reported no errors during the subsequent PR #56 correction test. Exact injected lost-response/readback-outage scenarios remain covered by simulation.
+
 ## v1.10.0
 
 - Close the saved-zone library and cancel pending loads when session view takes over, keeping Pause/Home usable after an external cleaning start.

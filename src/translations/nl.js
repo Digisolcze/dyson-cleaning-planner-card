@@ -1,5 +1,11 @@
 // Dutch UI text. Protocol values and entity names remain unchanged.
 export const nl = {
+  "Some HA schedules need attention in Home Assistant.": "Sommige HA-schema's moeten in Home Assistant worden gecontroleerd.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "Deze configuratie wordt niet door de kaart ondersteund. Bewerk deze in Home Assistant.",
+  "Could not read this automation. Check its availability and permissions.": "Deze automatisering kon niet worden gelezen. Controleer de beschikbaarheid en machtigingen.",
+  "Open {name} in Home Assistant": "{name} openen in Home Assistant",
+  "Schedules, at least {count} active": "Schema's, minstens {count} actief",
+  "At least {count} active schedules. The schedule list is incomplete.": "Minstens {count} actieve schema's. De schemalijst is onvolledig.",
   "Estimated cleaning time remaining": "Geschatte resterende schoonmaaktijd",
   "Approx. {time} remaining": "Nog ca. {time}",
   "Cleaning is taking longer than estimated": "Schoonmaak duurt langer dan geschat",

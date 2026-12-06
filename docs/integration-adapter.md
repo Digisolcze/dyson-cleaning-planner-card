@@ -1,6 +1,6 @@
 # Integration adapters
 
-Integration behavior is isolated behind internal adapters. The `dyson_spot_scrub` adapter is the recommended primary adapter, with the most extensive testing and the broadest feature coverage. Card **v1.10.0** supports the [experimental hass-dyson adapter](hass-dyson.md) as an alternative backend with integration selection, introduced in v1.5.0. Existing Spot+Scrub YAML and action payloads remain the compatibility baseline.
+Integration behavior is isolated behind internal adapters. The `dyson_spot_scrub` adapter is the recommended primary adapter, with the most extensive testing and the broadest feature coverage. Card **v1.10.1** supports the [experimental hass-dyson adapter](hass-dyson.md) as an alternative backend with integration selection, introduced in v1.5.0. Existing Spot+Scrub YAML and action payloads remain the compatibility baseline.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**, including interactive map selection and map-scoped schedule
@@ -25,6 +25,30 @@ An `activityStatus` result can include an optional `notice` independently of its
 The adapter does not own DOM rendering, translations, editor previews, image decoding/fetch scheduling or pointer interaction. Home Assistant supplies registry transport and live states. Generic HA state/domain conventions remain usable in rendering; backend-specific identity, attributes and custom actions belong in the adapter.
 
 ## Current internal interface
+
+The visual editor compares the final robot entity and resolved adapter ID before
+resetting mappings. Changing between Automatic and the same explicit adapter,
+or selecting the current robot again, preserves room order/exclusions and manual
+camera, room, mode and start mappings. This applies to all three adapters and to
+registry-backed identity while the robot is unavailable. HA entity metadata can
+supply identity while the complete registry is still loading.
+
+The integration-change guard and robot dropdown share the same selectable list.
+It retains the configured, enabled registry entry when live capabilities such as
+`CLEAN_AREA` disappear, including while its state is unavailable or missing.
+This exception applies only to the same robot and resolved adapter; it does not
+make other unsupported robots selectable. Removed or disabled identities in a
+completed registry are not retained from stale HA entity metadata.
+
+If the chosen integration requires another robot, that compatible replacement is
+selected before the comparison. A different robot or resolved adapter resets
+incompatible assignments and room preferences. Map visibility/order/rotation
+preferences reset when the robot entity changes. Other display preferences keep
+their existing handling.
+
+Maintainer live acceptance confirmed switching from Automatic to Spot+Scrub and
+back while retaining the configured mappings. See the
+[editor selection validation](../TESTING.md#editor-integration-selection-validation---5-december-2026).
 
 The optional `cleaningPathColors(hass, entity, camera, registry)` read supplies a
 validated palette or `null`. Only Spot+Scrub currently implements it, reading the

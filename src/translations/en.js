@@ -1,5 +1,11 @@
 // English messages are also stable translation keys. Never use translated labels in action payloads.
 export const en = {
+  "Some HA schedules need attention in Home Assistant.": "Some HA schedules need attention in Home Assistant.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "This configuration is not supported by the card. Edit it in Home Assistant.",
+  "Could not read this automation. Check its availability and permissions.": "Could not read this automation. Check its availability and permissions.",
+  "Open {name} in Home Assistant": "Open {name} in Home Assistant",
+  "Schedules, at least {count} active": "Schedules, at least {count} active",
+  "At least {count} active schedules. The schedule list is incomplete.": "At least {count} active schedules. The schedule list is incomplete.",
   "Estimated cleaning time remaining": "Estimated cleaning time remaining",
   "Approx. {time} remaining": "Approx. {time} remaining",
   "Cleaning is taking longer than estimated": "Cleaning is taking longer than estimated",

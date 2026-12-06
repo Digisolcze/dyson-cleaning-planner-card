@@ -57,6 +57,31 @@ try{
     assert.equal(await page.evaluate(()=>demo.card.getScheduleState().enabledCount),before.count);
     assert.equal(await page.evaluate(()=>demo.card.getScheduleState().schedules.length),before.next);
     assert.equal(await row.locator('.cleaning-phase-dots i').count(),2);
+    // Editing a description in HA updates the open library without reloading it.
+    const notes=await page.evaluate(async id=>{
+      const prefix='Personal notes {before}: "quoted"\n',suffix=' test\nAfter: <b>keep these notes</b> & "quotes"\n';
+      window.savedZoneNoteBaseline=structuredClone(demo.scripts.get(id));
+      savedZoneNoteBaseline.description=prefix+savedZoneNoteBaseline.description+suffix;
+      await demo.hass.callApi('POST',`config/script/config/${id}`,savedZoneNoteBaseline);
+      const otherId='dyson_planner_zone_'+'e'.repeat(32);
+      await demo.hass.callApi('POST',`config/script/config/${otherId}`,{...savedZoneNoteBaseline,alias:'Other valid template'});
+      return {prefix,suffix,otherId};
+    },id);
+    const otherRow=library.locator(`[data-saved-zone-id="${notes.otherId}"]`);await otherRow.waitFor();
+    await page.waitForFunction(({id,suffix})=>demo.card.savedZoneById(id)?.descriptionNotes?.suffix===suffix,{id,suffix:notes.suffix});
+    assert.equal(await row.isVisible(),true);assert.equal(await page.evaluate(()=>demo.card._savedReadError),false);
+    await page.evaluate(async id=>{
+      const custom=structuredClone(savedZoneNoteBaseline);custom.sequence.push({action:'light.turn_on'});
+      await demo.hass.callApi('POST',`config/script/config/${id}`,custom);
+    },id);
+    await row.waitFor({state:'detached'});await page.waitForFunction(()=>demo.card._savedReadError);
+    assert.equal(await otherRow.isVisible(),true,'an unsupported template does not hide the remaining templates');
+    await page.evaluate(id=>demo.hass.callApi('POST',`config/script/config/${id}`,savedZoneNoteBaseline),id);
+    await row.waitFor();await page.waitForFunction(()=>!demo.card._savedReadError);
+    await page.evaluate(otherId=>demo.hass.callApi('DELETE',`config/script/config/${otherId}`),notes.otherId);
+    await otherRow.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>demo.scripts.size),1);
+    assert.equal(await page.evaluate(()=>demo.card.getScheduleState().enabledCount),before.count);
     await row.locator('[data-saved-zone-menu]').click();
     await page.keyboard.press('ArrowDown');assert.equal(await row.locator('[data-saved-zone-delete]').evaluate(el=>el===el.getRootNode().activeElement),true);
     await page.keyboard.press('Escape');assert.equal(await row.locator('[data-saved-zone-menu]').evaluate(el=>el===el.getRootNode().activeElement),true);
@@ -82,6 +107,8 @@ try{
     await dialog.locator('[data-schedule-action="confirm"]').click();await dialog.waitFor({state:'detached'});
     await page.waitForFunction(()=>!demo.card.scheduleSending);await row.waitFor();
     assert.equal(await row.locator('.schedule-room-chip').innerText(),'Esstisch');assert.equal(await row.locator('.cleaning-phase-dots').count(),0);
+    const description=await page.evaluate(id=>demo.scripts.get(id).description,id);
+    assert.ok(description.startsWith(notes.prefix) && description.endsWith(notes.suffix),'editing preserves every character of the notes');
     await page.evaluate(()=>demo.setMap(demo.maps[1].map_id));await library.waitFor({state:'detached'});
     await page.waitForFunction(()=>demo.card.shadowRoot.querySelector('#planning-panel-zones')?.exportReady());
     await folder.click();assert.equal(await library.locator('.saved-zone-row').count(),0);await library.locator('[data-saved-zone-close]').click();
@@ -127,5 +154,5 @@ try{
     assert.equal(await page.evaluate(()=>demo.scripts.size),0);assert.equal(await library.locator('.saved-zone-row').count(),0);
     assert.deepEqual(errors,[]);await page.close();
   }
-  console.log('Saved zones browser checks passed: Modern/Classic at 320/900 px, scripts, load/start/edit/delete, fixed types, map scope and schedule isolation.');
+  console.log('Saved zones browser checks passed: Modern/Classic at 320/900 px, description notes, automatic failure/recovery without reload, load/start/edit/delete, fixed types, map scope and schedule isolation.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

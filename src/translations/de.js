@@ -1,5 +1,11 @@
 // German display text. Entity names and protocol values are never rewritten.
 export const de = {
+  "Some HA schedules need attention in Home Assistant.": "Einige HA-Zeitpläne müssen in Home Assistant geprüft werden.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "Diese Konfiguration wird von der Karte nicht unterstützt. In Home Assistant bearbeiten.",
+  "Could not read this automation. Check its availability and permissions.": "Diese Automation konnte nicht gelesen werden. Verfügbarkeit und Berechtigungen prüfen.",
+  "Open {name} in Home Assistant": "{name} in Home Assistant öffnen",
+  "Schedules, at least {count} active": "Zeitpläne, mindestens {count} aktiv",
+  "At least {count} active schedules. The schedule list is incomplete.": "Mindestens {count} aktive Zeitpläne. Die Zeitplanliste ist unvollständig.",
   "Estimated cleaning time remaining": "Gesch\u00e4tzte verbleibende Reinigungszeit",
   "Approx. {time} remaining": "Ca. {time} verbleibend",
   "Cleaning is taking longer than estimated": "Reinigung dauert l\u00e4nger als gesch\u00e4tzt",

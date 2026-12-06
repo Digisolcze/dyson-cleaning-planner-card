@@ -73,6 +73,69 @@ The schedule editor and room summaries follow the selected cleaning mode: Vacuum
 
 Native mutations share the adapter's room-action lock. State changes wait for HA; errors, including backend time conflicts, are shown without automatic retries. Editor previews send no schedule actions. Time is interpreted in HA's time zone; execution across daylight-saving changes remains unverified.
 
+While a schedule editor is open, background HA updates retain its scroll
+position and focused control. The loaded zone map stays mounted during form
+updates, so image loading cannot briefly collapse the dialog and move Save out
+from under the pointer. This applies to native and HA room schedules, HA zone
+schedules and saved-zone editors. Closing and opening an editor starts the new
+dialog at the top.
+
+Maintainer live testing confirmed the scroll correction without unexpected
+behavior. Deleting an automation directly in Home Assistant was also confirmed
+to remove its entry from the card without an error or other notification.
+
+## HA schedule save recovery and confirmation
+
+New HA room and zone schedule drafts reserve a random automation ID when opened.
+That identity stays with the open draft, including changes between Dyson and HA
+storage for room schedules. Before creating an automation, the card reads that
+ID: only an explicit HTTP 404 permits a new write. An identical stored managed
+configuration is accepted without another POST; a different or customized
+configuration produces a conflict instead of being overwritten.
+
+If a creation POST fails after HA may have saved it, the card reads the same ID
+again. Matching configuration continues through normal entity-state confirmation.
+An unavailable read leaves the draft and its ID intact. A later manual Save uses
+the same identity and first checks for the original save. Writes are never
+retried automatically.
+
+Rediscovering an identical automation preserves and confirms its existing enabled
+or disabled state without toggling it. This applies both to immediate recovery
+after a lost response and to a later manual retry. A genuinely new creation still
+requires enabled entity readback.
+
+Confirmation uses the affected ID's configuration and entity state. An unreadable
+or customized unrelated automation can keep the list warning active, including
+on another map or robot, without invalidating a successful change. A failed read
+of the target still blocks confirmation, and deletion waits for the target
+configuration and entity to disappear. Counts and next-clean predictions retain
+their existing incomplete-list qualifications.
+
+## HA schedule description notes and diagnostics
+
+Recognized HA room and zone automations can contain personal notes before or
+after their marked metadata block in `description`. Both v1 and v2 formats are
+supported, including formatted JSON. Keep the marker and metadata intact and use
+one marked block per automation. The card preserves surrounding text when
+editing; toggling does not rewrite the description. Notes added or changed in HA
+while the card editor is open trigger the existing stale-change protection.
+
+Extra actions, conditions, triggers or unsupported metadata still place an
+automation outside the simple editor's supported format. It remains in HA and
+is not overwritten. The schedule warning lists affected automations by name,
+with a link opening each one in the HA editor. Unsupported configurations and
+failed configuration reads have distinct explanations; if no name is available,
+the entity or stable automation ID identifies the entry. Other plans remain
+independently manageable.
+
+When a full active count cannot be established, the badge shows the number of
+known active plans as a lower bound, such as **≥3**, with an amber background and
+an explanatory tooltip/accessibility label. It uses only available, map-scoped
+readback. Resolving the problematic entries restores the exact count. If no
+source is available, no count is invented. The next-clean countdown retains its
+existing incomplete-list qualification. Saved-zone scripts also retain
+surrounding notes; see [saved zones](zone-cleaning.md#saved-zones).
+
 ## Automatic HA schedule names and zone labels
 
 New HA room and zone schedules prefill **Name in Home Assistant**, for example

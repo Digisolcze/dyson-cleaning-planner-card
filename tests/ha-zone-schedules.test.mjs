@@ -106,7 +106,9 @@ test('HA confirmations require authoritative config plus entity state, independe
   const state={haAvailable:true,haComplete:true,context:'a',schedules:[schedule]};
   const request={source:'ha',kind:'create',id,context:'a',name:plan.name,zone:plan,days:plan.days,time:plan.time,enabled:true};
   assert.equal(scheduleRequestConfirmed(state,request),true);
-  for(const patch of [{haComplete:false},{context:'b'},{schedules:[{...schedule,writable:false}]},{schedules:[{...schedule,name:'Other'}]}])assert.equal(scheduleRequestConfirmed({...state,...patch},request),false);
+  assert.equal(scheduleRequestConfirmed({...state,haComplete:false},request),true,'unrelated read failures do not block this ID');
+  for(const patch of [{haAvailable:false},{haFailedIds:[id]},{context:'b'},{schedules:[{...schedule,writable:false}]},{schedules:[{...schedule,name:'Other'}]}])assert.equal(scheduleRequestConfirmed({...state,...patch},request),false);
   assert.equal(scheduleRequestConfirmed({...state,schedules:[],haEntities:[id]},{...request,kind:'delete'}),false);
   assert.equal(scheduleRequestConfirmed({...state,schedules:[],haEntities:[]},{...request,kind:'delete'}),true);
+  assert.equal(scheduleRequestConfirmed({...state,schedules:[],haEntities:[],haFailedIds:[id]},{...request,kind:'delete'}),false,'an unreadable target is not proof of deletion');
 });

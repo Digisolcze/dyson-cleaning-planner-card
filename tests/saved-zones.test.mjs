@@ -127,3 +127,85 @@ test('same-session script writes are mutually exclusive and failures are not ret
   await assert.rejects(writeHaZoneScript(f.hass,{kind:'edit',id,plan:f.plan,baseline:raw}),/Rejected/);
   assert.equal(writes,1);
 });
+
+const notePrefix='Personal notes {before}: "quoted" \\ text\n',noteSuffix=' test\nAfter: <b>keep this</b> & "quotes"\n';
+
+test('saved zone descriptions accept notes around their metadata and formatted JSON',()=>{
+  const f=fixture(),raw=haZoneScript(id,f.plan),newline=raw.description.indexOf('\n')+1;
+  for(const notes of [{prefix:'',suffix:' test'},{prefix:'test ',suffix:''},{prefix:notePrefix,suffix:noteSuffix}]){
+    const withNotes={...raw,description:notes.prefix+raw.description+notes.suffix},read=readHaZoneScript(id,withNotes);
+    assert.ok(read);assert.deepEqual(read.descriptionNotes,notes);
+    assert.deepEqual(haZoneScript(id,read),withNotes);
+    assert.equal(readHaZoneAutomation({...withNotes,id}),null,'notes do not turn a saved zone into an automation');
+  }
+  const formatted={...raw,description:notePrefix+raw.description.slice(0,newline)+JSON.stringify(JSON.parse(raw.description.slice(newline)),null,2)+noteSuffix};
+  const read=readHaZoneScript(id,formatted);
+  assert.deepEqual(read.descriptionNotes,{prefix:notePrefix,suffix:noteSuffix});
+  assert.equal(haZoneScript(id,read).description,notePrefix+raw.description+noteSuffix);
+});
+
+test('saved zones with notes remain available, map scoped and independent of schedules',async()=>{
+  const f=fixture(),raw=await create(f);
+  raw.description=notePrefix+raw.description+noteSuffix;
+  await f.hass.callApi('POST',`config/script/config/${id}`,raw);
+  await writeHaZoneScript(f.hass,{kind:'create',id:'dyson_planner_zone_'+'e'.repeat(32),plan:{...f.plan,mapId:'456',descriptionNotes:{prefix:notePrefix,suffix:noteSuffix}}});
+  const card={...haScheduleCardMethods,...savedZoneCardMethods,...scheduleCardMethods,_hass:f.hass,config:f.config,
+    registry:f.registry,adapter:spotScrubAdapter,supportsZone:true,isConnected:true,update(){}};
+  await card.refreshHaZoneSchedules();await card.refreshSavedZones();
+  assert.equal(card._savedReadError,false);assert.equal(card.savedZoneState().complete,true);
+  const zone=card.savedZoneById(id);
+  assert.equal(zone.editable,true);assert.equal(zone.canStart,true);
+  assert.equal(savedZoneRequestConfirmed(card.savedZoneState(),{kind:'edit',id,plan:f.plan}),true);
+  assert.deepEqual(zone.descriptionNotes,{prefix:notePrefix,suffix:noteSuffix});
+  assert.equal(card.getScheduleState().enabledCount,1);assert.equal(card.getScheduleState().schedules.length,2);
+  f.hass.states[f.entity].attributes.map_id='456';
+  assert.equal(card.savedZoneState().zones.length,1);assert.equal(card.savedZoneState().zones[0].mapId,'456');
+});
+
+test('saved zone edits preserve baseline notes while direct start and deletion keep their contracts',async()=>{
+  const f=fixture(),raw=await create(f);
+  raw.description=notePrefix+raw.description+noteSuffix;
+  await f.hass.callApi('POST',`config/script/config/${id}`,raw);
+  const changed={...f.plan,name:'Updated template',rectangle:[0,0,1.5,1.5],descriptionNotes:{prefix:'Discard this',suffix:'Discard this too'}};
+  await writeHaZoneScript(f.hass,{kind:'edit',id,plan:changed,baseline:raw});
+  const saved=structuredClone(f.scripts.get(id)),read=readHaZoneScript(id,saved);
+  assert.equal(read.name,changed.name);assert.deepEqual(read.rectangle,changed.rectangle);
+  assert.deepEqual(read.descriptionNotes,{prefix:notePrefix,suffix:noteSuffix});
+  const posts=f.apiCalls.filter(row=>row.method==='POST').length;
+  await writeHaZoneScript(f.hass,{kind:'start',id,baseline:saved});
+  assert.equal(f.calls[0].domain,'script');assert.equal(f.calls[1].service,'clean_zone');
+  assert.deepEqual(f.calls[1].data.rectangle,changed.rectangle);
+  assert.deepEqual(f.scripts.get(id),saved,'starting does not rewrite the script or notes');
+  assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,posts);
+  await writeHaZoneScript(f.hass,{kind:'delete',id,baseline:saved});
+  assert.equal(f.scripts.has(id),false);assert.equal(haZoneScriptCandidates(f.hass,f.registry).length,0);
+});
+
+test('saved zone notes changed during an open operation cause a conflict without being overwritten',async()=>{
+  const f=fixture(),raw=await create(f),stale={...raw,description:raw.description+' old note'},fresh={...raw,description:raw.description+' new note'};
+  f.scripts.set(id,fresh);f.apiCalls.length=0;
+  for(const kind of ['edit','delete','start'])await assert.rejects(writeHaZoneScript(f.hass,{kind,id,plan:f.plan,baseline:stale}),/changed outside/);
+  assert.deepEqual(f.scripts.get(id),fresh);assert.equal(f.calls.length,0);
+  assert.equal(f.apiCalls.every(row=>row.method==='GET'),true);
+});
+
+test('saved zone notes do not permit ambiguous metadata, unknown fields or executable changes',async()=>{
+  const f=fixture(),raw=haZoneScript(id,f.plan),newline=raw.description.indexOf('\n')+1;
+  const marker=raw.description.slice(0,newline),metadata=JSON.parse(raw.description.slice(newline));
+  for(const description of ['test',raw.description+'\n'+raw.description,marker+'{broken} test',
+    marker+JSON.stringify({...metadata,extra:true})+' test',marker+JSON.stringify({...metadata,mapId:'456'})+' test']){
+    assert.equal(readHaZoneScript(id,{...raw,description}),null);
+  }
+  const withNotes={...raw,description:notePrefix+raw.description+noteSuffix};
+  for(const custom of [
+    {...withNotes,sequence:[...raw.sequence,{action:'light.turn_on'}]},
+    {...withNotes,sequence:[{...raw.sequence[0],value_template:'true'},raw.sequence[1]]},
+    {...withNotes,mode:'parallel'},
+    {...withNotes,unknown:true},
+  ]){
+    assert.equal(readHaZoneScript(id,custom),null);f.scripts.set(id,custom);
+    for(const kind of ['edit','delete','start'])await assert.rejects(writeHaZoneScript(f.hass,{kind,id,plan:f.plan,baseline:custom}),/changed outside/);
+    assert.deepEqual(f.scripts.get(id),custom);
+  }
+  assert.equal(f.calls.length,0);assert.equal(f.apiCalls.every(row=>row.method==='GET'),true);
+});

@@ -1,6 +1,6 @@
 import { haZoneId, readHaZoneAutomation, writeHaZoneAutomation, newHaZoneId, validateHaZonePlan } from './ha-zone-schedules.js';
 import { haRoomId, readHaRoomAutomation, writeHaRoomAutomation, newHaRoomId, validateHaRoomPlan } from './ha-room-schedules.js';
-import { ROOM_FIELDS, roomKey } from './shared.js';
+import { ROOM_FIELDS, roomKey, escapeHtml } from './shared.js';
 import { UiError, uiMessage } from './localize.js';
 import { automaticHaScheduleName, haZoneDimensionLabel } from './ha-schedule-names.js';
 
@@ -21,7 +21,7 @@ export const haScheduleCardMethods = {
   haScheduleSupport(){return this.haZoneScheduleSupport() || this.haRoomScheduleSupport();},
   haScheduleCandidates(){
     return Object.entries(this._hass?.states??{}).filter(([entity,state])=>entity.startsWith('automation.') && (haZoneId(state.attributes?.id) || haRoomId(state.attributes?.id)))
-      .map(([entity,state])=>({entity,id:state.attributes.id,state:state.state,updated:state.last_updated}));
+      .map(([entity,state])=>({entity,id:state.attributes.id,name:typeof state.attributes.friendly_name==='string' && state.attributes.friendly_name.trim()?state.attributes.friendly_name:entity,state:state.state,updated:state.last_updated}));
   },
   roomScheduleSettingsSnapshot() {
     return Object.fromEntries(this.model.rooms.filter(room=>room.roomId).map(room=>[room.roomId,Object.fromEntries(Object.entries(room.settings??{})
@@ -90,7 +90,7 @@ export const haScheduleCardMethods = {
     this.resetSavedZones?.();
     this._haZoneRevision = (this._haZoneRevision ?? 0)+1;
     this._haZoneConfigs = new Map(); this._haZoneSignature = null; this._haZoneRead = null;
-    this._haZoneLoaded = false; this._haZoneError = false; this._haZonePendingIds = new Set();
+    this._haZoneLoaded = false; this._haZoneError = false; this._haZoneFailedIds = new Set(); this._haZoneIssues = []; this._haZonePendingIds = new Set();
     this._haZoneDeletedIds = new Set();
     this._haZoneRefreshAgain=false;
   },
@@ -116,21 +116,30 @@ export const haScheduleCardMethods = {
     const ids = [...new Set([...candidates.map(row => row.id),...(this._haZonePendingIds ?? [])])].filter(id => !this._haZoneDeletedIds?.has(id));
     this._haZoneRead = (async () => {
       const configs = new Map();
-      let failed = false;
+      const failedIds = new Set(),issues=[];
       // Bound concurrent API reads, including when many other robots have plans.
       for (let offset=0;offset<ids.length;offset+=4) {
         const results = await Promise.allSettled(ids.slice(offset,offset+4).map(async id => {
           const raw = await hass.callApi('GET',`config/automation/config/${id}`);
           const plan = readHaZoneAutomation(raw) ?? readHaRoomAutomation(raw);
-          if (!plan) throw new Error('Unsupported managed automation');
-          return plan;
+          return {plan,name:raw?.alias};
         }));
         if (!current()) return;
-        results.forEach(result => { if (result.status === 'fulfilled') configs.set(result.value.id,result.value); else failed = true; });
+        results.forEach((result,index) => {
+          const id=ids[offset+index];
+          if (result.status === 'fulfilled' && result.value.plan?.id===id) configs.set(id,result.value.plan);
+          else {
+            failedIds.add(id);
+            const candidate=candidates.find(row=>row.id===id);
+            const name=result.status==='fulfilled'?result.value.name:undefined;
+            issues.push({id,name:typeof name==='string' && name.trim()?name:candidate?.name || candidate?.entity || id,
+              reason:result.status==='fulfilled'?'unsupported':'unreadable'});
+          }
+        });
       }
       if (!current()) return;
       for(const id of this._haZoneDeletedIds)if(candidates.some(row=>row.id===id) && this._haZoneConfigs.has(id))configs.set(id,this._haZoneConfigs.get(id));
-      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneError = failed;
+      this._haZoneConfigs = configs; this._haZoneLoaded = true; this._haZoneFailedIds = failedIds; this._haZoneIssues = issues; this._haZoneError = failedIds.size > 0;
     })();
     try { await this._haZoneRead; }
     finally {
@@ -140,6 +149,15 @@ export const haScheduleCardMethods = {
         this.update();
       }
     }
+  },
+  haScheduleIssuesHtml() {
+    if (!this._haZoneError || this._hass?.user?.is_admin!==true || !this._haZoneAccess?.startsWith(this.config.entity+':')
+        || this._haZoneConnection!==this._hass.connection) return '';
+    const issues=this._haZoneIssues ?? [];
+    return `<div class="schedule-note schedule-warning ha-schedule-warning" role="status"><p>${this.ht('Some HA schedules need attention in Home Assistant.')}</p>
+      <ul class="ha-schedule-issues">${issues.map(issue=>`<li><a href="/config/automation/edit/${encodeURIComponent(issue.id)}" target="_blank" rel="noopener" aria-label="${this.ht('Open {name} in Home Assistant',{name:issue.name})}">${escapeHtml(issue.name)}</a>: ${this.ht(issue.reason==='unsupported'
+        ?'This configuration is not supported by the card. Edit it in Home Assistant.'
+        :'Could not read this automation. Check its availability and permissions.')}</li>`).join('')}</ul></div>`;
   },
   haZoneScheduleState() {
     const supported = this.haScheduleSupport(), writable = this.haZoneScheduleWritable() || this.haRoomScheduleWritable();
@@ -152,13 +170,13 @@ export const haScheduleCardMethods = {
         const matches = candidates.filter(row => row.id === plan.id);
         const entity = matches.length === 1 ? matches[0] : null;
         const canManage=(plan.targetKind==='rooms'?this.haRoomScheduleWritable():this.haZoneScheduleWritable()) && !this._haZoneDeletedIds.has(plan.id);
-        rows.push({...plan,entity:entity?.entity,enabled:entity?.state === 'on',
+        rows.push({...plan,entity:entity?.entity,enabled:entity?.state === 'on',enabledKnown:!!entity && ['on','off'].includes(entity.state),
           writable:canManage && !!entity && ['on','off'].includes(entity.state),editable:canManage && !!entity,
           deleteSupported:canManage,roomSelectionKnown:true});
       }
     }
     return {supported,writable,available:supported && this._haZoneLoaded && this._hass.connected !== false,
-      complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id)};
+      complete:this._haZoneLoaded && !this._haZoneError, schedules:rows,entities:candidates.map(row=>row.id),failedIds:[...(this._haZoneFailedIds ?? [])]};
   },
   scheduleByToken(token) {
     return this.scheduleDialog?.zoneKind==='saved' ? this.savedZoneById(token)
@@ -178,7 +196,7 @@ export const haScheduleCardMethods = {
     if (!plan || plan.mapId !== String(this.adapter.mapId(this._hass,this.config.entity))) return;
     const context = this.adapter.roomContext(this._hass,this.config.entity,this.registry);
     this.closeScheduleMenu();
-    this.scheduleDialog = {id,source:'ha',targetKind:'zone',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
+    this.scheduleDialog = {id,...(id?{}:{haCreateId:newHaZoneId()}),source:'ha',targetKind:'zone',zoneKind,mode,name:schedule?.name ?? '',days:[...(schedule?.days ?? [])],
       nameMode:schedule?.nameMode??(id?'manual':'auto'),zoneLabel:schedule?.zoneLabel??schedule?.name??haZoneDimensionLabel(plan.rectangle),
       zoneLabelMode:schedule?.zoneLabelMode??(id?'manual':'auto'),
       time:schedule?.time ?? '',zonePlan:structuredClone({mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings}),
@@ -219,8 +237,11 @@ export const haScheduleCardMethods = {
         }
       } else plan = {enabled};
     } catch (error) { dialog.error=error; this.updateScheduleDialog(); return; }
+    // Keep creation identity separate from dialog.id, which denotes an edit.
+    // The fallback also gives programmatically opened drafts a stable identity.
+    if(kind==='create')dialog.haCreateId ??= rooms?newHaRoomId():newHaZoneId();
     const config=this.config,detach=this._detachRevision,context=this.getScheduleState().context;
-    const request={source:'ha',kind,id:dialog?.id ?? id ?? (rooms?newHaRoomId():newHaZoneId()),context,...(kind==='create'?{enabled:true}:{}),
+    const request={source:'ha',kind,id:dialog?.id ?? id ?? dialog?.haCreateId,context,...(kind==='create'?{enabled:true}:{}),
       ...(kind === 'toggle' ? {enabled} : kind === 'delete' ? {} : {name:plan.name,naming:plan.naming,days:plan.days,time:plan.time,
         ...(rooms?{roomIds:plan.roomIds,roomSettings:plan.roomSettings,mapId:plan.mapId}:{zone:plan})})};
     const operation={request,config,detach,progress:dialog ? uiMessage(kind === 'delete' ? 'Deleting schedule …' : 'Saving schedule …') : null};
@@ -229,8 +250,10 @@ export const haScheduleCardMethods = {
     this.clearScheduleNotice();this._scheduleUnconfirmed=null;this.scheduleSending=operation;
     this.message=operation.progress ?? '';this.error=false;this._dismissedNotice='';if(dialog)dialog.error='';this.render();
     try {
-      await (rooms?writeHaRoomAutomation:writeHaZoneAutomation)(this._hass,{kind,id:request.id,plan,baseline:dialog?.baseline ?? schedule?.raw,entity:schedule?.entity},current);
+      const outcome=await (rooms?writeHaRoomAutomation:writeHaZoneAutomation)(this._hass,{kind,id:request.id,plan,baseline:dialog?.baseline ?? schedule?.raw,entity:schedule?.entity},current);
       if (!current()) return;
+      // Rediscovery preserves HA's enabled state instead of enabling again.
+      if(kind==='create' && outcome.rediscovered)delete request.enabled;
       if (kind === 'delete') {
         this._haZonePendingIds.delete(request.id);
         this._haZoneDeletedIds.add(request.id);

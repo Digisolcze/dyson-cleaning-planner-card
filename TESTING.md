@@ -1,8 +1,12 @@
-# Testing v1.10.0
+# Testing v1.10.1
 
-## Current validation status - 5 December 2026
+## Current validation status - 6 December 2026
 
-Current card version is **1.10.0**. The full suite passes **320 unit tests**, including four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, eight saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+Current card version is **1.10.1**. The full suite passes **384 unit tests**, including eleven saved-zone reliability cases, twelve editor-selection cases, eleven HA description/diagnostic cases, twenty-five HA schedule reliability cases, four PR #55 regression cases, nine HA naming cases, nine HA room schedule cases, nine HA zone schedule cases, thirteen saved-zone script cases and saved-zone localization coverage, with a rebuilt bundle and smoke check. The companion integration's earlier development validation passed **449 tests**; this is a historical test count. Browser coverage and maintainer observations are recorded separately below.
+
+The `fix/schedules-v1.10.1` branch is prepared for **v1.10.1**. Package metadata,
+current documentation and the generated bundle use the release version;
+historical validation records retain the versions of their original builds.
 
 Current Spot+Scrub setup requires **UNsync3D Dyson Spot+Scrub integration v2.3.0
 or newer**. Earlier version numbers and development-branch references below
@@ -10,6 +14,14 @@ describe the original test runs, not current installation requirements.
 
 | Area | Current evidence/status |
 | --- | --- |
+| PR #56 review corrections | Nine additional unit cases cover preserved offline robot identity without live CLEAN_AREA metadata, missing states, loading/completed registries, competing eligible robots, removed/disabled identities and real adapter changes, plus room/zone confirmation after immediate/manual recovery of disabled automations and enabled-readback checks for new creations. The expanded editor and HA schedule reliability browser suites pass in Edge with Modern/Classic at 320/900 px; saved-zone reliability also passes. The maintainer subsequently reported no errors during follow-up live testing of the corrections; exact injected lost-response/readback-outage scenarios remain covered by simulation |
+| Saved-zone reliability | Eleven simulated HA cases cover stable draft IDs, immediate lost-response recovery, failed readback followed by manual retry, rejected writes, conflicting fields/notes/actions, explicit 404 handling, context changes and preservation of running scripts. Creation/edit/deletion confirm the affected ID alongside unsupported templates on the same map, another map or another robot; failed target reads and stale entities still block confirmation. The dedicated Edge browser suite passes Modern/Classic at 320/900 px for lost responses/readback outages and create/edit/delete alongside an unsupported template on the same/other map. The maintainer subsequently reported a successful follow-up live test; exact lost-response/readback-outage recovery remains covered by simulation |
+| Editor integration selection | Twelve unit cases execute the source editor's real change listener and config-changed event. They cover equivalent choices for all three adapters, missing live capabilities/states, loading/completed registries, repeated selections, competing or removed/disabled identities and actual robot/adapter changes. Edge browser coverage passes for three adapters in Modern/Classic at 320/900 px, preserving full emitted config, room order/exclusions and visible robot selection without live CLEAN_AREA metadata, while still clearing incompatible mappings on actual changes. The maintainer confirmed the Automatic / Spot+Scrub / Automatic workflow passed live with mappings retained and subsequently reported no errors during the PR #56 follow-up live test |
+| Scheduler dialog scroll stability | A dedicated Edge browser regression covers native/HA room schedules, HA zone schedules and saved zones in Modern/Classic at 320/900 px. It reproduces the original jump under burst HA updates and delayed image responses, then verifies retained scroll, nested map focus, edited names, a stationary Save press/release across another update, exactly one submission and fresh-dialog scroll reset. Existing naming, saved-zone, HA room/zone and both-adapter feedback browser suites pass. The maintainer confirmed no unexpected behavior during live testing. A pre-existing legacy review fixture failure is recorded below |
+| External HA automation deletion | The maintainer confirmed that deleting an automation directly in Home Assistant removes the corresponding card entry without an error message or other notification |
+| Saved-zone description notes | Five additional unit cases cover marked descriptions, formatted JSON, discovery/map scope, note preservation through editing, direct starts/deletion, stale-note conflicts and strict script validation. The saved-zone browser suite passes in Edge with Modern/Classic at 320/900 px, including notes during load/edit/start/delete and automatic failure/recovery without reloading. The maintainer confirmed successful live testing across the saved-zone combinations exercised, with no unexpected behavior, including starting a template with an extended description directly from the card |
+| HA schedule description notes and diagnostics | Eleven unit cases cover v1/v2 room/zone descriptions, notes before/after marked metadata, quoted/nested JSON, note preservation through edits/toggles, stale-note conflicts, strict executable/metadata checks, named and escaped diagnostics with HA editor links, failure recovery and minimum/exact counts. Edge browser coverage passes Modern/Classic at 320/900 px in four languages, including edit/remount, same/other-map failures, separate diagnostic reasons and count recovery. Screenshots reviewed. The maintainer subsequently confirmed successful live testing across the room and zone schedule combinations exercised, with no unexpected behavior |
+| HA schedule reliability | Twenty-five simulated HA cases cover stable draft IDs, lost POST responses, failed readback/manual retry, rejected writes, conflicts, strict 404 handling, context changes and confirmation of rediscovered disabled automations. New creations still require enabled readback. Room/zone confirmation works alongside customized plans on the same/other map or another robot; failed target reads and stale entities still block confirmation. The expanded reliability browser suite passes in Edge with Modern/Classic at 320/900 px. Maintainer live testing confirmed normal workflows, independent operation alongside an unrecognized description and creation after reconnect, with no errors reported in the PR #56 follow-up live test. Exact injected lost-response/readback-outage scenarios remain covered by simulation |
 | PR #55 review corrections | Four unit cases cover source-isolated native creation confirmation, rejection before draft mutation, exact supported values with mode-specific capability checks, and capability loss during a camera read. Edge browser regression passes Modern/Classic at 320/900 px for external-start Pause/Home controls, modal closing, cancelled late loads, missing saved options, exact supported settings, capability loss during/after image loading, tab persistence and explicit replacement/recovery. Existing saved-zone, naming, native schedule, HA zone and zone-planning browser regressions also pass. These are simulated HA checks; separate live edge-case confirmation is pending |
 | Automatic HA schedule names and separate zone labels (v1.10.0) | Nine unit cases cover fixed-prefix formatting, Unicode/length limits, metric dimensions, v1/v2 recognition, external aliases, strict metadata, editor modes, room order, label/mode readback and saved-script isolation. Edge browser coverage passes Modern/Classic at 320/900 px for automatic/manual names, independent zone labels, resets using current values, resizing, room order, external HA renames, stable IDs, v1 preservation/remount and retained focus. Screenshots reviewed. Existing HA room/zone, saved-zone and native Spot+Scrub schedule browser regressions pass. Maintainer live testing on 5 December confirmed creation, renaming, switching back and forth during the naming workflow, and starting; no incorrect behavior was observed. See [naming contract](docs/spot-scrub-schedules.md#automatic-ha-schedule-names-and-zone-labels) |
 | Dyson/HA room schedule choice (v1.10.0) | Nine unit cases cover persisted room automations, complete settings snapshots, validation/ownership, permissions/context/concurrency, mixed map/robot discovery, native defaults, stored-versus-live values, capability separation and confirmed deletion. Edge browser coverage passes Modern/Classic at 320/900 px for creation choice, required name, settings/order, coloured room chips, fixed edit types, bidirectional toggles, alias changes, edit/delete, map filtering, remount, external-map editor cancellation, rejected writes and simulated dispatch of the stored service action. Screenshots reviewed. Existing native Spot+Scrub, hass-dyson, HA zone and saved-zone browser regressions pass. Live HA room schedule execution is pending; see [contract and API boundary](docs/spot-scrub-schedules.md#home-assistant-room-schedules) |
@@ -48,6 +60,260 @@ describe the original test runs, not current installation requirements.
 | Stationless cleaning → Pause → Home search | Known Dyson behavior also observed in MyDyson; pause and manual docking recovery confirmed |
 
 Additional integration/map checks are listed in [the map notes](docs/spot-scrub-maps.md#remaining-live-checks). Entries below are chronological records and retain their original versions/test counts; an old pending statement does not supersede a later confirmation.
+
+## PR #56 review corrections - 6 December 2026
+
+Both review findings were reproduced against the unchanged PR head. A configured
+generic HA robot could disappear from the integration selector after losing its
+live `CLEAN_AREA` capability, clearing its mappings even though the resolved
+adapter was unchanged. Separately, a saved automation disabled in HA before a
+manual creation retry remained correctly disabled but failed UI confirmation
+because that request still required an enabled state.
+
+The editor now shares its selectable robot list between the change guard and
+dropdown. It retains only the configured, enabled registry identity for an
+equivalent adapter choice. Other unsupported robots remain excluded, completed
+registries remain authoritative and actual robot/adapter changes retain their
+reset behavior. Three additional editor cases cover unavailable/missing/changed
+live states, loading and completed registries, competing eligible robots,
+removed/disabled identities, explicit HA rooms on a Dyson and real adapter
+changes.
+
+The HA automation writer reports whether creation wrote a new configuration or
+rediscovered an identical saved one. Only rediscovery removes the enabled-state
+requirement from creation confirmation, preserving any current on/off state
+without another write or toggle. Six additional room/zone cases exercise
+immediate lost-response recovery, manual retry after failed readback and the
+unchanged enabled-state requirement for genuinely new creations. The targeted
+regressions for both reported failures failed before the production corrections.
+
+`tests/editor-integration-browser.mjs` passes for all three adapters in
+Modern/Classic at 320/900 px, including missing live `CLEAN_AREA` metadata,
+retained full configurations and visible robot selection. The HA schedule
+reliability browser suite passes enabled recovery at 320 px and externally
+disabled recovery at 900 px for room/zone plans in both themes, followed by
+toggle/edit/delete alongside an unrelated unsupported automation. The saved-zone
+reliability browser suite also passes. `npm run check` passes all **384 unit
+tests**, rebuilds the **1.10.1** bundle and passes its standalone smoke check.
+
+The maintainer subsequently reported on **6 December 2026** that the follow-up
+live test showed no errors. This records acceptance of the exercised workflows
+after both corrections. Exact injected lost-response/readback-outage scenarios
+remain covered by the automated simulations above; earlier maintainer acceptance
+of the normal workflows remains recorded below.
+
+## v1.10.1 release preparation - 5 December 2026
+
+Package metadata, lockfile, README, current contract/adapter guides, changelog,
+testing header and generated bundle are aligned to **v1.10.1**. The UI has no
+separate version badge. Release notes summarize stable creation identities and
+lost-response recovery for HA schedules and saved zones, target-specific
+confirmation, description notes and diagnostics, dialog scroll retention and
+preservation of editor mappings for equivalent adapter selections.
+
+`npm run check` passes all **375 unit tests**, rebuilds the v1.10.1 bundle and
+passes its standalone smoke check. The saved-zone reliability, saved-zone,
+HA schedule reliability and scheduler dialog scroll browser regressions passed
+in Edge with Modern/Classic at 320/900 px before version alignment. The maintainer
+reported that the follow-up saved-zone live test also looked good. This records
+the exercised live workflows; exact lost-response/readback-outage recovery is
+covered by simulated HA failures.
+
+## Saved-zone reliability validation - 5 December 2026
+
+New saved-zone templates use the ID reserved when their editor opens. Before a
+creation POST, the card checks that script key: an identical supported script
+confirms a previous save without another write, an explicit 404 permits creation,
+and other read failures or conflicting configurations stop the request. A failed
+POST triggers one read under the same ID to recover a lost response. If readback
+also fails, the open editor retains its ID for a manual retry. Rejected writes
+are never repeated automatically, and rediscovery never starts the script.
+
+Saved-zone list reads now record failures by script ID. Confirmation checks the
+affected configuration and entity, independently of unrelated unreadable scripts.
+The general list warning remains visible. Target read failures still prevent
+confirmation, and deletion still waits for the script entity to disappear.
+
+`tests/saved-zone-reliability.test.mjs` adds eleven cases for recovery/retry,
+conflicting fields/notes/actions, explicit 404 responses, context changes during
+preflight/recovery, running-script preservation, same/other-map and other-robot
+confirmation, failed target reads, stale entities and warning recovery.
+`tests/saved-zone-reliability-browser.mjs` passes in Edge with Modern/Classic at
+320/900 px. It exercises real creation-type switches, a lost POST response plus a
+readback outage, manual retry without a duplicate POST, and create/edit/delete
+confirmation while an unsupported template on the same/other map retains the
+list warning. The unrelated custom sequence remains intact; no cleaning command
+or automation is created. Existing saved-zone, HA schedule reliability and
+scheduler dialog scroll browser suites also pass. `npm run check` passes all
+**375 unit tests**, rebuilds the **1.10.0** bundle and passes its standalone smoke check. Separate live
+acceptance of these saved-zone safeguards was pending at that point.
+
+The maintainer subsequently reported that the follow-up live test looked good.
+This is maintainer-reported acceptance of the exercised workflows; exact
+lost-response/readback-outage recovery remains covered by the simulations above.
+
+## Editor integration selection validation - 5 December 2026
+
+Changing from Automatic to the already resolved adapter no longer clears card
+mappings. The editor first resolves any compatible replacement robot, then
+compares both the final robot entity and resolved adapter ID with the previous
+configuration. Equivalent choices retain manual camera/room/mode/start mappings,
+room order and exclusions, map preferences and unrelated display settings.
+Actual robot/adapter changes still reset incompatible assignments and room
+preferences; map preferences continue to reset when the robot entity changes.
+
+`tests/editor-integration.test.mjs` adds nine cases using the original source
+listener and commit/config-changed path with rendering isolated for Node. All
+three adapters are covered, including omitted/explicit Automatic, both directions
+of equivalent and actual adapter changes, offline metadata, registry-loading
+metadata fallback, repeated robot/adapter choices, robot changes, compatible
+replacement selection and an authoritative registry with no replacement.
+
+`tests/editor-integration-browser.mjs` passes in Edge for all three adapters,
+Modern/Classic and 320/900 px. Real selection events preserve the complete emitted
+configuration and displayed room order/exclusions, including offline choices.
+Different robots clear their old assignments/map preferences; a genuine adapter
+change on the same Spot+Scrub vacuum still clears incompatible assignments.
+The editor emits no robot commands. Existing editor-session preview checks also
+pass. `npm run check` passes all **364 unit tests**, rebuilds the **1.10.0** bundle
+and passes the standalone smoke check.
+
+The maintainer subsequently confirmed the live test passed for switching from
+Automatic to Spot+Scrub and back to Automatic, retaining the configured room
+order, exclusions and manual mappings. This is maintainer-reported acceptance of
+that workflow, separate from the broader simulated adapter coverage above.
+
+## Scheduler dialog scroll validation - 5 December 2026
+
+The scroll jump was reproduced before the change with
+`tests/schedule-dialog-scroll-browser.mjs`: burst HA updates replaced a scrolled
+zone editor and its calibrated map. While the replacement image loaded, the
+temporary loss of content height clamped the scroll position before the existing
+frame restoration could recover it.
+
+An open dialog now retains its scroll container. Background changes preserve
+unchanged controls, including a Save button under an active mouse press. Form
+updates keep the calibrated zone component mounted while replacing surrounding
+fields. Focus and selection restoration avoid scrolling the dialog. A newly
+opened dialog still starts at the top.
+
+The dedicated Edge regression passes sixteen combinations: native and HA room
+schedules, HA zone schedules and saved zones, each in Modern/Classic at 320/900
+px inside a fixed-height dashboard card. It includes local name edits, delayed
+image responses, successive HA updates, nested editor focus, stable Save
+coordinates, mouse-down/update/mouse-up, exactly one successful save and reopening
+at the top. Existing HA naming, saved-zone, HA room/zone and both-adapter schedule
+feedback browser suites also pass. `npm run check` passes all **355 unit tests**,
+regenerates the **1.10.0** bundle and passes its standalone smoke check.
+
+The maintainer subsequently confirmed live testing of the scroll correction with
+no unexpected behavior. A separate live check confirmed that deleting an
+automation directly in Home Assistant removes the corresponding card entry
+silently, without an error message. These are maintainer-reported observations,
+separate from the automated simulations above.
+
+The older `tests/schedules-review-browser.mjs` passes its Modern/Classic scrolling,
+Spot+Scrub session-control and partial-list deletion sections, then stops at the
+Spot+Scrub stale-map creation fixture: it attempts to click a creation button
+disabled by the map-scoped sensor guard. The same failure was reproduced against
+the unchanged `e69fa56` bundle served through a test-only route override. That
+fixture issue predates this change; the newer dedicated scroll and feedback
+suites provide the relevant coverage without weakening the map guard.
+
+## Saved-zone description note validation - 5 December 2026
+
+Saved-zone scripts now use the same marked-description parser as HA schedules.
+Personal text before and after the single metadata block is retained when the
+card edits a template. Loading and direct starts do not rewrite the description.
+Unknown metadata, extra sequence actions/conditions and stale external edits
+remain protected by the existing validation and concurrency checks.
+
+Five new cases in `tests/saved-zones.test.mjs` cover notes, formatted JSON,
+discovery/map scope, schedule isolation, preservation during edits, direct starts
+and deletion, stale-note conflicts and unsupported script changes. The expanded
+`tests/saved-zones-browser.mjs` passes in Edge with Modern/Classic at 320/900 px.
+It adds notes while the library is open, exercises load/edit/start/delete with
+those notes, and verifies that an unsupported sequence hides only that template.
+Restoring the valid sequence automatically restores the entry and clears the
+warning without a forced read or page reload. The HA schedule description browser
+suite also passes. `npm run check` passes all **355 unit tests**, regenerates the
+bundle and passes its standalone smoke check. Version remains **1.10.0**.
+
+The maintainer subsequently confirmed successful live testing across the
+saved-zone template combinations exercised, with no unexpected behavior.
+Starting a zone template with an extended description directly from the card
+was explicitly confirmed. This is maintainer-reported live acceptance of the
+description-note extension, separate from the automated simulations above.
+
+## HA description notes and diagnostic validation - 5 December 2026
+
+`tests/ha-schedule-descriptions.test.mjs` passes eleven cases. Recognized v1/v2
+room and zone plans accept free text before and after the single marked metadata
+object. Quoted braces/backslashes and formatted JSON are handled without relaxing
+metadata or executable configuration validation. Toggle leaves the description
+untouched; edits preserve its surrounding notes from the fetched baseline.
+Notes changed outside an open editor still produce a conflict.
+
+Diagnostics distinguish unsupported configurations from failed reads, identify
+each affected automation by name (falling back to its entity or stable ID), and
+link to its HA editor. Names are escaped. A partial list keeps an amber badge
+such as **≥3**, with localized minimum-count title and accessible label, while
+full recovery restores the exact active-map count. Unavailable data supplies no
+invented count. Saved-zone scripts retain their existing description contract.
+
+`tests/ha-schedule-descriptions-browser.mjs` passes in Edge with Modern/Classic
+at 320/900 px in English, German, Dutch and French. Real edit/toggle actions,
+remount discovery, note preservation, named links, unsupported/read-failure
+messages, other-map failures and count recovery are covered. Screenshots were
+reviewed. Existing reliability, HA room/zone, naming, native Spot+Scrub schedule
+and saved-zone browser suites also pass. All **350 unit tests**, bundle generation
+and standalone smoke checks pass via `npm run check`. Live acceptance of the new
+note/diagnostic behavior is pending. Version remains **1.10.0**.
+
+The maintainer subsequently reported successful live testing across the room
+and zone schedule combinations exercised, with no unexpected behavior. In the
+then-unchanged saved-zone script format, appending `test` still hid that template
+and raised a warning while other templates remained visible. Removing the word
+automatically restored the template and cleared the warning without manually
+reloading. The saved-zone extension recorded above addresses that separate case;
+its successful live acceptance is recorded in the
+[saved-zone note validation](#saved-zone-description-note-validation---5-december-2026).
+
+## HA schedule reliability live acceptance - 5 December 2026
+
+The maintainer tested the two reliability corrections before description-note
+support was added and reported no unexpected behavior across the normal schedule
+workflows exercised. Adding the word `test` to an HA automation's description
+made that plan unrecognized, while other plans stayed visible, switchable and
+editable. The separate list warning remained. Removing the word restored the
+plan, cleared the warning and restored the exact count badge. This confirms
+that the problematic entry no longer blocks confirmation of unrelated changes.
+
+Creation after restoring the connection also succeeded normally. The exact
+committed-write/lost-response scenario continues to be covered by the controlled
+API/browser simulations. These maintainer observations are separate from the
+new description/diagnostic implementation and its pending live acceptance above.
+
+## HA schedule reliability corrections - 5 December 2026
+
+`tests/ha-schedule-reliability.test.mjs` passes nineteen cases. Seven isolate
+confirmation to the affected ID while retaining list warnings and requiring
+target readback/entity removal. Twelve cover room/zone draft identities,
+recovery after committed writes with lost responses, readback outages followed
+by manual retry, rejected writes, differing/customized stored configurations,
+explicit-404/context guards and disabled-state preservation. No write is retried
+automatically, and a manual retry reuses the original draft ID.
+
+`tests/ha-schedule-reliability-browser.mjs` passes in Edge with Modern/Classic at
+320/900 px. Real Save clicks reproduce a committed write followed by both a lost
+response and a failed recovery read; a second click finds exactly one automation
+without another POST. Source switching retains the room draft ID. Toggle, edit
+and delete then confirm while an extended automation on the same or another map
+keeps the separate list warning. Existing HA room/zone, naming and saved-zone
+browser suites also pass. All of these checks use simulated HA; separate live
+edge-case acceptance is pending. `npm run check` passes all **339 unit tests**,
+rebuilds the bundle and passes its standalone smoke check. Version remains
+**1.10.0**.
 
 ## v1.10.0 release preparation - 5 December 2026
 

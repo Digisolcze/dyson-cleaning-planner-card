@@ -1,5 +1,11 @@
 // French UI translations. Dyson terminology is referenced in docs/translations.md.
 export const fr = {
+  "Some HA schedules need attention in Home Assistant.": "Certaines planifications HA doivent être vérifiées dans Home Assistant.",
+  "This configuration is not supported by the card. Edit it in Home Assistant.": "Cette configuration n’est pas prise en charge par la carte. Modifiez-la dans Home Assistant.",
+  "Could not read this automation. Check its availability and permissions.": "Impossible de lire cette automatisation. Vérifiez sa disponibilité et les autorisations.",
+  "Open {name} in Home Assistant": "Ouvrir {name} dans Home Assistant",
+  "Schedules, at least {count} active": "Planifications, au moins {count} actives",
+  "At least {count} active schedules. The schedule list is incomplete.": "Au moins {count} planifications actives. La liste est incomplète.",
   "Estimated cleaning time remaining": "Temps de nettoyage restant estim\u00e9",
   "Approx. {time} remaining": "Environ {time} restantes",
   "Cleaning is taking longer than estimated": "Le nettoyage dure plus longtemps que pr\u00e9vu",

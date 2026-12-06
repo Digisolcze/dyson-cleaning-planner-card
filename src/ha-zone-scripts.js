@@ -1,5 +1,5 @@
 import { UiError } from './localize.js';
-import { haZoneId, validateHaZonePlan, haZoneReadinessTemplate, haZoneConfigEqual, withHaZoneWrite } from './ha-zone-schedules.js';
+import { haZoneId, validateHaZonePlan, haZoneReadinessTemplate, haZoneConfigEqual, withHaZoneWrite, readHaScheduleDescription, haScheduleDescription } from './ha-zone-schedules.js';
 
 const HA_SAVED_ZONE_MARKER = 'Dyson Cleaning Planner Card saved zone v1\n';
 
@@ -9,17 +9,20 @@ export function haZoneScript(id, input) {
   const metadata={vacuum:plan.vacuum,mapId:plan.mapId,rectangle:plan.rectangle,settings:plan.settings};
   // Conditions are sequence steps: every caller, including a hardware button,
   // must pass them. Script completion only means the start request completed.
-  return {alias:plan.name,description:HA_SAVED_ZONE_MARKER+JSON.stringify(metadata),mode:'single',
+  return {alias:plan.name,description:haScheduleDescription(HA_SAVED_ZONE_MARKER,metadata,input.descriptionNotes),mode:'single',
     sequence:[{condition:'template',value_template:haZoneReadinessTemplate(plan)},
       {action:'dyson_spot_scrub.clean_zone',data:{entity_id:plan.vacuum,map_id:plan.mapId,rectangle:plan.rectangle,...plan.settings}}]};
 }
 
 export function readHaZoneScript(id,raw) {
   try {
-    if(!haZoneId(id) || !raw?.description?.startsWith(HA_SAVED_ZONE_MARKER))return null;
-    const plan=validateHaZonePlan({...JSON.parse(raw.description.slice(HA_SAVED_ZONE_MARKER.length)),name:raw.alias},false);
-    if(!haZoneConfigEqual(raw,haZoneScript(id,plan)))return null;
-    return {...plan,id,source:'ha',zoneKind:'saved',raw:structuredClone(raw)};
+    const description=readHaScheduleDescription(raw?.description,[HA_SAVED_ZONE_MARKER]);
+    if(!haZoneId(id) || !description)return null;
+    const {metadata,notes}=description;
+    const plan=validateHaZonePlan({...metadata,name:raw.alias},false);
+    const expected=haZoneScript(id,plan),canonical=readHaScheduleDescription(expected.description,[HA_SAVED_ZONE_MARKER]);
+    if(!haZoneConfigEqual(metadata,canonical.metadata) || !haZoneConfigEqual(raw,{...expected,description:raw.description}))return null;
+    return {...plan,id,source:'ha',zoneKind:'saved',...(notes.prefix || notes.suffix ? {descriptionNotes:notes} : {}),raw:structuredClone(raw)};
   } catch{return null;}
 }
 
@@ -68,14 +71,35 @@ export async function writeHaZoneScript(hass,{kind,id,plan,baseline},current=()=
       return live.callService('script','turn_on',{entity_id:entry.entity});
     }
     if(kind==='delete')return hass.callApi('DELETE',`config/script/config/${id}`);
-    const config=haZoneScript(id,plan);
+    const config=haZoneScript(id,{...plan,...(kind==='edit'?{descriptionNotes:existing.descriptionNotes}:{})});
     if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
-    return hass.callApi('POST',`config/script/config/${id}`,config);
+    if(kind==='create' && await savedZoneAlreadyCreated(hass,id,config,current))return;
+    try{
+      return await hass.callApi('POST',`config/script/config/${id}`,config);
+    }catch(error){
+      if(kind==='create' && current() && await savedZoneAlreadyCreated(hass,id,config,current))return;
+      throw error;
+    }
   });
 }
 
+async function savedZoneAlreadyCreated(hass,id,config,current) {
+  let raw;
+  try{raw=await hass.callApi('GET',`config/script/config/${id}`);}
+  catch(error){
+    if(error?.status_code!==404)throw error;
+    if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+    return false;
+  }
+  if(!current())throw new UiError('The zone schedule context changed. Reopen the editor.');
+  if(!readHaZoneScript(id,raw) || !haZoneConfigEqual(raw,config)){
+    throw new UiError('This saved zone changed outside the card. Reopen it or use the HA script editor.');
+  }
+  return true;
+}
+
 export function savedZoneRequestConfirmed(state,request) {
-  if(!state.available || !state.complete)return false;
+  if(!state.available || state.failedIds?.includes(request.id))return false;
   const row=state.zones.find(zone=>zone.id===request.id);
   if(request.kind==='delete')return !row && !state.entities.includes(request.id);
   return !!row?.editable && row.name===request.plan.name && row.mapId===request.plan.mapId

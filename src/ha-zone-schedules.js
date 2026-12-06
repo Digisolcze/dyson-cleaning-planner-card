@@ -14,6 +14,45 @@ const orderedJson = value => JSON.stringify(value && typeof value === 'object'
 
 export const haZoneConfigEqual = (a,b) => orderedJson(a)===orderedJson(b);
 
+// Only the marked JSON object belongs to the card. Notes before/after it are
+// retained verbatim; multiple marked blocks are ambiguous and cannot be edited.
+export function readHaScheduleDescription(description, markers) {
+  if (typeof description !== 'string') return null;
+  const matches = markers.flatMap(marker => {
+    const index = description.indexOf(marker);
+    return index < 0 ? [] : [{marker,index,duplicate:description.indexOf(marker,index+marker.length)>=0}];
+  });
+  if (matches.length !== 1 || matches[0].duplicate) return null;
+  const {marker,index} = matches[0];
+  let start = index+marker.length;
+  while (start < description.length && /\s/.test(description[start])) start++;
+  if (description[start] !== '{') return null;
+  let depth=0,quoted=false,escaped=false;
+  for (let cursor=start;cursor<description.length;cursor++) {
+    const char=description[cursor];
+    if (quoted) {
+      if (escaped) escaped=false;
+      else if (char==='\\') escaped=true;
+      else if (char==='"') quoted=false;
+    } else if (char==='"') quoted=true;
+    else if (char==='{') depth++;
+    else if (char==='}' && --depth===0) {
+      try {
+        return {metadata:JSON.parse(description.slice(start,cursor+1)),
+          notes:{prefix:description.slice(0,index),suffix:description.slice(cursor+1)}};
+      } catch { return null; }
+    }
+  }
+  return null;
+}
+
+export function haScheduleDescription(marker, metadata, notes) {
+  if (notes !== undefined && (!notes || typeof notes.prefix !== 'string' || typeof notes.suffix !== 'string')) {
+    throw new Error('Invalid HA schedule description notes');
+  }
+  return (notes?.prefix ?? '') + marker + JSON.stringify(metadata) + (notes?.suffix ?? '');
+}
+
 export function validateHaZonePlan(plan, timed = true) {
   if (!plan || typeof plan.vacuum !== 'string' || !/^vacuum\.[a-z0-9_]+$/.test(plan.vacuum)
       || typeof plan.mapId !== 'string' || !/^[1-9]\d*$/.test(plan.mapId)
@@ -46,7 +85,7 @@ export function haZoneAutomation(id, input) {
   // A time condition keeps weekday filtering compatible with older HA versions.
   // Runtime checks also run with the dashboard closed. clean_zone revalidates
   // readiness/map identity in the integration immediately before starting.
-  return {id,alias:plan.name,description:(plan.naming?HA_ZONE_NAMED_MARKER:HA_ZONE_MARKER) + JSON.stringify(metadata),
+  return {id,alias:plan.name,description:haScheduleDescription(plan.naming?HA_ZONE_NAMED_MARKER:HA_ZONE_MARKER,metadata,input.descriptionNotes),
     triggers:[{trigger:'time',at:plan.time+':00'}],
     conditions:[{condition:'time',weekday:plan.days},
       {condition:'template',value_template:haZoneReadinessTemplate(plan)}],
@@ -56,14 +95,17 @@ export function haZoneAutomation(id, input) {
 
 export function readHaZoneAutomation(raw) {
   try {
-    const marker=[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER].find(value=>raw?.description?.startsWith(value));
-    if (!haZoneId(raw?.id) || !marker) return null;
-    const metadata = JSON.parse(raw.description.slice(marker.length));
+    const description=readHaScheduleDescription(raw?.description,[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER]);
+    if (!haZoneId(raw?.id) || !description) return null;
+    const {metadata,notes}=description;
     const plan = validateHaZonePlan({...metadata,name:raw.alias,days:raw.conditions?.[0]?.weekday,time:raw.triggers?.[0]?.at?.slice(0,5)});
     // Unknown/manual actions, conditions or fields must not be overwritten by
     // the simple editor. Keep the full fetched config as a concurrency baseline.
-    if (orderedJson(raw) !== orderedJson(haZoneAutomation(raw.id,plan))) return null;
+    const expected=haZoneAutomation(raw.id,plan);
+    const canonical=readHaScheduleDescription(expected.description,[HA_ZONE_MARKER,HA_ZONE_NAMED_MARKER]);
+    if (!haZoneConfigEqual(metadata,canonical.metadata) || !haZoneConfigEqual(raw,{...expected,description:raw.description})) return null;
     return {...plan,id:raw.id,source:'ha',targetKind:'zone',nameMode:effectiveHaNameMode({...plan,targetKind:'zone'}),
+      ...(notes.prefix || notes.suffix ? {descriptionNotes:notes} : {}),
       zoneLabel:plan.naming?.zoneLabel??plan.name,zoneLabelMode:plan.naming?.zoneLabelMode??'manual',
       repeat:true,mapId:plan.mapId,rooms:[plan.name],raw:structuredClone(raw)};
   } catch { return null; }
@@ -96,9 +138,11 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
     throw new UiError('Administrator access is required to manage HA schedules.');
   }
   if (!codec.isId(id) || !current()) throw new UiError('The schedule context changed. Reopen the editor.');
+  let existing;
   if (kind !== 'create') {
     const fresh = await hass.callApi('GET',`config/automation/config/${id}`);
-    if (!codec.read(fresh) || orderedJson(fresh) !== orderedJson(baseline)) {
+    existing=codec.read(fresh);
+    if (!existing || orderedJson(fresh) !== orderedJson(baseline)) {
       throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
     }
     if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
@@ -109,9 +153,34 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
     return hass.callService('automation',plan.enabled ? 'turn_on' : 'turn_off',{entity_id:entity,...(!plan.enabled ? {stop_actions:true} : {})});
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
-  const config = codec.build(id,plan);
+  const config = codec.build(id,{...plan,...(kind==='edit' ? {descriptionNotes:existing.descriptionNotes} : {})});
+  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return {rediscovered:true};
   if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
-  return hass.callApi('POST',`config/automation/config/${id}`,config);
+  try {
+    const result=await hass.callApi('POST',`config/automation/config/${id}`,config);
+    return kind==='create' ? {rediscovered:false} : result;
+  } catch (error) {
+    // HA may have committed the config even when the response was lost.
+    // Reconcile by ID without automatically repeating the write.
+    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return {rediscovered:true};
+    throw error;
+  }
+}
+
+async function haCreationAlreadySaved(hass,id,config,current,codec) {
+  let fresh;
+  try { fresh = await hass.callApi('GET',`config/automation/config/${id}`); }
+  catch (error) {
+    // Only an explicit 404 proves that this ID is available for creation.
+    if (error?.status_code !== 404) throw error;
+    if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
+    return false;
+  }
+  if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
+  if (!codec.read(fresh) || !haZoneConfigEqual(fresh,config)) {
+    throw new UiError('This HA automation changed outside the card. Reopen the schedule or use the HA automation editor.');
+  }
+  return true;
 }
 
 export function newHaZoneId() {
