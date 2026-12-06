@@ -4709,14 +4709,15 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
   const config = codec.build(id,{...plan,...(kind==='edit' ? {descriptionNotes:existing.descriptionNotes} : {})});
-  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
+  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return {rediscovered:true};
   if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
   try {
-    return await hass.callApi('POST',`config/automation/config/${id}`,config);
+    const result=await hass.callApi('POST',`config/automation/config/${id}`,config);
+    return kind==='create' ? {rediscovered:false} : result;
   } catch (error) {
     // HA may have committed the config even when the response was lost.
     // Reconcile by ID without automatically repeating the write.
-    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
+    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return {rediscovered:true};
     throw error;
   }
 }
@@ -5160,8 +5161,10 @@ const haScheduleCardMethods = {
     this.clearScheduleNotice();this._scheduleUnconfirmed=null;this.scheduleSending=operation;
     this.message=operation.progress ?? '';this.error=false;this._dismissedNotice='';if(dialog)dialog.error='';this.render();
     try {
-      await (rooms?writeHaRoomAutomation:writeHaZoneAutomation)(this._hass,{kind,id:request.id,plan,baseline:dialog?.baseline ?? schedule?.raw,entity:schedule?.entity},current);
+      const outcome=await (rooms?writeHaRoomAutomation:writeHaZoneAutomation)(this._hass,{kind,id:request.id,plan,baseline:dialog?.baseline ?? schedule?.raw,entity:schedule?.entity},current);
       if (!current()) return;
+      // Rediscovery preserves HA's enabled state instead of enabling again.
+      if(kind==='create' && outcome.rediscovered)delete request.enabled;
       if (kind === 'delete') {
         this._haZonePendingIds.delete(request.id);
         this._haZoneDeletedIds.add(request.id);
@@ -7850,6 +7853,15 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
     const known = new Set(this.registry.map(entry => entry.entity_id));
     return [...this.registry, ...Object.values(this._hass?.entities ?? {}).filter(entry => !known.has(entry.entity_id))];
   }
+  selectableVacuums(config = this.config) {
+    const registry=this.selectableRegistry,entries=integrationVacuumEntries(config,registry,this._hass);
+    const current=registry.find(entry=>entry.entity_id===this.config.entity && !entry.disabled_by && entry.entity_id.startsWith('vacuum.'));
+    // Retain the configured identity across missing live capabilities, but
+    // still require eligible robots when switching to a different adapter.
+    if(current && config.entity===this.config.entity && !entries.some(entry=>entry.entity_id===current.entity_id)
+      && getIntegrationAdapter(this.config,registry,this._hass).id===getIntegrationAdapter(config,registry,this._hass).id)entries.push(current);
+    return entries;
+  }
   constructor() {
     super();
     const previewInteraction = event => {
@@ -7877,7 +7889,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
       const next = { ...this.config };
       if (el.dataset.key) {
         next[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.dataset.key === 'camera_rotation' ? Number(el.value) : el.value;
-        if (el.dataset.key === 'integration' && !integrationVacuumEntries(next, this.selectableRegistry, this._hass).some(e => e.entity_id === next.entity)) {
+        if (el.dataset.key === 'integration' && !this.selectableVacuums(next).some(e => e.entity_id === next.entity)) {
           next.entity = defaultIntegrationEntity(this._hass, next, this.registry, !!this._registryLoaded);
         }
         if (el.dataset.key === 'entity' || el.dataset.key === 'integration') {
@@ -7996,7 +8008,7 @@ class DysonCleaningPlannerEditor extends DysonRegistryElement {
   update() {
     if (!this.config || !this._hass) return;
     const h = escapeHtml;
-    const vacuums = integrationVacuumEntries(this.config, this.selectableRegistry, this._hass);
+    const vacuums = this.selectableVacuums();
     const adapterLabel = entity => getIntegrationAdapter({ ...this.config, entity }, this.selectableRegistry, this._hass).shortLabel;
     const config = { ...this.config, excluded_rooms: this.config.excluded_rooms ?? [], room_order: this.config.room_order ?? [] };
     this.model = config.entity ? this.adapter.discover(this._hass, this.registry, config) : { rooms: [], issues: [] };

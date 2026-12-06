@@ -33,6 +33,13 @@ camera, room, mode and start mappings. This applies to all three adapters and to
 registry-backed identity while the robot is unavailable. HA entity metadata can
 supply identity while the complete registry is still loading.
 
+The integration-change guard and robot dropdown share the same selectable list.
+It retains the configured, enabled registry entry when live capabilities such as
+`CLEAN_AREA` disappear, including while its state is unavailable or missing.
+This exception applies only to the same robot and resolved adapter; it does not
+make other unsupported robots selectable. Removed or disabled identities in a
+completed registry are not retained from stale HA entity metadata.
+
 If the chosen integration requires another robot, that compatible replacement is
 selected before the comparison. A different robot or resolved adapter resets
 incompatible assignments and room preferences. Map visibility/order/rotation

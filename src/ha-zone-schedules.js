@@ -154,14 +154,15 @@ async function performHaZoneWrite(hass, {kind,id,plan,baseline,entity}, current,
   }
   if (kind === 'delete') return hass.callApi('DELETE',`config/automation/config/${id}`);
   const config = codec.build(id,{...plan,...(kind==='edit' ? {descriptionNotes:existing.descriptionNotes} : {})});
-  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
+  if (kind === 'create' && await haCreationAlreadySaved(hass,id,config,current,codec)) return {rediscovered:true};
   if (!current()) throw new UiError('The schedule context changed. Reopen the editor.');
   try {
-    return await hass.callApi('POST',`config/automation/config/${id}`,config);
+    const result=await hass.callApi('POST',`config/automation/config/${id}`,config);
+    return kind==='create' ? {rediscovered:false} : result;
   } catch (error) {
     // HA may have committed the config even when the response was lost.
     // Reconcile by ID without automatically repeating the write.
-    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return;
+    if (kind === 'create' && current() && await haCreationAlreadySaved(hass,id,config,current,codec)) return {rediscovered:true};
     throw error;
   }
 }

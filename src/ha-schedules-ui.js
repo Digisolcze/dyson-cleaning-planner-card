@@ -250,8 +250,10 @@ export const haScheduleCardMethods = {
     this.clearScheduleNotice();this._scheduleUnconfirmed=null;this.scheduleSending=operation;
     this.message=operation.progress ?? '';this.error=false;this._dismissedNotice='';if(dialog)dialog.error='';this.render();
     try {
-      await (rooms?writeHaRoomAutomation:writeHaZoneAutomation)(this._hass,{kind,id:request.id,plan,baseline:dialog?.baseline ?? schedule?.raw,entity:schedule?.entity},current);
+      const outcome=await (rooms?writeHaRoomAutomation:writeHaZoneAutomation)(this._hass,{kind,id:request.id,plan,baseline:dialog?.baseline ?? schedule?.raw,entity:schedule?.entity},current);
       if (!current()) return;
+      // Rediscovery preserves HA's enabled state instead of enabling again.
+      if(kind==='create' && outcome.rediscovered)delete request.enabled;
       if (kind === 'delete') {
         this._haZonePendingIds.delete(request.id);
         this._haZoneDeletedIds.add(request.id);

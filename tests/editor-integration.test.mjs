@@ -118,3 +118,40 @@ test('editor resets stale mappings when a completed registry has no robot for th
   const f=batchFixture(),editor=editorFor(f),next=editor.change('integration','hass_dyson');
   assert.equal(next.entity,'');assertReset(next);
 });
+
+test('editor retains the configured HA rooms robot and mappings when live capabilities disappear',()=>{
+  for(const state of ['unavailable','missing','docked'])for(const loaded of [false,true])for(const replacement of [false,true]){
+    const f=haRoomsFixture(),initial=configFor(f);
+    if(state==='missing')delete f.hass.states[f.entity];
+    else f.hass.states[f.entity]={state,attributes:{friendly_name:'Alfred'}};
+    if(replacement){
+      f.registry.push({...f.registry[0],entity_id:'vacuum.other',id:'other-entry',unique_id:'other-robot'});
+      f.hass.states['vacuum.other']={state:'docked',attributes:{supported_features:16384}};
+    }
+    f.hass.entities=Object.fromEntries(f.registry.map(row=>[row.entity_id,row]));
+    const editor=editorFor(f,initial,{registry:loaded?f.registry:[],loaded});
+    assert.deepEqual(editor.change('integration','ha_rooms'),{...initial,integration:'ha_rooms'});
+    assert.deepEqual(editor.change('integration','auto'),initial);
+    assert.equal(editor.adapter.id,'ha_rooms');
+    assert.deepEqual(editor.change('entity',f.entity),initial);
+  }
+});
+
+test('editor does not retain removed or disabled HA rooms identities from stale entity metadata',()=>{
+  for(const removed of [false,true]){
+    const f=haRoomsFixture();f.hass.states[f.entity]={state:'unavailable',attributes:{}};
+    const registry=removed?[]:[{...f.registry[0],disabled_by:'user'}];
+    const editor=editorFor(f,configFor(f),{registry,loaded:true});
+    const next=editor.change('integration','ha_rooms');
+    assert.equal(next.entity,'');assertReset(next);
+  }
+});
+
+test('editor retains an offline explicit HA rooms robot but still resets on a real adapter change',()=>{
+  const f=batchFixture();f.hass.states[f.entity]={state:'unavailable',attributes:{}};
+  const initial=configFor(f,'ha_rooms'),editor=editorFor(f,initial);
+  assert.deepEqual(editor.change('integration','ha_rooms'),initial);
+  assert.equal(editor.selectableVacuums().some(entry=>entry.entity_id===f.entity),true);
+  const next=editor.change('integration','auto');
+  assert.equal(next.entity,f.entity);assert.equal(editor.adapter.id,'dyson_spot_scrub');assertReset(next,{maps:false});
+});

@@ -47,15 +47,23 @@ try{
     await editor.locator('[data-key="entity"]').dispatchEvent('change');
     assert.deepEqual(await page.evaluate(()=>integrationChanges.at(-1)),baseline,'selecting the current robot is non-destructive');
 
-    await page.evaluate(()=>{integrationProfile.hass.states[integrationProfile.entity].state='unavailable';integrationEditor.hass={...integrationProfile.hass};});
+    await page.evaluate(()=>{
+      const state=integrationProfile.hass.states[integrationProfile.entity];
+      window.integrationOriginalFeatures=state.attributes.supported_features;
+      state.state='unavailable';
+      if(integrationEditor.adapter.id==='ha_rooms')delete state.attributes.supported_features;
+      integrationEditor.hass={...integrationProfile.hass};
+    });
     for(const choice of [adapter,'auto']){
       await select.selectOption(choice);
       assert.deepEqual(await page.evaluate(()=>integrationChanges.at(-1)),{...baseline,integration:choice},'offline metadata still identifies an equivalent adapter');
+      assert.equal(await editor.locator('[data-key="entity"]').inputValue(),baseline.entity,'the configured robot remains visible even without live CLEAN_AREA metadata');
     }
 
     const second=await page.evaluate(async()=>{
       const f=integrationProfile,entity='vacuum.second_editor_robot';
       f.hass.states[f.entity].state='docked';
+      f.hass.states[f.entity].attributes.supported_features=integrationOriginalFeatures;
       const original=f.registry.find(row=>row.entity_id===f.entity);
       const entry={...structuredClone(original),entity_id:entity,unique_id:`SECOND_${original.unique_id}`,device_id:'second-editor-device'};
       f.registry.push(entry);f.hass.entities={...f.hass.entities,[entity]:entry};
@@ -80,5 +88,5 @@ try{
     assert.equal(await page.evaluate(()=>integrationProfile.calls.length),0,'editor selection never sends a robot command');
     assert.deepEqual(errors,[]);await page.close();
   }
-  console.log('Editor integration browser checks passed: equivalent auto/explicit choices, room order/exclusions, manual mappings, offline metadata, same-robot selection and actual robot/adapter resets (three adapters, Modern/Classic, 320/900 px).');
+  console.log('Editor integration browser checks passed: equivalent auto/explicit choices, room order/exclusions, manual mappings, offline identity without CLEAN_AREA metadata, visible robot selection and actual robot/adapter resets (three adapters, Modern/Classic, 320/900 px).');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

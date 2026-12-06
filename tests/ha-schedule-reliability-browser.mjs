@@ -57,12 +57,20 @@ try{
     assert.match(await dialog.innerText(),/Simulated readback outage/);
     assert.deepEqual(await page.evaluate(()=>[...demo.automations.keys()]),[id]);
     assert.equal(await page.evaluate(()=>reliabilityPosts),1,'an uncertain save is never posted again automatically');
-    await page.evaluate(()=>{reliabilityReadsBlocked=false;demo.card.hass={...demo.hass};});
+    await page.evaluate(async({id,disable})=>{
+      if(disable){
+        const [entity]=Object.entries(demo.hass.states).find(([,state])=>state.attributes?.id===id);
+        await demo.hass.callService('automation','turn_off',{entity_id:entity});
+      }
+      reliabilityReadsBlocked=false;demo.card.hass={...demo.hass};
+    },{id,disable:width===900});
     await dialog.locator('[data-schedule-action="confirm"]').click();
     await dialog.waitFor({state:'detached'});await page.waitForFunction(()=>!demo.card.scheduleSending);
     assert.deepEqual(await page.evaluate(()=>[...demo.automations.keys()]),[id]);
     assert.equal(await page.evaluate(()=>reliabilityPosts),1,'the second click discovers the first save');
     assert.equal(await page.evaluate(()=>demo.card.error),false);
+    assert.equal(await page.evaluate(id=>demo.card.scheduleByToken(id).enabled,id),width!==900,'rediscovery preserves and confirms the existing enabled state');
+    assert.equal(await page.evaluate(()=>!!demo.card._scheduleUnconfirmed),false);
     await page.evaluate(()=>{demo.hass.callApi=reliabilityApi;demo.card.hass={...demo.hass};});
 
     // A customized automation must keep the list warning without blocking this ID.
@@ -81,9 +89,10 @@ try{
     await row.waitFor();
     const warning=card.locator('.ha-schedule-warning');
     await warning.waitFor();
-    await row.locator('[data-schedule-toggle]').uncheck();
+    if(width===900)await row.locator('[data-schedule-toggle]').check();
+    else await row.locator('[data-schedule-toggle]').uncheck();
     await page.waitForFunction(()=>!demo.card.scheduleSending);
-    assert.equal(await row.locator('[data-schedule-toggle]').isChecked(),false);
+    assert.equal(await row.locator('[data-schedule-toggle]').isChecked(),width===900);
     assert.equal(await page.evaluate(()=>demo.card.error || !!demo.card._scheduleUnconfirmed),false);
     assert.equal(await warning.isVisible(),true);
     await row.locator('[data-schedule-menu]').click();await card.locator(`[data-schedule-edit="${id}"]`).click();
@@ -102,5 +111,5 @@ try{
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('HA schedule reliability browser checks passed: lost responses, readback outages, stable retry IDs and target-only toggle/edit/delete confirmation on the same/other map (Modern/Classic, 320/900 px).');
+  console.log('HA schedule reliability browser checks passed: lost responses, readback outages, stable retry IDs, disabled-state recovery and target-only toggle/edit/delete confirmation on the same/other map (Modern/Classic, 320/900 px).');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

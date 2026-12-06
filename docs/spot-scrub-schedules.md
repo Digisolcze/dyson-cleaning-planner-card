@@ -99,6 +99,11 @@ An unavailable read leaves the draft and its ID intact. A later manual Save uses
 the same identity and first checks for the original save. Writes are never
 retried automatically.
 
+Rediscovering an identical automation preserves and confirms its existing enabled
+or disabled state without toggling it. This applies both to immediate recovery
+after a lost response and to a later manual retry. A genuinely new creation still
+requires enabled entity readback.
+
 Confirmation uses the affected ID's configuration and entity state. An unreadable
 or customized unrelated automation can keep the list warning active, including
 on another map or robot, without invalidating a successful change. A failed read

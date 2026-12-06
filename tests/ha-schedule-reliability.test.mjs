@@ -105,6 +105,52 @@ async function openDraft(f,codec){
 }
 
 for(const codec of codecs){
+  for(const recovery of ['immediate readback','manual retry']){
+    test(`HA ${codec.kind} UI confirms a disabled schedule recovered by ${recovery}`,async()=>{
+      const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId;
+      const call=f.hass.callApi;let saved=false,readsBlocked=recovery==='manual retry';
+      const disable=async()=>{
+        const [entity]=Object.entries(f.hass.states).find(([,state])=>state.attributes?.id===draftId);
+        await f.hass.callService('automation','turn_off',{entity_id:entity});
+      };
+      // Exercise the real confirmation predicate without waiting ten seconds
+      // when running this regression against the broken implementation.
+      card.waitForScheduleConfirmation=async operation=>scheduleRequestConfirmed(card.getScheduleState(),operation.request)?'confirmed':'timeout';
+      f.hass.callApi=async(method,...args)=>{
+        if(method==='GET' && saved && readsBlocked)throw new Error('Readback unavailable');
+        const result=await call(method,...args);
+        if(method==='POST'){
+          saved=true;if(recovery==='immediate readback')await disable();
+          throw new Error('Saved, but response lost');
+        }
+        return result;
+      };
+      await card.submitHaZoneSchedule();
+      if(recovery==='manual retry'){
+        assert.equal(card.scheduleDialog,dialog);assert.equal(card.error,true);
+        await disable();readsBlocked=false;await card.submitHaZoneSchedule();
+      }
+      assert.equal(card.scheduleDialog,null);assert.equal(card.lastSuccess,'create');assert.equal(card.error,false);
+      assert.equal(card._scheduleUnconfirmed,null);assert.equal(card.scheduleByToken(draftId).enabled,false);
+      assert.deepEqual([...f.automations.keys()],[draftId]);assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1);
+      assert.equal(f.calls.length,1,'only the external disable action is sent');
+    });
+  }
+
+  test(`HA ${codec.kind} UI still requires enabled readback for a genuinely new creation`,async()=>{
+    const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId,call=f.hass.callApi;
+    card.waitForScheduleConfirmation=async operation=>scheduleRequestConfirmed(card.getScheduleState(),operation.request)?'confirmed':'timeout';
+    f.hass.callApi=async(method,...args)=>{
+      const result=await call(method,...args);
+      if(method==='POST')Object.values(f.hass.states).find(state=>state.attributes?.id===draftId).state='off';
+      return result;
+    };
+    await card.submitHaZoneSchedule();
+    assert.equal(card.error,true);assert.equal(card.lastSuccess,undefined);
+    assert.equal(card._scheduleUnconfirmed.request.enabled,true);assert.equal(card.scheduleByToken(draftId).enabled,false);
+    assert.equal(f.apiCalls.filter(row=>row.method==='POST').length,1);
+  });
+
   test(`HA ${codec.kind} creation recovers a lost POST response without another write`,async()=>{
     const f=fixture(),{card}=f,dialog=await openDraft(f,codec),draftId=dialog.haCreateId;
     assert.ok(draftId,'the draft owns its ID before the first save');
